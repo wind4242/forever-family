@@ -1,0 +1,649 @@
+#!/usr/bin/env node
+/**
+ * Pi Family Memorial — 브라우저 DOM(jsdom) 테스트
+ *   npm run dom   (= npm test 에 포함)
+ *
+ * 단일 번들(pi-app-studio-single.html)을 jsdom 에서 실제로 클릭하며 확인합니다.
+ *   1) 웰컴 → 데모 로그인 → 예시 추모관(사진 3장)
+ *   2) 추모관 「계절과 함께」 탭 → 계절·취미 선택 → 계절 기록 생성
+ *   3) 카드를 눌러 시청 플레이어 열기 · 다음/이전 · 재생/일시정지 · 음소거
+ *   4) 5개 언어의 계절·취미·플레이어 문구 키 누락 없는지
+ *   5) 다시 열어도(로컬 저장) 계절 기록이 남아 있는지 · 삭제
+ *
+ * 서버 모드(Express)의 계절 API 는 scripts/smoke-test.mjs 에서 확인합니다.
+ */
+import { readFile } from 'node:fs/promises';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { spawn } from 'node:child_process';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { JSDOM, VirtualConsole } from 'jsdom';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const root = path.resolve(here, '..');
+const bundlePath = path.join(root, 'pi-app-studio-single.html');
+
+const results = [];
+function check(name, ok, detail) {
+  results.push({ name, ok: Boolean(ok), detail });
+  console.log(`${ok ? '✅' : '❌'} ${name}${detail ? ' — ' + detail : ''}`);
+}
+function expect(cond, message) {
+  if (!cond) throw new Error(message || 'assertion failed');
+}
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+async function waitFor(fn, label, timeoutMs = 8000) {
+  const started = Date.now();
+  while (Date.now() - started < timeoutMs) {
+    let value = null;
+    try { value = fn(); } catch (e) { value = null; }
+    if (value) return value;
+    await sleep(40);
+  }
+  throw new Error('시간 초과: ' + label);
+}
+
+/** 단일 번들을 jsdom 으로 띄웁니다(로컬 저장 모드). */
+async function boot(html, storage, lang, options = {}) {
+  const jsdomErrors = [];
+  const vc = new VirtualConsole();
+  vc.on('jsdomError', (err) => {
+    const message = String((err && err.message) || err);
+    // jsdom 이 구현하지 않은 브라우저 기능(스크롤·미디어 재생 등)은 제외
+    if (!/Not implemented/i.test(message)) jsdomErrors.push(message);
+  });
+  const dom = new JSDOM(html, {
+    url: 'https://memorial.test/',
+    runScripts: 'dangerously',
+    pretendToBeVisual: true,
+    virtualConsole: vc,
+    beforeParse(window) {
+      if (options.fetchShim) window.fetch = options.fetchShim;
+      try { if (lang) window.localStorage.setItem('pfm.lang', lang); } catch (e) { /* ignore */ }
+      if (storage) {
+        Object.keys(storage).forEach((key) => {
+          try { window.localStorage.setItem(key, storage[key]); } catch (e) { /* ignore */ }
+        });
+      }
+    },
+  });
+  await new Promise((resolve) => {
+    if (dom.window.document.readyState === 'complete') resolve();
+    else dom.window.addEventListener('load', resolve);
+  });
+  await waitFor(() => dom.window.PFM, 'PFM 부트');
+  await sleep(120);
+  return { dom, window: dom.window, document: dom.window.document, jsdomErrors };
+}
+
+function makeUi(window, document) {
+  const query = (sel) => document.querySelector(sel);
+  const all = (sel) => Array.from(document.querySelectorAll(sel));
+  const click = (sel) => {
+    const node = typeof sel === 'string' ? query(sel) : sel;
+    if (!node) throw new Error('요소를 찾지 못했습니다: ' + sel);
+    node.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
+    return node;
+  };
+  const text = (sel) => {
+    const node = query(sel);
+    return node ? node.textContent.replace(/\s+/g, ' ').trim() : '';
+  };
+  return { query, all, click, text };
+}
+
+async function main() {
+  const html = await readFile(bundlePath, 'utf8');
+  check('단일 번들에 외부 스크립트·CSS 참조 없음',
+    !/src="app\.js"|src="i18n\.js"|href="styles\.css"/.test(html),
+    `${(Buffer.byteLength(html) / 1024).toFixed(1)}KB`);
+  check('단일 번들에 계절 기록·플레이어 코드 포함',
+    html.includes('seasonal-activities') && html.includes('data-pl-media') && html.includes('spawnSeasonFx'));
+  check('단일 번들에 개인정보처리방침·AI 영상 허브 포함',
+    html.includes('data-privacy-body') && html.includes('id="aiHub"') && html.includes('app.pixverse.ai'));
+
+  /* ── i18n 준비 상태 (5개 언어) ── */
+  const { window: w0 } = await boot(html, null, 'ko');
+  const I18N = w0.PFM_I18N;
+  check('i18n 로드', Boolean(I18N && I18N.STRINGS && I18N.SEASONS));
+
+  const langs = Object.keys(I18N.STRINGS);
+  check('5개 언어 유지', langs.length === 5 && ['ko', 'en', 'ja', 'zh', 'es'].every((l) => langs.includes(l)), langs.join(','));
+
+  const seasonIds = I18N.SEASONS.map((s) => s.id);
+  check('계절 4종 정의', seasonIds.join(',') === 'spring,summer,autumn,winter', seasonIds.join(','));
+
+  const requiredKeys = ['mem.seasonal', 'season.all', 'player.play', 'player.pause', 'player.next', 'player.prev',
+    'player.mute', 'player.unmute', 'player.record', 'player.close', 'seasonal.create', 'seasonal.watch',
+    'seasonal.useAll', 'seasonal.noMemories'];
+  const missing = [];
+  langs.forEach((lang) => {
+    requiredKeys.forEach((key) => {
+      if (I18N.STRINGS[lang][key] == null || !String(I18N.STRINGS[lang][key]).trim()) missing.push(lang + ':' + key);
+    });
+    I18N.SEASONS.forEach((season) => {
+      if (!I18N.STRINGS[lang]['season.' + season.id]) missing.push(lang + ':season.' + season.id);
+      season.presets.forEach((preset) => {
+        if (!I18N.STRINGS[lang]['act.' + season.id + '.' + preset]) missing.push(lang + ':act.' + season.id + '.' + preset);
+      });
+    });
+  });
+  check('계절·취미·플레이어 문구 5개 언어 완비', missing.length === 0, missing.slice(0, 6).join(', '));
+
+  /* ── AI 영상 제작 사이트 정의 ── */
+  const aiSites = I18N.AI_SITES || [];
+  check('AI 영상 사이트 4곳 정의',
+    aiSites.map((s) => s.url).join(',') ===
+    'https://www.canva.com,https://app.pixverse.ai,https://www.vidu.com,https://klingai.com',
+    aiSites.map((s) => s.name + ' ' + s.url).join(' / '));
+  const aiMissing = [];
+  langs.forEach((lang) => {
+    ['ai.title', 'ai.badge', 'ai.desc', 'ai.copy', 'ai.copied', 'ai.copyFailed', 'ai.note',
+      'privacy.title', 'privacy.short', 'privacy.footer', 'privacy.updated', 'privacy.summary',
+      'privacy.openWeb', 'privacy.close'].forEach((key) => {
+      if (!I18N.STRINGS[lang][key] || !String(I18N.STRINGS[lang][key]).trim()) aiMissing.push(lang + ':' + key);
+    });
+    aiSites.forEach((site) => {
+      if (!I18N.STRINGS[lang]['ai.site.' + site.id]) aiMissing.push(lang + ':ai.site.' + site.id);
+    });
+  });
+  check('AI 영상·방침 UI 문구 5개 언어 완비', aiMissing.length === 0, aiMissing.slice(0, 6).join(', '));
+
+  /* ── 개인정보처리방침 문구(5개 언어) ── */
+  const privacyDocs = I18N.PRIVACY || {};
+  check('방침 문구 5개 언어 존재', langs.every((l) => privacyDocs[l]), Object.keys(privacyDocs).join(','));
+  const privacyProblems = [];
+  langs.forEach((lang) => {
+    const doc = privacyDocs[lang];
+    if (!doc) { privacyProblems.push(lang + ':none'); return; }
+    if (!doc.title || !doc.intro) privacyProblems.push(lang + ':title/intro');
+    if (!Array.isArray(doc.sections) || doc.sections.length !== 10) privacyProblems.push(lang + ':sections');
+    (doc.sections || []).forEach((sec, i) => {
+      if (!sec.h || !Array.isArray(sec.p) || !sec.p.length) privacyProblems.push(lang + ':sec' + i);
+    });
+  });
+  check('방침 10개 항목이 5개 언어 모두 채워짐', privacyProblems.length === 0, privacyProblems.slice(0, 5).join(', '));
+  const koPrivacyText = (privacyDocs.ko.sections || []).map((s) => s.h + ' ' + s.p.join(' ')).join(' ');
+  check('방침에 수집 정보·목적·미판매·삭제 명시',
+    koPrivacyText.includes('uid') && koPrivacyText.includes('username') &&
+    koPrivacyText.includes('판매') && koPrivacyText.includes('삭제') &&
+    koPrivacyText.includes('이용 목적'), 'ko');
+  check('방침 문의처가 5개 언어 모두 있음', langs.every((l) => privacyDocs[l].contactDefault && privacyDocs[l].contactDefault.length > 10));
+
+  /* ── 실제 화면 흐름 ── */
+  const app = await boot(html, null, 'ko');
+  const { window, document } = app;
+  const ui = makeUi(window, document);
+
+  await waitFor(() => ui.query('[data-action="demo-login"]'), '웰컴 화면');
+  ui.click('[data-action="demo-login"]');
+  await waitFor(() => ui.query('[data-action="sample"]') || ui.query('[data-action="create-open"]'), '홈 화면');
+  check('데모 로그인 → 홈', window.PFM.state.mode === 'local', 'mode=' + window.PFM.state.mode);
+
+  /* ── 개인정보처리방침: 앱 하단 바로가기 → 모달 (모든 언어) ── */
+  check('앱 하단에 개인정보처리방침 바로가기',
+    Boolean(ui.query('#privacyBtn')) && ui.text('#privacyBtn').includes('개인정보처리방침'), ui.text('#privacyBtn'));
+  ui.click('#privacyBtn');
+  await waitFor(() => ui.query('[data-privacy]'), '개인정보처리방침 시트');
+  check('방침 모달 제목·시행일',
+    ui.text('.privacy-sheet h2') === '개인정보처리방침' && ui.text('.privacy-meta').includes('2026년 12월 16일'),
+    ui.text('.privacy-sheet h2') + ' / ' + ui.text('.privacy-meta'));
+  check('방침 10개 항목 표시', ui.all('.privacy-sec').length === 10, ui.all('.privacy-sec').length + '개');
+  const koBody = ui.text('[data-privacy-body]');
+  check('방침 내용(수집·목적·미판매·삭제)',
+    koBody.includes('수집하는 정보') && koBody.includes('이용 목적') &&
+    koBody.includes('판매') && koBody.includes('삭제'), koBody.slice(0, 60));
+  check('방침에 uid·username·문의처',
+    koBody.includes('uid') && koBody.includes('username') && koBody.includes('developers.minepi.com'));
+  check('로컬 모드에는 웹 방침 링크 없음(서버 전용)', ui.query('[data-privacy-web]') === null);
+
+  ui.click('[data-action="privacy-lang"][data-lang="en"]');
+  await waitFor(() => ui.text('.privacy-sheet h2') === 'Privacy Policy', '영문 방침');
+  check('방침 영어로 바로 보기(모달 유지)',
+    Boolean(ui.query('[data-privacy]')) && ui.text('[data-privacy-body]').includes('What we collect'),
+    ui.text('.privacy-sheet h2'));
+  ui.click('[data-action="privacy-lang"][data-lang="ja"]');
+  await waitFor(() => ui.text('.privacy-sheet h2') === 'プライバシーポリシー', '일본어 방침');
+  check('방침 일본어로 보기', ui.text('[data-privacy-body]').includes('収集する情報'));
+  ui.click('[data-action="privacy-lang"][data-lang="ko"]');
+  await waitFor(() => ui.text('.privacy-sheet h2') === '개인정보처리방침', '한국어 복귀');
+  ui.click(ui.query('.privacy-sheet [data-action="close-modal"]'));
+  await waitFor(() => !ui.query('[data-privacy]'), '방침 모달 닫기');
+  check('방침 모달 닫힘', ui.query('[data-privacy]') === null);
+
+  /* 설정 화면 정보 영역에도 바로가기 */
+  ui.click('[data-action="go-settings"]');
+  await waitFor(() => ui.query('.settings-group [data-action="open-privacy"]'), '설정 화면');
+  check('설정 정보 영역에 개인정보처리방침', ui.query('.settings-group [data-action="open-privacy"]') !== null);
+  ui.click('[data-action="go-home"]');
+  await waitFor(() => ui.query('[data-action="sample"]') || ui.query('[data-action="create-open"]'), '홈 복귀');
+
+  ui.click('[data-action="sample"]');
+  await waitFor(() => ui.query('[data-action="tab"][data-tab="seasonal"]'), '추모관 상세(예시)', 12000);
+  check('예시 추모관 · 사진 3장', window.PFM.state.memories.length === 3, window.PFM.state.memories.length + '장');
+
+  /* 계절 탭 */
+  ui.click('[data-action="tab"][data-tab="seasonal"]');
+  const seasonalTabLabel = ui.text('[data-action="tab"][data-tab="seasonal"]');
+  await waitFor(() => ui.query('[data-action="seasonal-new"]'), '계절 탭');
+  check('「계절과 함께」 탭 표시', seasonalTabLabel.length > 0 && ui.query('.season-filters'), seasonalTabLabel);
+  check('계절 탭 빈 상태 안내', ui.text('.empty').length > 0 || ui.query('.s-grid'), 'ok');
+
+  /* ── AI 영상 만들기: 외부 사이트 바로가기 + 주소 복사 ── */
+  check('AI 영상 사이트 4곳 표시', ui.all('#aiHub a[data-ai-link]').length === 4,
+    ui.all('#aiHub a[data-ai-link]').map((a) => a.textContent.replace(/\s+/g, ' ').trim()).join(' / ').slice(0, 80));
+  const aiHrefs = ui.all('#aiHub a[data-ai-link]').map((a) => a.getAttribute('href'));
+  check('Canva · PixVerse · Vidu · Kling AI 주소',
+    aiHrefs.join(',') === 'https://www.canva.com,https://app.pixverse.ai,https://www.vidu.com,https://klingai.com',
+    aiHrefs.join(' '));
+  const canvaLink = ui.query('#aiHub a[data-ai-link][data-ai-link="canva"]');
+  check('새 창(target=_blank) · noopener 로 열림',
+    canvaLink.getAttribute('target') === '_blank' && (canvaLink.getAttribute('rel') || '').includes('noopener'),
+    canvaLink.getAttribute('target') + ' / ' + canvaLink.getAttribute('rel'));
+  check('주소 복사 버튼 4개', ui.all('#aiHub [data-action="copy-ai-site"]').length === 4);
+  check('사이트별 안내 라벨', ui.text('#aiHub').includes('사진으로 영상 만들기') && ui.text('#aiHub').includes('외부 사이트'));
+
+  let copiedText = null;
+  Object.defineProperty(window.navigator, 'clipboard', {
+    value: { writeText: (text) => { copiedText = text; return Promise.resolve(); } },
+    configurable: true,
+  });
+  ui.click('#aiHub [data-action="copy-ai-site"][data-site="canva"]');
+  await waitFor(() => copiedText, '주소 복사');
+  check('주소 복사 버튼이 Canva 주소를 복사', copiedText === 'https://www.canva.com', copiedText);
+  await waitFor(() => ui.text('#toast').includes('복사'), '복사 안내 토스트');
+  check('복사 안내 토스트', ui.text('#toast').includes('주소를 복사했어요'), ui.text('#toast'));
+
+  /* 계절 기록 만들기 */
+  ui.click('[data-action="seasonal-new"]');
+  await waitFor(() => ui.query('.season-opts'), '계절 선택 시트');
+  check('계절 선택 4개', ui.all('[data-action="seasonal-season"]').length === 4);
+
+  ui.click('[data-action="seasonal-season"][data-season="summer"]');
+  await waitFor(() => ui.query('[data-action="seasonal-activity"][data-act="beach-walk"]'), '여름 취미 목록');
+  const summerActs = ui.all('[data-action="seasonal-activity"]').map((b) => b.textContent.trim());
+  check('여름 취미·운동 프리셋 + 직접 입력', summerActs.length === 5, summerActs.join(' / '));
+
+  ui.click('[data-action="seasonal-activity"][data-act="beach-walk"]');
+  await waitFor(() => ui.query('[data-action="seasonal-useall"][aria-pressed="true"]'), '전체 장면 선택');
+  check('전체 사진·동영상 자동 포함이 기본', ui.query('[data-action="seasonal-useall"]').getAttribute('aria-pressed') === 'true');
+
+  // 제목·자막 입력
+  document.getElementById('s-title').value = '여름 바다에서';
+  document.getElementById('s-note').value = '올여름엔 같이 바닷가를 걸어요.';
+
+  // 직접 장면 고르기로 전환해 2장만 선택
+  ui.click('[data-action="seasonal-useall"]');
+  await waitFor(() => ui.query('.scene-grid'), '장면 선택 목록');
+  check('장면 선택 목록(사진 3장)', ui.all('[data-action="seasonal-scene"]').length === 3);
+  const picks = ui.all('[data-action="seasonal-scene"]');
+  ui.click(picks[0]);
+  await sleep(60);
+  ui.click(ui.all('[data-action="seasonal-scene"]')[1]);
+  await waitFor(() => ui.all('[data-action="seasonal-scene"][aria-pressed="true"]').length === 2, '2장 선택');
+  check('장면 2장 선택', ui.all('[data-action="seasonal-scene"][aria-pressed="true"]').length === 2);
+
+  ui.click('[data-action="seasonal-submit"]');
+  await waitFor(() => ui.query('.s-card'), '계절 기록 카드');
+  const cardText = ui.text('.s-card');
+  check('계절 기록 생성', cardText.includes('여름 바다에서'), cardText.slice(0, 60));
+  check('카드에 장면 수 표시', /2/.test(ui.text('.s-card .s-meta')), ui.text('.s-card .s-meta'));
+
+  const stored = window.PFM.Local.read().seasonalActivities;
+  check('로컬 저장(IndexedDB/localStorage)에 기록', stored.length === 1 && stored[0].season === 'summer' && stored[0].memoryIds.length === 2,
+    stored.length ? stored[0].season + ' · scenes=' + stored[0].memoryIds.length : 'none');
+
+  /* 시청 플레이어 */
+  ui.click('.s-card [data-action="watch-seasonal"]');
+  await waitFor(() => ui.query('[data-player]'), '시청 플레이어');
+  const player = window.PFM.Player;
+  check('플레이어 열림 · 장면 2개', player.open === true && player.scenes.length === 2, 'scenes=' + player.scenes.length);
+  check('플레이어 제목·자막 표시',
+    ui.text('.pl-activity').includes('여름 바다에서') && ui.text('.pl-note').includes('바닷가'), ui.text('.pl-activity'));
+  check('선택한 계절 분위기(여름)', ui.query('[data-player]').getAttribute('data-season') === 'summer',
+    ui.text('.pl-season'));
+  check('시즌 파티클 생성', ui.all('.pl-fx span').length > 10, ui.all('.pl-fx span').length + '개');
+  check('첫 장면 사진 재생', Boolean(ui.query('.pl-media img')), (ui.query('.pl-media img') || {}).getAttribute ? 'img' : 'none');
+  check('장면 카운터', ui.text('[data-pl-count]').includes('1') && ui.text('[data-pl-count]').includes('2'), ui.text('[data-pl-count]'));
+  check('자동 재생 상태', player.playing === true && ui.query('[data-action="player-toggle"]').getAttribute('data-playing') === 'true');
+  check('진행 바 존재', Boolean(ui.query('[data-pl-track]')) && Boolean(ui.query('[data-pl-bar]')));
+
+  const firstSrc = (ui.query('.pl-media img') || { src: '' }).src || '';
+  ui.click('[data-action="player-next"]');
+  await sleep(60);
+  const secondSrc = (ui.query('.pl-media img') || { src: '' }).src || '';
+  check('다음 장면 전환', player.index === 1 && ui.text('[data-pl-count]').includes('2') && secondSrc !== firstSrc,
+    'index=' + player.index);
+
+  ui.click('[data-action="player-next"]');
+  await sleep(60);
+  check('마지막 장면 → 처음으로 순환', player.index === 0, 'index=' + player.index);
+
+  ui.click('[data-action="player-prev"]');
+  await sleep(60);
+  check('이전 장면', player.index === 1, 'index=' + player.index);
+
+  ui.click('[data-action="player-toggle"]');
+  await sleep(30);
+  check('일시정지', player.playing === false &&
+    ui.query('[data-action="player-toggle"]').getAttribute('data-playing') === 'false' &&
+    ui.text('[data-action="player-toggle"]').includes('▶'), ui.text('[data-action="player-toggle"]'));
+  ui.click('[data-action="player-toggle"]');
+  await sleep(30);
+  check('다시 재생', player.playing === true);
+
+  ui.click('[data-action="player-mute"]');
+  await sleep(20);
+  check('음소거 토글', player.muted === true && ui.query('[data-action="player-mute"]').getAttribute('data-muted') === 'true');
+  ui.click('[data-action="player-mute"]');
+  await sleep(20);
+  check('음소거 해제', player.muted === false);
+
+  check('WebM 저장 버튼(미지원 시 숨김)', window.PFM.Player && (ui.query('[data-action="player-record"]') === null ||
+    typeof window.MediaRecorder === 'function'), 'jsdom = 미지원 → 숨김');
+
+  ui.click('[data-action="player-close"]');
+  await sleep(60);
+  check('플레이어 닫기', player.open === false && ui.query('[data-player]') === null && Boolean(ui.query('.s-card')));
+
+  /* FOREVER MOMENTS 브랜드 · AI 상상 모드 · 길이 · 음악 */
+  check('섹션에 FOREVER MOMENTS 병기', ui.text('.season-brand') === 'FOREVER MOMENTS', ui.text('.season-brand'));
+
+  ui.click('[data-action="seasonal-new"]');
+  await waitFor(() => ui.query('.season-opts'), '계절 시트(AI)');
+  ui.click('[data-action="seasonal-season"][data-season="summer"]');
+  await waitFor(() => ui.query('[data-action="seasonal-activity"][data-act="swimming"]'), '여름 프리셋');
+  ui.click('[data-action="seasonal-activity"][data-act="swimming"]');
+  await waitFor(() => ui.query('[data-action="seasonal-mode"]'), '제작 방식 선택');
+  check('제작 방식 2종(실제 · AI 상상)', ui.all('[data-action="seasonal-mode"]').length === 2);
+  ui.click('[data-action="seasonal-mode"][data-mode="ai"]');
+  await waitFor(() => ui.query('[data-action="seasonal-mode"][data-mode="ai"][aria-pressed="true"]'), 'AI 모드 선택');
+  check('AI 모드 안내 배지 표시', Boolean(ui.query('.badge.ai')), ui.text('.badge.ai'));
+
+  check('영상 길이 3종', ui.all('[data-action="seasonal-length"]').length === 3,
+    ui.all('[data-action="seasonal-length"]').map((b) => b.textContent.trim()).join(' / '));
+  ui.click('[data-action="seasonal-length"][data-sec="120"]');
+  await waitFor(() => ui.query('[data-action="seasonal-length"][data-sec="120"][aria-pressed="true"]'), '2분 선택');
+
+  check('배경음악 3종', ui.all('[data-action="seasonal-music"]').length === 3,
+    ui.all('[data-action="seasonal-music"]').map((b) => b.textContent.trim()).join(' / '));
+  ui.click('[data-action="seasonal-music"][data-music="bright"]');
+  await waitFor(() => ui.query('[data-action="seasonal-music"][data-music="bright"][aria-pressed="true"]'), '밝은 음악 선택');
+
+  ui.click('[data-action="seasonal-submit"]');
+  await waitFor(() => ui.all('.s-card').length === 2, 'AI 기록 카드');
+  const aiCardText = ui.all('.s-card')[0].textContent.replace(/\s+/g, ' ');
+  check('AI 기록 카드에 안내 배지', aiCardText.includes('AI 창작 장면 포함'), aiCardText.slice(0, 70));
+  check('카드에 영상 길이 표시', aiCardText.includes('2분'), aiCardText.slice(0, 70));
+
+  const aiStored = window.PFM.Local.read().seasonalActivities.filter((a) => a.mode === 'ai')[0];
+  check('AI 상상 · 2분 · 밝은 음악 저장', Boolean(aiStored) && aiStored.durationSec === 120 &&
+    aiStored.music === 'bright', aiStored ? `${aiStored.mode}/${aiStored.durationSec}/${aiStored.music}` : 'none');
+
+  ui.click(ui.all('.s-card')[0].querySelector('[data-action="watch-seasonal"]'));
+  await waitFor(() => ui.query('[data-player]'), 'AI 시청 플레이어');
+  check('AI 창작 장면이 사이사이 포함', player.scenes.length === 5 &&
+    player.scenes.filter((s) => s.kind === 'ai').length === 2,
+    `scenes=${player.scenes.length} ai=${player.scenes.filter((s) => s.kind === 'ai').length}`);
+  check('플레이어에 AI 안내 배지', Boolean(ui.query('.pl-ai')), ui.text('.pl-ai'));
+  check('선택한 길이(2분) 적용', player.totalMs === 120000, (player.totalMs / 1000) + '초');
+  check('선택한 음악 분위기 적용', player.mood === 'bright', player.mood);
+  check('재생 시간 표시', ui.text('[data-pl-time]').includes('2:00'), ui.text('[data-pl-time]'));
+
+  ui.click('[data-action="player-next"]');
+  await sleep(60);
+  ui.click('[data-action="player-next"]');
+  await waitFor(() => ui.query('.pl-ai-scene'), 'AI 상상 장면');
+  check('AI 상상 장면 라벨', ui.text('.pl-ai-scene .ai-label').includes('AI'), ui.text('.pl-ai-scene .ai-label'));
+  ui.click('[data-action="player-close"]');
+  await sleep(60);
+
+  ui.click(ui.all('.s-card')[0].querySelector('[data-action="delete-seasonal"]'));
+  await waitFor(() => ui.query('[data-action="confirm-yes"]'), 'AI 기록 삭제 확인');
+  ui.click('[data-action="confirm-yes"]');
+  await waitFor(() => ui.all('.s-card').length === 1, 'AI 기록 삭제');
+  check('AI 기록 삭제 후 실제 기록 유지', ui.text('.s-card').includes('여름 바다에서'), ui.text('.s-card').slice(0, 40));
+
+  /* 언어 전환 — 같은 기록이 다른 언어 UI 로 보이는지 */
+  ui.click('[data-action="open-lang"]');
+  await waitFor(() => ui.query('[data-action="set-lang"][data-lang="en"]'), '언어 시트');
+  ui.click('[data-action="set-lang"][data-lang="en"]');
+  await waitFor(() => ui.text('[data-action="tab"][data-tab="seasonal"]') === 'Seasons', '영어 전환');
+  ui.click('[data-action="tab"][data-tab="seasonal"]');
+  await waitFor(() => ui.query('.s-card'), '영어 계절 카드');
+  check('영어 UI 전환(계절 탭)', ui.text('[data-action="tab"][data-tab="seasonal"]') === 'Seasons',
+    ui.text('[data-action="tab"][data-tab="seasonal"]'));
+  check('AI 영상 허브도 영어로', ui.text('#aiHub h3') === 'Make an AI video' &&
+    ui.text('#aiHub').includes('Copy link'), ui.text('#aiHub h3'));
+  check('직접 입력한 제목은 유지', ui.text('.s-card').includes('여름 바다에서'), ui.text('.s-card').slice(0, 40));
+  ui.click('[data-action="open-lang"]');
+  await waitFor(() => ui.query('[data-action="set-lang"][data-lang="ko"]'), '언어 시트(ko)');
+  ui.click('[data-action="set-lang"][data-lang="ko"]');
+  await waitFor(() => ui.text('[data-action="tab"][data-tab="seasonal"]').includes('계절'), '한국어 복귀');
+
+  /* 새로 열어도 남아 있는지 (로컬 저장) */
+  const storage = {};
+  for (let i = 0; i < window.localStorage.length; i++) {
+    const key = window.localStorage.key(i);
+    storage[key] = window.localStorage.getItem(key);
+  }
+  check('기록이 기기 저장소에 남음', Boolean(storage['pfm.local.v1'] && storage['pfm.local.v1'].includes('여름 바다에서')),
+    Object.keys(storage).join(','));
+
+  const reborn = await boot(html, storage, 'ko');
+  const ui2 = makeUi(reborn.window, reborn.document);
+  await waitFor(() => ui2.query('[data-action="demo-login"]') || ui2.query('[data-action="open-memorial"]'), '재부팅');
+  if (ui2.query('[data-action="demo-login"]')) {
+    ui2.click('[data-action="demo-login"]');
+    await waitFor(() => ui2.query('[data-action="open-memorial"]'), '재부팅 홈');
+  }
+  ui2.click('[data-action="open-memorial"]');
+  await waitFor(() => ui2.query('[data-action="tab"][data-tab="seasonal"]'), '재부팅 추모관');
+  ui2.click('[data-action="tab"][data-tab="seasonal"]');
+  await waitFor(() => ui2.query('.s-card'), '재부팅 계절 카드');
+  check('다시 열어도 계절 기록 유지', ui2.text('.s-card').includes('여름 바다에서'), ui2.text('.s-card').slice(0, 40));
+
+  /* 삭제 */
+  ui2.click('[data-action="delete-seasonal"]');
+  await waitFor(() => ui2.query('[data-action="confirm-yes"]'), '삭제 확인');
+  ui2.click('[data-action="confirm-yes"]');
+  await waitFor(() => !ui2.query('.s-card'), '삭제 반영');
+  check('계절 기록 삭제', reborn.window.PFM.Local.read().seasonalActivities.length === 0 &&
+    Boolean(ui2.query('[data-action="seasonal-new"]')));
+
+  /* 반려동물 추모관 — 생성과 반려동물용 계절 프리셋 */
+  ui2.click('[data-action="go-home"]');
+  await waitFor(() => ui2.query('[data-action="create-open"]'), '홈으로');
+  ui2.click('[data-action="create-open"]');
+  await waitFor(() => ui2.query('[data-action="pick-subject"][data-subject="pet"]'), '추모관 만들기');
+  ui2.click('[data-action="pick-subject"][data-subject="pet"]');
+  await waitFor(() => ui2.query('[data-action="pick-subject"][data-subject="pet"][aria-pressed="true"]'), '반려동물 선택');
+  const petNameLabel = ui2.text('label[for="f-name"]');
+  check('반려동물 선택 시 이름 라벨 변경', petNameLabel.includes('반려동물'), petNameLabel);
+  ui2.query('#f-name').value = '순이';
+  ui2.query('#f-relation').value = '반려견';
+  ui2.click('[data-action="create-submit"]');
+  await waitFor(() => ui2.query('[data-action="tab"][data-tab="seasonal"]'), '반려동물 추모관');
+  const petMemorial = reborn.window.PFM.Local.read().memorials.filter((m) => m.subjectType === 'pet')[0];
+  check('반려동물 추모관 생성', Boolean(petMemorial) && petMemorial.honoreeName === '순이',
+    petMemorial ? petMemorial.id : 'none');
+  check('추모관 화면에 🐾 표시', ui2.text('.memorial-hero h1').includes('🐾'), ui2.text('.memorial-hero h1'));
+
+  if (petMemorial) {
+    const walkSvg = '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300"><rect width="400" height="300" fill="#dfe9dd"/><circle cx="200" cy="140" r="60" fill="#b9cbb2"/></svg>';
+    await reborn.window.PFM.Data.uploadMemory(petMemorial.id,
+      new reborn.window.File([walkSvg], 'walk.svg', { type: 'image/svg+xml' }), { caption: '공원에서' });
+    ui2.click('[data-action="go-home"]');
+    await waitFor(() => ui2.all('[data-action="open-memorial"]').length >= 1, '홈 목록');
+    const petCard = ui2.all('[data-action="open-memorial"]').filter((b) => b.textContent.includes('순이'))[0];
+    ui2.click(petCard);
+    await waitFor(() => ui2.query('[data-action="tab"][data-tab="seasonal"]'), '반려동물 추모관 다시 열기');
+    ui2.click('[data-action="tab"][data-tab="seasonal"]');
+    await waitFor(() => ui2.query('[data-action="seasonal-new"]'), '반려동물 계절 탭');
+    ui2.click('[data-action="seasonal-new"]');
+    await waitFor(() => ui2.query('.season-opts'), '반려동물 계절 시트');
+    ui2.click('[data-action="seasonal-season"][data-season="summer"]');
+    await waitFor(() => ui2.query('[data-action="seasonal-activity"][data-act="beach-run"]'), '반려동물 여름 프리셋');
+    const petActs = ui2.all('[data-action="seasonal-activity"]').map((b) => b.textContent.trim());
+    check('반려동물용 계절 프리셋 제공', petActs.join('|').includes('바닷가 달리기') &&
+      !petActs.join('|').includes('바닷가 걷기'), petActs.join(' / '));
+    ui2.click('[data-action="seasonal-activity"][data-act="beach-run"]');
+    await waitFor(() => ui2.query('[data-action="seasonal-useall"]'), '반려동물 장면 선택');
+    ui2.click('[data-action="seasonal-submit"]');
+    await waitFor(() => ui2.query('.s-card'), '반려동물 계절 기록');
+    check('반려동물 계절 기록 저장', ui2.text('.s-card').includes('바닷가 달리기'), ui2.text('.s-card').slice(0, 50));
+    ui2.click('.s-card [data-action="watch-seasonal"]');
+    await waitFor(() => ui2.query('[data-player]'), '반려동물 시청');
+    check('반려동물 기록도 시청 가능', reborn.window.PFM.Player.open === true &&
+      reborn.window.PFM.Player.scenes.length === 1, 'scenes=' + reborn.window.PFM.Player.scenes.length);
+    ui2.click('[data-action="player-close"]');
+    await sleep(40);
+
+    // 직접 입력한 취미로도 만들 수 있는지
+    ui2.click('[data-action="seasonal-new"]');
+    await waitFor(() => ui2.query('.season-opts'), '직접 입력 시트');
+    ui2.click('[data-action="seasonal-season"][data-season="winter"]');
+    await waitFor(() => ui2.query('[data-action="seasonal-activity"][data-act="custom"]'), '직접 입력 선택');
+    ui2.click('[data-action="seasonal-activity"][data-act="custom"]');
+    await waitFor(() => ui2.query('#s-custom'), '직접 입력 칸');
+    ui2.query('#s-custom').value = '손주와 눈사람 만들기';
+    ui2.query('#s-title').value = '첫눈 오는 날';
+    ui2.click('[data-action="seasonal-submit"]');
+    await waitFor(() => ui2.all('.s-card').length === 2, '직접 입력 기록');
+    const customCard = ui2.all('.s-card').filter((c) => c.textContent.includes('첫눈 오는 날'))[0];
+    check('직접 입력한 취미·운동으로 기록 생성', Boolean(customCard) &&
+      customCard.textContent.includes('손주와 눈사람 만들기'), customCard ? customCard.textContent.replace(/\s+/g, ' ').slice(0, 60) : 'none');
+  }
+
+  /* 콘솔 오류 없음 */
+  const errs = app.jsdomErrors.concat(reborn.jsdomErrors);
+  check('스크립트 오류 없음', errs.length === 0, errs.slice(0, 2).join(' | '));
+
+  /* ── 서버 모드: Express API 와 실제로 연결되는지 (jsdom + fetch shim) ── */
+  const dataDir = await mkdtemp(path.join(tmpdir(), 'pfm-dom-'));
+  const port = 4100 + Math.floor(Math.random() * 800);
+  const base = `http://127.0.0.1:${port}`;
+  const server = spawn(process.execPath, ['server.js'], {
+    cwd: root,
+    env: { ...process.env, PORT: String(port), HOST: '127.0.0.1', DATA_DIR: dataDir, PI_API_KEY: '', PI_DEMO_ALLOW: 'true' },
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  let serverLog = '';
+  server.stdout.on('data', (d) => { serverLog += d.toString(); });
+  server.stderr.on('data', (d) => { serverLog += d.toString(); });
+  try {
+    const started = Date.now();
+    while (Date.now() - started < 15000) {
+      try { if ((await fetch(`${base}/api/health`)).ok) break; } catch (e) { /* not up */ }
+      await sleep(200);
+    }
+    const demoUid = 'dom_server_' + Math.random().toString(36).slice(2, 8);
+    const headers = { 'Content-Type': 'application/json', 'X-Demo-Uid': demoUid };
+    const memorial = await (await fetch(`${base}/api/memorials`, {
+      method: 'POST', headers,
+      body: JSON.stringify({ honoreeName: '서버 어머니', title: '서버 추모관', theme: 'kr-hanji', visibility: 'private', subjectType: 'person' }),
+    })).json();
+    const memorialId = memorial.memorial.id;
+    for (let i = 0; i < 2; i++) {
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="240"><rect width="320" height="240" fill="#e7d6ae"/><text x="20" y="200" font-size="28">${i + 1}</text></svg>`;
+      const form = new FormData();
+      form.append('file', new Blob([svg], { type: 'image/svg+xml' }), `s${i}.svg`);
+      form.append('memorialId', memorialId);
+      form.append('caption', '서버 사진 ' + (i + 1));
+      await fetch(`${base}/api/memories`, { method: 'POST', headers: { 'X-Demo-Uid': demoUid }, body: form });
+    }
+
+    const shim = (input, init) => {
+      const rest = Object.assign({}, init || {});
+      delete rest.signal; // jsdom AbortSignal 은 Node fetch 가 받지 않음
+      const url = typeof input === 'string' ? new URL(input, base).toString() : input;
+      return fetch(url, rest);
+    };
+    const serverApp = await boot(html, { 'pfm.uid': demoUid }, 'ko', { fetchShim: shim });
+    const ui3 = makeUi(serverApp.window, serverApp.document);
+    await waitFor(() => serverApp.window.PFM && serverApp.window.PFM.state.mode === 'server', '서버 모드 감지', 10000);
+    check('서버 모드 자동 감지', serverApp.window.PFM.state.mode === 'server', serverApp.window.PFM.state.mode);
+
+    await waitFor(() => ui3.query('[data-action="open-memorial"]'), '서버 목록');
+    ui3.click('[data-action="open-memorial"]');
+    await waitFor(() => ui3.query('[data-action="tab"][data-tab="seasonal"]'), '서버 추모관');
+    check('서버 모드 사진 2장 로드', serverApp.window.PFM.state.memories.length === 2,
+      serverApp.window.PFM.state.memories.length + '장');
+
+    /* 서버 모드: /privacy 웹 링크 + 실제 라우트 */
+    ui3.click('#privacyBtn');
+    await waitFor(() => ui3.query('[data-privacy]'), '서버 모드 방침');
+    const webLink = ui3.query('[data-privacy-web]');
+    check('서버 모드에서 /privacy 웹 페이지 링크 제공',
+      Boolean(webLink) && webLink.getAttribute('href') === '/privacy?lang=ko' &&
+      webLink.getAttribute('target') === '_blank',
+      webLink ? webLink.getAttribute('href') : 'none');
+    check('서버 모드 방침에 서버 저장 위치 안내', ui3.text('[data-privacy-body]').includes('data/db.json'));
+    ui3.click(ui3.query('.privacy-sheet [data-action="close-modal"]'));
+    await waitFor(() => !ui3.query('[data-privacy]'), '서버 모드 방침 닫기');
+
+    const privacyPage = await fetch(`${base}/privacy?lang=ko`);
+    const privacyPageHtml = await privacyPage.text();
+    check('실서버 GET /privacy (한국어)',
+      privacyPage.status === 200 && privacyPageHtml.includes('<h1>개인정보처리방침</h1>') &&
+      privacyPageHtml.includes('href="/"'),
+      `HTTP ${privacyPage.status}`);
+
+    ui3.click('[data-action="tab"][data-tab="seasonal"]');
+    await waitFor(() => ui3.query('[data-action="seasonal-new"]'), '서버 계절 탭');
+    ui3.click('[data-action="seasonal-new"]');
+    await waitFor(() => ui3.query('.season-opts'), '서버 계절 시트');
+    ui3.click('[data-action="seasonal-season"][data-season="autumn"]');
+    await waitFor(() => ui3.query('[data-action="seasonal-activity"][data-act="fishing"]'), '가을 프리셋');
+    ui3.click('[data-action="seasonal-activity"][data-act="fishing"]');
+    await waitFor(() => ui3.query('[data-action="seasonal-music"]'), '음악 선택');
+    ui3.click('[data-action="seasonal-music"][data-music="grand"]');
+    await waitFor(() => ui3.query('[data-action="seasonal-music"][data-music="grand"][aria-pressed="true"]'), '웅장한 음악');
+    ui3.click('[data-action="seasonal-length"][data-sec="300"]');
+    await waitFor(() => ui3.query('[data-action="seasonal-length"][data-sec="300"][aria-pressed="true"]'), '5분');
+    ui3.click('[data-action="seasonal-submit"]');
+    await waitFor(() => ui3.query('.s-card'), '서버 계절 카드');
+
+    const apiList = await (await fetch(`${base}/api/memorials/${memorialId}/seasonal-activities`, { headers })).json();
+    check('서버에 계절 기록 저장됨', apiList.activities.length === 1 &&
+      apiList.activities[0].season === 'autumn' && apiList.activities[0].durationSec === 300 &&
+      apiList.activities[0].music === 'grand' && apiList.activities[0].scenes.length === 2,
+      apiList.activities.length ? `${apiList.activities[0].season}/${apiList.activities[0].durationSec}s/${apiList.activities[0].music}/scenes=${apiList.activities[0].scenes.length}` : 'none');
+
+    ui3.click('.s-card [data-action="watch-seasonal"]');
+    await waitFor(() => ui3.query('[data-player]'), '서버 시청 플레이어');
+    const sp = serverApp.window.PFM.Player;
+    check('서버 모드 시청(이미지 URL 포함)', sp.scenes.length === 2 && /\/uploads\//.test(sp.scenes[0].url) &&
+      Boolean(ui3.query('.pl-media img')), sp.scenes.length ? sp.scenes[0].url : 'none');
+    check('서버 모드 음악·길이 반영', sp.mood === 'grand' && sp.totalMs === 300000, `${sp.mood}/${sp.totalMs / 1000}s`);
+    ui3.click('[data-action="player-close"]');
+    await sleep(40);
+
+    ui3.click('[data-action="delete-seasonal"]');
+    await waitFor(() => ui3.query('[data-action="confirm-yes"]'), '서버 삭제 확인');
+    ui3.click('[data-action="confirm-yes"]');
+    await waitFor(() => !ui3.query('.s-card'), '서버 삭제 반영');
+    const apiAfter = await (await fetch(`${base}/api/memorials/${memorialId}/seasonal-activities`, { headers })).json();
+    check('서버에서도 계절 기록 삭제', apiAfter.activities.length === 0);
+    check('서버 모드 스크립트 오류 없음', serverApp.jsdomErrors.length === 0, serverApp.jsdomErrors.slice(0, 2).join(' | '));
+  } catch (err) {
+    check('서버 모드 흐름 완료', false, err.message + (serverLog ? ' / ' + serverLog.slice(-300) : ''));
+  } finally {
+    server.kill('SIGTERM');
+    await sleep(300);
+    await rm(dataDir, { recursive: true, force: true }).catch(() => {});
+  }
+
+  const failed = results.filter((r) => !r.ok);
+  console.log('\n────────────────────────────────────────');
+  console.log(`총 ${results.length}개 검증 · 성공 ${results.length - failed.length} · 실패 ${failed.length}`);
+  if (failed.length) process.exit(1);
+}
+
+main().catch((err) => {
+  console.error('\n❌ DOM 테스트 실패:', err && err.stack ? err.stack : err);
+  const failed = results.filter((r) => !r.ok);
+  console.log(`총 ${results.length}개 검증 · 실패 ${failed.length}`);
+  process.exit(1);
+});

@@ -1,0 +1,2698 @@
+/* ============================================================
+   Pi Family Memorial — 프론트엔드
+   - Pi SDK v2.0: Pi.init / Pi.authenticate / Pi.createPayment
+   - 서버 API 모드 + 서버 없이도 동작하는 로컬(IndexedDB) 데모 모드
+   ============================================================ */
+(function () {
+  'use strict';
+
+  var I18N = window.PFM_I18N;
+  var THEMES = I18N.THEMES;
+  var LANGS = I18N.LANGS;
+  var AI_SITES = I18N.AI_SITES || [];
+  var PRIVACY = I18N.PRIVACY || {};
+
+  var S = {
+    lang: 'ko',
+    mode: 'local',            // 'server' | 'local'
+    config: { sandbox: true, demoAuth: true, maxUploadMb: 100, premiumPricePi: 1 },
+    piReady: false,
+    token: null,              // Pi accessToken
+    user: null,               // { uid, username, demo }
+    premium: false,
+    view: 'welcome',
+    memorialId: null,
+    memorial: null,
+    memories: [],
+    guestbook: [],
+    tab: 'timeline',
+    listings: [],
+    todayMemory: null,
+    pendingFiles: [],
+    seasonal: [],
+    seasonalFilter: 'all',
+    seasonDraft: null
+  };
+
+  var mediaUrls = {};
+  var TOKEN_KEY = 'pfm.token';
+  var UID_KEY = 'pfm.uid';
+  var LANG_KEY = 'pfm.lang';
+  var LS_KEY = 'pfm.local.v1';
+
+  var el = {};
+  var t = function (key, vars) { return I18N.t(S.lang, key, vars); };
+
+  /* ───────────────── 유틸 ───────────────── */
+  function esc(value) {
+    return String(value == null ? '' : value).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function uid(prefix) {
+    return (prefix || 'x') + '_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  }
+  function fmtDate(value, withDay) {
+    if (!value) return '—';
+    var d = new Date(value.length <= 10 ? value + 'T00:00:00' : value);
+    if (isNaN(d.getTime())) return String(value);
+    try {
+      var opts = withDay === false
+        ? { year: 'numeric', month: 'long' }
+        : { year: 'numeric', month: 'long', day: 'numeric' };
+      return new Intl.DateTimeFormat(S.lang, opts).format(d);
+    } catch (e) { return String(value).slice(0, 10); }
+  }
+  function fmtDateTime(value) {
+    if (!value) return '';
+    var d = new Date(value);
+    if (isNaN(d.getTime())) return '';
+    try {
+      return new Intl.DateTimeFormat(S.lang, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }).format(d);
+    } catch (e) { return String(value).slice(0, 16).replace('T', ' '); }
+  }
+  function escapeHtmlLike(s) { return esc(s); }
+
+  function toast(message, ms) {
+    el.toast.textContent = message;
+    el.toast.hidden = false;
+    clearTimeout(toast._timer);
+    toast._timer = setTimeout(function () { el.toast.hidden = true; }, ms || 2600);
+  }
+  function busy(text) {
+    el.busyText.textContent = text || t('common.loading');
+    el.busy.hidden = false;
+  }
+  function unbusy() { el.busy.hidden = true; }
+
+  /* ───────────────── 로컬 저장소(IndexedDB + localStorage) ───────────────── */
+  var Local = {
+    db: null,
+    read: function () {
+      if (this.db) return this.db;
+      try { this.db = JSON.parse(window.localStorage.getItem(LS_KEY) || 'null'); } catch (e) { this.db = null; }
+      if (!this.db || !Array.isArray(this.db.memorials)) {
+        this.db = { memorials: [], memories: [], seasonalActivities: [], users: {} };
+      }
+      if (!this.db.users) this.db.users = {};
+      if (!Array.isArray(this.db.seasonalActivities)) this.db.seasonalActivities = [];
+      return this.db;
+    },
+    write: function () {
+      try { window.localStorage.setItem(LS_KEY, JSON.stringify(this.db)); } catch (e) { console.warn('localStorage', e); }
+    },
+    reset: function () {
+      this.db = { memorials: [], memories: [], seasonalActivities: [], users: {} };
+      this.write();
+    }
+  };
+
+  var idbPromise = null;
+  function idb() {
+    if (idbPromise) return idbPromise;
+    idbPromise = new Promise(function (resolve, reject) {
+      if (!window.indexedDB) { reject(new Error('no indexedDB')); return; }
+      var req = window.indexedDB.open('pfm-media', 1);
+      req.onupgradeneeded = function () {
+        if (!req.result.objectStoreNames.contains('blobs')) req.result.createObjectStore('blobs');
+      };
+      req.onsuccess = function () { resolve(req.result); };
+      req.onerror = function () { reject(req.error); };
+    });
+    return idbPromise;
+  }
+  function idbPut(id, blob) {
+    return idb().then(function (db) {
+      return new Promise(function (resolve, reject) {
+        var tx = db.transaction('blobs', 'readwrite');
+        tx.objectStore('blobs').put(blob, id);
+        tx.oncomplete = function () { resolve(); };
+        tx.onerror = function () { reject(tx.error); };
+      });
+    });
+  }
+  function idbGet(id) {
+    return idb().then(function (db) {
+      return new Promise(function (resolve, reject) {
+        var tx = db.transaction('blobs', 'readonly');
+        var req = tx.objectStore('blobs').get(id);
+        req.onsuccess = function () { resolve(req.result || null); };
+        req.onerror = function () { reject(req.error); };
+      });
+    });
+  }
+  function idbDel(id) {
+    return idb().then(function (db) {
+      return new Promise(function (resolve) {
+        var tx = db.transaction('blobs', 'readwrite');
+        tx.objectStore('blobs').delete(id);
+        tx.oncomplete = function () { resolve(); };
+        tx.onerror = function () { resolve(); };
+      });
+    });
+  }
+  function readAsDataUrl(file) {
+    return new Promise(function (resolve, reject) {
+      var reader = new FileReader();
+      reader.onload = function () { resolve(reader.result); };
+      reader.onerror = function () { reject(reader.error); };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function mediaUrl(memory) {
+    if (!memory) return '';
+    if (mediaUrls[memory.id]) return mediaUrls[memory.id];
+    if (memory.url && memory.url.indexOf('idb:') !== 0) return memory.url;
+    return '';
+  }
+
+  async function hydrateMedia(list) {
+    if (S.mode !== 'local') return list;
+    for (var i = 0; i < list.length; i++) {
+      var m = list[i];
+      if (m.url && m.url.indexOf('idb:') === 0 && !mediaUrls[m.id]) {
+        try {
+          var blob = await idbGet(m.id);
+          if (blob) mediaUrls[m.id] = URL.createObjectURL(blob);
+        } catch (e) { /* ignore */ }
+      } else if (m.dataUrl && !mediaUrls[m.id]) {
+        mediaUrls[m.id] = m.dataUrl;
+      }
+    }
+    return list;
+  }
+
+  /* ───────────────── HTTP ───────────────── */
+  async function http(method, path, body, isForm) {
+    var headers = {};
+    if (S.token) headers.Authorization = 'Bearer ' + S.token;
+    else if (S.user && S.user.demo) headers['X-Demo-Uid'] = S.user.uid;
+    var init = { method: method, headers: headers };
+    if (body && !isForm) {
+      headers['Content-Type'] = 'application/json';
+      init.body = JSON.stringify(body);
+    } else if (isForm) {
+      init.body = body;
+    }
+    var res;
+    try {
+      res = await fetch(path, init);
+    } catch (err) {
+      throw new Error(t('error.network'));
+    }
+    var data = null;
+    try { data = await res.json(); } catch (e) { data = null; }
+    if (!res.ok || (data && data.ok === false)) {
+      throw new Error((data && data.error) || ('HTTP ' + res.status));
+    }
+    return data || {};
+  }
+
+  /* ───────────────── 데이터 계층 ───────────────── */
+  function localShaped(m, viewerUid) {
+    var memories = Local.read().memories.filter(function (x) { return x.memorialId === m.id; });
+    var first = memories.filter(function (x) { return x.kind === 'photo'; })[0] || memories[0];
+    var isOwner = Boolean(viewerUid) && m.ownerUid === viewerUid;
+    return {
+      id: m.id,
+      isOwner: isOwner,
+      title: m.title,
+      honoreeName: m.honoreeName,
+      relation: m.relation,
+      birthDate: m.birthDate,
+      deathDate: m.deathDate,
+      epigraph: m.epigraph,
+      culture: m.culture,
+      theme: m.theme,
+      visibility: m.visibility,
+      subjectType: m.subjectType || 'person',
+      createdAt: m.createdAt,
+      updatedAt: m.updatedAt,
+      tributes: Object.assign({ flower: 0, candle: 0, incense: 0, star: 0 }, m.tributes),
+      guestCount: (m.guests || []).length,
+      memoryCount: memories.length,
+      cover: first ? mediaUrl(first) : null
+    };
+  }
+
+  /** 로컬 모드 계절 기록 → 서버 응답과 같은 모양(+ 장면 URL)으로 맞춥니다. */
+  function localShapedActivity(a, db) {
+    var pool = (db || Local.read()).memories.filter(function (m) { return m.memorialId === a.memorialId; });
+    var byId = {};
+    pool.forEach(function (m) { byId[m.id] = m; });
+    var picked = a.useAll
+      ? pool.slice()
+      : (a.memoryIds || []).map(function (id) { return byId[id]; }).filter(Boolean);
+    picked = picked.slice().sort(function (x, y) {
+      return String(x.takenAt || x.createdAt).localeCompare(String(y.takenAt || y.createdAt));
+    });
+    var scenes = picked.map(function (m) {
+      return { id: m.id, kind: m.kind, url: mediaUrl(m), mime: m.mime, caption: m.caption, takenAt: m.takenAt, place: m.place };
+    });
+    return {
+      id: a.id, memorialId: a.memorialId, season: a.season, activityId: a.activityId,
+      activityLabel: a.activityLabel, title: a.title || a.activityLabel, note: a.note || '',
+      mode: a.mode || 'real', durationSec: Number(a.durationSec) || 60, music: a.music || 'warm',
+      useAll: Boolean(a.useAll),
+      memoryIds: scenes.map(function (s) { return s.id; }),
+      scenes: scenes,
+      createdAt: a.createdAt, updatedAt: a.updatedAt
+    };
+  }
+
+  var Data = {
+    listMemorials: async function (scope) {
+      var list;
+      if (S.mode === 'server') {
+        var d = await http('GET', '/api/memorials?scope=' + encodeURIComponent(scope || 'mine'));
+        list = d.memorials || [];
+        if (d.viewer && d.viewer.uid && S.user) S.user.uid = d.viewer.uid;
+      } else {
+        var db = Local.read();
+        var mine = db.memorials.filter(function (m) { return m.ownerUid === S.user.uid; });
+        list = (scope === 'public')
+          ? db.memorials.filter(function (m) { return m.visibility === 'family'; })
+            .concat(mine).filter(function (m, i, arr) { return arr.findIndex(function (x) { return x.id === m.id; }) === i; })
+          : mine;
+        list = list.map(function (m) { return localShaped(m, S.user.uid); });
+      }
+      list.sort(function (a, b) { return String(b.updatedAt).localeCompare(String(a.updatedAt)); });
+      return list;
+    },
+
+    getMemorial: async function (id) {
+      if (S.mode === 'server') {
+        var d = await http('GET', '/api/memorials/' + encodeURIComponent(id));
+        return { memorial: d.memorial, guestbook: d.guestbook || [] };
+      }
+      var db = Local.read();
+      var m = db.memorials.filter(function (x) { return x.id === id; })[0];
+      if (!m) throw new Error(t('common.error'));
+      if (m.visibility !== 'family' && m.ownerUid !== S.user.uid) throw new Error(t('error.auth'));
+      return { memorial: localShaped(m, S.user.uid), guestbook: (m.guests || []).slice(-100).reverse() };
+    },
+
+    createMemorial: async function (payload) {
+      if (S.mode === 'server') {
+        var d = await http('POST', '/api/memorials', payload);
+        return d.memorial;
+      }
+      var db = Local.read();
+      var now = new Date().toISOString();
+      var memorial = {
+        id: uid('mem'), ownerUid: S.user.uid,
+        title: (payload.title || '').trim() || payload.honoreeName,
+        honoreeName: payload.honoreeName, relation: payload.relation || '',
+        birthDate: payload.birthDate || '', deathDate: payload.deathDate || '',
+        epigraph: payload.epigraph || '', culture: payload.culture || S.lang,
+        theme: payload.theme || 'kr-hanji', visibility: payload.visibility || 'private',
+        subjectType: payload.subjectType === 'pet' ? 'pet' : 'person',
+        tributes: { flower: 0, candle: 0, incense: 0, star: 0 },
+        guests: [], createdAt: now, updatedAt: now
+      };
+      db.memorials.push(memorial);
+      db.users[S.user.uid] = db.users[S.user.uid] || { uid: S.user.uid, premium: false };
+      Local.write();
+      return localShaped(memorial, S.user.uid);
+    },
+
+    updateMemorial: async function (id, patch) {
+      if (S.mode === 'server') {
+        var d = await http('PATCH', '/api/memorials/' + encodeURIComponent(id), patch);
+        return d.memorial;
+      }
+      var db = Local.read();
+      var m = db.memorials.filter(function (x) { return x.id === id; })[0];
+      if (!m) throw new Error(t('common.error'));
+      Object.keys(patch).forEach(function (k) { m[k] = patch[k]; });
+      m.updatedAt = new Date().toISOString();
+      Local.write();
+      return localShaped(m, S.user.uid);
+    },
+
+    deleteMemorial: async function (id) {
+      if (S.mode === 'server') { await http('DELETE', '/api/memorials/' + encodeURIComponent(id)); return; }
+      var db = Local.read();
+      var ids = db.memories.filter(function (m) { return m.memorialId === id; }).map(function (m) { return m.id; });
+      for (var i = 0; i < ids.length; i++) { await idbDel(ids[i]).catch(function () {}); }
+      db.memories = db.memories.filter(function (m) { return m.memorialId !== id; });
+      db.memorials = db.memorials.filter(function (m) { return m.id !== id; });
+      Local.write();
+    },
+
+    listMemories: async function (memorialId) {
+      var list;
+      if (S.mode === 'server') {
+        var d = await http('GET', '/api/memories?memorialId=' + encodeURIComponent(memorialId));
+        list = d.memories || [];
+      } else {
+        list = Local.read().memories.filter(function (m) { return m.memorialId === memorialId; });
+      }
+      list.sort(function (a, b) { return String(a.takenAt || a.createdAt).localeCompare(String(b.takenAt || b.createdAt)); });
+      await hydrateMedia(list);
+      return list;
+    },
+
+    uploadMemory: async function (memorialId, file, meta) {
+      if (S.mode === 'server') {
+        var form = new FormData();
+        form.append('file', file);
+        form.append('memorialId', memorialId);
+        form.append('caption', meta.caption || '');
+        form.append('takenAt', meta.takenAt || '');
+        form.append('place', meta.place || '');
+        form.append('tags', meta.tags || '');
+        var d = await http('POST', '/api/memories', form, true);
+        return d.memory;
+      }
+      var id = uid('mmr');
+      var record = {
+        id: id, memorialId: memorialId, ownerUid: S.user.uid,
+        kind: (file.type || '').indexOf('video/') === 0 ? 'video' : 'photo',
+        filename: file.name, mime: file.type, size: file.size,
+        url: 'idb:' + id,
+        caption: meta.caption || '', takenAt: meta.takenAt || '', place: meta.place || '',
+        tags: String(meta.tags || '').split(/[,#]/).map(function (x) { return x.trim(); }).filter(Boolean).slice(0, 8),
+        createdAt: new Date().toISOString()
+      };
+      try {
+        await idbPut(id, file);
+        mediaUrls[id] = URL.createObjectURL(file);
+      } catch (e) {
+        var dataUrl = await readAsDataUrl(file);
+        record.url = dataUrl;
+        record.dataUrl = dataUrl;
+        mediaUrls[id] = dataUrl;
+      }
+      var db = Local.read();
+      db.memories.push(record);
+      var m = db.memorials.filter(function (x) { return x.id === memorialId; })[0];
+      if (m) m.updatedAt = new Date().toISOString();
+      Local.write();
+      return record;
+    },
+
+    deleteMemory: async function (memory) {
+      if (S.mode === 'server') { await http('DELETE', '/api/memories/' + encodeURIComponent(memory.id)); return; }
+      await idbDel(memory.id).catch(function () {});
+      delete mediaUrls[memory.id];
+      var db = Local.read();
+      db.memories = db.memories.filter(function (m) { return m.id !== memory.id; });
+      Local.write();
+    },
+
+    tribute: async function (id, type) {
+      if (S.mode === 'server') {
+        var d = await http('POST', '/api/memorials/' + encodeURIComponent(id) + '/tributes', { type: type });
+        return d.tributes;
+      }
+      var db = Local.read();
+      var m = db.memorials.filter(function (x) { return x.id === id; })[0];
+      if (!m) throw new Error(t('common.error'));
+      m.tributes = m.tributes || { flower: 0, candle: 0, incense: 0, star: 0 };
+      m.tributes[type] = (m.tributes[type] || 0) + 1;
+      m.updatedAt = new Date().toISOString();
+      Local.write();
+      return m.tributes;
+    },
+
+    addGuest: async function (id, payload) {
+      if (S.mode === 'server') {
+        var d = await http('POST', '/api/memorials/' + encodeURIComponent(id) + '/guestbook', payload);
+        return d.entry;
+      }
+      var db = Local.read();
+      var m = db.memorials.filter(function (x) { return x.id === id; })[0];
+      if (!m) throw new Error(t('common.error'));
+      var entry = {
+        id: uid('gb'), name: (payload.name || '').trim() || '익명', message: payload.message,
+        uid: S.user ? S.user.uid : null, createdAt: new Date().toISOString()
+      };
+      m.guests = m.guests || [];
+      m.guests.push(entry);
+      m.updatedAt = entry.createdAt;
+      Local.write();
+      return entry;
+    },
+
+    listSeasonal: async function (memorialId) {
+      if (S.mode === 'server') {
+        var d = await http('GET', '/api/memorials/' + encodeURIComponent(memorialId) + '/seasonal-activities');
+        return (d.activities || []).sort(seasonalSort);
+      }
+      var db = Local.read();
+      await hydrateMedia(db.memories.filter(function (m) { return m.memorialId === memorialId; }));
+      return db.seasonalActivities
+        .filter(function (a) { return a.memorialId === memorialId; })
+        .map(function (a) { return localShapedActivity(a, db); })
+        .sort(seasonalSort);
+    },
+
+    createSeasonal: async function (memorialId, payload) {
+      if (S.mode === 'server') {
+        var d = await http('POST', '/api/memorials/' + encodeURIComponent(memorialId) + '/seasonal-activities', payload);
+        return d.activity;
+      }
+      var db = Local.read();
+      var now = new Date().toISOString();
+      var activity = {
+        id: uid('sea'), memorialId: memorialId, ownerUid: S.user.uid,
+        season: payload.season, activityId: payload.activityId || 'custom',
+        activityLabel: payload.activityLabel,
+        title: payload.title || payload.activityLabel,
+        note: payload.note || '',
+        mode: payload.mode === 'ai' ? 'ai' : 'real',
+        durationSec: VIDEO_LENGTHS.indexOf(Number(payload.durationSec)) >= 0 ? Number(payload.durationSec) : 60,
+        music: MUSIC_MOODS.indexOf(payload.music) >= 0 ? payload.music : 'warm',
+        useAll: Boolean(payload.useAll),
+        memoryIds: payload.memoryIds || [],
+        createdAt: now, updatedAt: now
+      };
+      db.seasonalActivities.push(activity);
+      var m = db.memorials.filter(function (x) { return x.id === memorialId; })[0];
+      if (m) m.updatedAt = now;
+      Local.write();
+      return localShapedActivity(activity, db);
+    },
+
+    updateSeasonal: async function (memorialId, activityId, patch) {
+      if (S.mode === 'server') {
+        var d = await http('PATCH', '/api/memorials/' + encodeURIComponent(memorialId) + '/seasonal-activities/' + encodeURIComponent(activityId), patch);
+        return d.activity;
+      }
+      var db = Local.read();
+      var a = db.seasonalActivities.filter(function (x) { return x.id === activityId; })[0];
+      if (!a) throw new Error(t('common.error'));
+      Object.keys(patch).forEach(function (k) { a[k] = patch[k]; });
+      a.updatedAt = new Date().toISOString();
+      Local.write();
+      return localShapedActivity(a, db);
+    },
+
+    deleteSeasonal: async function (memorialId, activityId) {
+      if (S.mode === 'server') {
+        await http('DELETE', '/api/memorials/' + encodeURIComponent(memorialId) + '/seasonal-activities/' + encodeURIComponent(activityId));
+        return;
+      }
+      var db = Local.read();
+      db.seasonalActivities = db.seasonalActivities.filter(function (a) { return a.id !== activityId; });
+      Local.write();
+    },
+
+    setPremium: function (on) {
+      S.premium = Boolean(on);
+      if (S.mode === 'local' && S.user) {
+        var db = Local.read();
+        db.users[S.user.uid] = db.users[S.user.uid] || { uid: S.user.uid };
+        db.users[S.user.uid].premium = Boolean(on);
+        Local.write();
+      }
+    },
+
+    exportAll: async function () {
+      if (S.mode === 'server') {
+        var out = {};
+        for (var i = 0; i < S.listings.length; i++) {
+          var m = S.listings[i];
+          out[m.id] = { memorial: m, memories: await Data.listMemories(m.id) };
+        }
+        return { mode: 'server', exportedAt: new Date().toISOString(), data: out };
+      }
+      return { mode: 'local', exportedAt: new Date().toISOString(), data: Local.read() };
+    }
+  };
+
+  /* ───────────────── Pi SDK ───────────────── */
+  function onIncompletePaymentFound(payment) {
+    // 미완료 결제 처리: txid 가 있으면 complete, 없으면 approve
+    var paymentId = payment && (payment.identifier || payment.paymentId);
+    if (!paymentId) return;
+    var done = function () { toast(t('pay.incomplete')); };
+    if (S.mode !== 'server') return;
+    var txid = payment.transaction && payment.transaction.txid;
+    var call = txid
+      ? http('POST', '/api/pi/complete', { paymentId: paymentId, txid: txid })
+      : http('POST', '/api/pi/approve', { paymentId: paymentId });
+    call.then(done).catch(function (err) { console.warn('incomplete payment', err); });
+  }
+
+  async function piInit() {
+    if (!window.Pi || typeof window.Pi.init !== 'function') return false;
+    try {
+      await window.Pi.init({ version: '2.0', sandbox: Boolean(S.config.sandbox) });
+      S.piReady = true;
+      return true;
+    } catch (err) {
+      console.warn('Pi.init 실패', err);
+      return false;
+    }
+  }
+
+  async function piLogin() {
+    if (!S.piReady) {
+      var ok = await piInit();
+      if (!ok) { toast(t('pay.needPi'), 3200); return; }
+    }
+    busy();
+    try {
+      var auth = await window.Pi.authenticate(['username', 'payments'], onIncompletePaymentFound);
+      if (!auth || !auth.accessToken) throw new Error(t('error.auth'));
+      S.token = auth.accessToken;
+      S.user = { uid: auth.user && auth.user.uid, username: (auth.user && auth.user.username) || null, demo: false };
+      try { window.sessionStorage.setItem(TOKEN_KEY, auth.accessToken); } catch (e) {}
+      if (S.mode === 'server') {
+        var d = await http('POST', '/api/auth/verify', { accessToken: auth.accessToken });
+        if (d.user) S.user = { uid: d.user.uid, username: d.user.username || null, demo: false };
+        S.premium = Boolean(d.premium);
+      }
+      S.view = 'home';
+      await loadHome();
+    } catch (err) {
+      console.warn('Pi 인증 실패', err);
+      S.token = null;
+      toast(err.message || t('error.auth'), 3000);
+    } finally {
+      unbusy();
+      render();
+    }
+  }
+
+  async function demoLogin() {
+    var stored = null;
+    try { stored = window.localStorage.getItem(UID_KEY); } catch (e) {}
+    var demoUid = stored || uid('demo');
+    try { window.localStorage.setItem(UID_KEY, demoUid); } catch (e) {}
+    S.token = null;
+    S.user = { uid: demoUid, username: null, demo: true };
+    busy();
+    try {
+      if (S.mode === 'server') {
+        var me = await http('GET', '/api/pi/me');
+        S.premium = Boolean(me.premium);
+      } else {
+        var db = Local.read();
+        S.premium = Boolean(db.users[demoUid] && db.users[demoUid].premium);
+      }
+    } catch (err) {
+      console.warn(err);
+    } finally {
+      unbusy();
+    }
+    S.view = 'home';
+    await loadHome();
+    render();
+  }
+
+  function logout() {
+    S.token = null;
+    S.user = null;
+    S.premium = false;
+    S.listings = [];
+    S.memorial = null;
+    S.memorialId = null;
+    try { window.sessionStorage.removeItem(TOKEN_KEY); } catch (e) {}
+    S.view = 'welcome';
+    render();
+  }
+
+  /* ───────────────── 화면 ───────────────── */
+  function themeName(id) { return t('theme.' + id); }
+  function themeMeta(id) {
+    return THEMES.filter(function (x) { return x.id === id; })[0] || THEMES[0];
+  }
+  function themeSwatchStyle(id) {
+    var map = {
+      'kr-hanji': 'linear-gradient(120deg,#f4ead2,#dfcf9d 45%,#b7c4a6)',
+      'west-rose': 'linear-gradient(120deg,#fbeee9,#e3c2be 45%,#8e3b4a)',
+      'jp-sakura': 'linear-gradient(120deg,#fdf4f4,#f0d3d8 45%,#c98b9c)',
+      'cn-lantern': 'linear-gradient(120deg,#f2f4ea,#cddccc 45%,#2f6b5f)',
+      'lat-marigold': 'linear-gradient(120deg,#fdf2df,#f3c983 45%,#c4551f)',
+      'global-starlight': 'linear-gradient(120deg,#1b243a,#33436b 45%,#e6d29a)'
+    };
+    return map[id] || map['kr-hanji'];
+  }
+
+  /* ───────────────── 계절별 함께하는 취미·운동 ───────────────── */
+  var SEASONS = I18N.SEASONS;
+  var VIDEO_LENGTHS = I18N.VIDEO_LENGTHS || [60, 120, 300];
+  var MUSIC_MOODS = I18N.MUSIC_MOODS || ['warm', 'bright', 'grand'];
+
+  function seasonMeta(id) {
+    return SEASONS.filter(function (s) { return s.id === id; })[0] || SEASONS[0];
+  }
+  function currentSeasonId() {
+    var m = new Date().getMonth();
+    if (m >= 2 && m <= 4) return 'spring';
+    if (m >= 5 && m <= 7) return 'summer';
+    if (m >= 8 && m <= 10) return 'autumn';
+    return 'winter';
+  }
+  /** 프리셋은 저장된 id 로 현재 언어 문구를 찾고, 직접 입력은 저장된 문구를 씁니다. */
+  function activityName(activity) {
+    if (!activity) return '';
+    var id = activity.activityId;
+    if (id && id !== 'custom' && activity.season) {
+      var table = I18N.STRINGS[S.lang] || I18N.STRINGS.ko;
+      var keys = ['act.' + activity.season + '.' + id, 'actpet.' + activity.season + '.' + id];
+      for (var i = 0; i < keys.length; i++) {
+        if (table[keys[i]]) return table[keys[i]];
+      }
+    }
+    return activity.activityLabel || t('act.custom');
+  }
+  /** 이 추모관이 사람을 기리는지, 반려동물을 기리는지. */
+  function subjectTypeOf() {
+    return (S.memorial && S.memorial.subjectType === 'pet') ? 'pet' : 'person';
+  }
+  function presetsFor(seasonId) {
+    var meta = seasonMeta(seasonId);
+    return (subjectTypeOf() === 'pet' ? meta.petPresets : meta.presets) || meta.presets;
+  }
+  function activityKey(seasonId, presetId) {
+    return (subjectTypeOf() === 'pet' ? 'actpet.' : 'act.') + seasonId + '.' + presetId;
+  }
+  function lengthLabel(sec) {
+    var map = { 60: 'seasonal.len1', 120: 'seasonal.len2', 300: 'seasonal.len5' };
+    return t(map[Number(sec)] || 'seasonal.len1');
+  }
+  function musicLabel(mood) { return t('music.' + (mood || 'warm')); }
+  function seasonalSort(a, b) {
+    var order = { spring: 0, summer: 1, autumn: 2, winter: 3 };
+    return (order[a.season] - order[b.season]) || String(b.createdAt).localeCompare(String(a.createdAt));
+  }
+
+  function welcomeHtml() {
+    var art = ['🌼', '🕯️', '🌸', '✨', '🌿'];
+    return '' +
+      '<section class="welcome fade-up">' +
+        '<span class="eyebrow">' + esc(t('welcome.eyebrow')) + '</span>' +
+        '<h1>' + esc(t('welcome.title')) + '</h1>' +
+        '<p class="desc">' + esc(t('welcome.desc')) + '</p>' +
+        '<div class="hero-art">' + art.map(function (a) { return '<span>' + a + '</span>'; }).join('') + '</div>' +
+        '<div class="stack">' +
+          '<button class="btn btn-primary" type="button" data-action="pi-login">' +
+            '<span>π</span><span>' + esc(t('welcome.piBtn')) + '</span></button>' +
+          '<button class="btn" type="button" data-action="demo-login">' + esc(t('welcome.demoBtn')) + '</button>' +
+        '</div>' +
+        '<p class="small muted center" style="margin-top:14px">' + esc(t('welcome.note')) + '</p>' +
+      '</section>';
+  }
+
+  function memorialCardHtml(m) {
+    var cover = m.cover ? '<img src="' + esc(m.cover) + '" alt="" loading="lazy" />' : (themeMeta(m.theme).icon || '🌿');
+    var life = [m.birthDate, m.deathDate].filter(Boolean).map(function (d) { return fmtDate(d); }).join(' – ');
+    return '' +
+      '<button class="mcard" type="button" data-action="open-memorial" data-id="' + esc(m.id) + '">' +
+        '<span class="mcard-thumb">' + cover + '</span>' +
+        '<span class="mcard-body">' +
+          '<strong>' + esc(m.title) + '</strong>' +
+          (life ? '<span class="small muted">' + esc(life) + '</span>' : '') +
+          '<span class="meta">' +
+            (m.subjectType === 'pet' ? '<span class="badge accent">🐾 ' + esc(t('subject.pet')) + '</span>' : '') +
+            '<span>' + esc(t('home.memories', { n: m.memoryCount || 0 })) + '</span>' +
+            '<span>' + esc(t('home.visitors', { n: m.guestCount || 0 })) + '</span>' +
+            '<span class="badge' + (m.visibility === 'family' ? ' accent' : '') + '">' +
+              (m.visibility === 'family' ? '👪 ' : '🔒 ') + esc(m.visibility === 'family' ? t('home.public') : t('home.private')) +
+            '</span>' +
+          '</span>' +
+        '</span>' +
+      '</button>';
+  }
+
+  function todayCardHtml() {
+    var m = S.todayMemory;
+    if (!m) return '';
+    var media = m.med && m.med.kind === 'video'
+      ? '<video src="' + esc(mediaUrl(m.med)) + '" muted playsinline preload="metadata"></video>'
+      : '<img src="' + esc(mediaUrl(m.med)) + '" alt="" loading="lazy" />';
+    return '' +
+      '<div class="card" style="padding:0;overflow:hidden;margin-top:18px">' +
+        '<div style="position:relative">' + media + '</div>' +
+        '<div style="padding:14px 15px 15px">' +
+          '<div class="small" style="color:var(--accent);letter-spacing:.06em">' + esc(t('home.today')) + '</div>' +
+          '<div class="small" style="margin-top:6px">' + esc(m.caption || m.memorialTitle) + '</div>' +
+          '<div class="meta small muted" style="margin-top:6px">' +
+            esc([m.place, fmtDate(m.takenAt)].filter(Boolean).join(' · ') || m.memorialTitle) +
+          '</div>' +
+          '<div class="btn-row" style="margin-top:12px">' +
+            '<button class="btn btn-small" type="button" data-action="another-memory">' + esc(t('home.another')) + '</button>' +
+            '<button class="btn btn-small" type="button" data-action="open-memorial" data-id="' + esc(m.memorialId) + '">' + esc(t('mem.timeline')) + '</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+  }
+
+  function homeHtml() {
+    var name = (S.user && S.user.username) ? S.user.username : (S.user && S.user.demo ? 'Pioneer' : '');
+    return '' +
+      '<section class="fade-up">' +
+        '<h1 class="form-title" style="font-size:23px">' + esc(t('home.greet', { name: name || 'Pioneer' })) + '</h1>' +
+        '<p class="muted small">' + esc(t('home.sub')) + '</p>' +
+        todayCardHtml() +
+        '<h2 class="section-title">' + esc(t('home.mine')) + '</h2>' +
+        (S.listings.length
+          ? '<div class="mlist">' + S.listings.map(memorialCardHtml).join('') + '</div>'
+          : '<div class="empty"><span class="big">🌱</span><strong>' + esc(t('home.empty')) + '</strong>' +
+            '<p class="small" style="margin-top:6px">' + esc(t('home.emptyDesc')) + '</p></div>') +
+        '<div class="stack">' +
+          '<button class="btn btn-primary" type="button" data-action="create-open">＋ ' + esc(t('home.create')) + '</button>' +
+          (S.listings.length ? '' : '<button class="btn" type="button" data-action="sample">' + esc(t('home.sample')) + '</button>') +
+        '</div>' +
+      '</section>';
+  }
+
+  function createHtml() {
+    var data = createHtml._data = createHtml._data || { theme: 'kr-hanji', visibility: 'private', subjectType: 'person' };
+    if (!data.subjectType) data.subjectType = 'person';
+    var isPet = data.subjectType === 'pet';
+    var subjectOpts = '' +
+      '<button class="vis-opt" type="button" data-action="pick-subject" data-subject="person" aria-pressed="' +
+        (data.subjectType === 'person') + '"><span class="dot"></span><span><strong>👤 ' +
+        esc(t('subject.person')) + '</strong><small>' + esc(t('create.namePh')) + '</small></span></button>' +
+      '<button class="vis-opt" type="button" data-action="pick-subject" data-subject="pet" aria-pressed="' +
+        (data.subjectType === 'pet') + '"><span class="dot"></span><span><strong>🐾 ' +
+        esc(t('subject.pet')) + '</strong><small>' + esc(t('create.petRelationPh')) + '</small></span></button>';
+    var themeOpts = THEMES.map(function (th) {
+      var locked = th.premium && !S.premium;
+      return '' +
+        '<button class="theme-opt" type="button" data-action="pick-theme" data-theme="' + esc(th.id) + '"' +
+          ' aria-pressed="' + (data.theme === th.id) + '">' +
+          '<span class="sw" style="background:' + themeSwatchStyle(th.id) + '"></span>' +
+          '<span class="nm">' + esc(themeName(th.id)) + '</span>' +
+          (locked ? '<span class="lock">🔒</span>' : (th.premium ? '<span class="lock">✨</span>' : '')) +
+        '</button>';
+    }).join('');
+
+    return '' +
+      '<section class="fade-up">' +
+        '<button class="chip" type="button" data-action="go-home">← ' + esc(t('common.back')) + '</button>' +
+        '<h1 class="form-title">' + esc(t('create.title')) + '</h1>' +
+        '<p class="form-sub">' + esc(t('create.sub')) + '</p>' +
+        '<h2 class="section-title" style="margin-top:2px">' + esc(t('create.subject')) + '</h2>' +
+        subjectOpts +
+        '<div class="field" style="margin-top:6px"><label for="f-name">' +
+          esc(isPet ? t('create.petName') : t('create.name')) + ' <span class="req">*</span></label>' +
+          '<input id="f-name" type="text" maxlength="60" placeholder="' +
+          esc(isPet ? t('create.petRelationPh') : t('create.namePh')) + '" value="' + esc(data.honoreeName || '') + '" /></div>' +
+        '<div class="field"><label for="f-title">' + esc(t('create.title2')) + ' <span>' + esc(t('common.optional')) + '</span></label>' +
+          '<input id="f-title" type="text" maxlength="80" placeholder="' + esc(t('create.titlePh')) + '" value="' + esc(data.title || '') + '" /></div>' +
+        '<div class="field"><label for="f-relation">' + esc(t('create.relation')) + ' <span>' + esc(t('common.optional')) + '</span></label>' +
+          '<input id="f-relation" type="text" maxlength="40" placeholder="' +
+          esc(isPet ? t('create.petRelationPh') : t('create.relationPh')) + '" value="' + esc(data.relation || '') + '" /></div>' +
+        '<div class="btn-row">' +
+          '<div class="field" style="flex:1"><label for="f-birth">' + esc(t('create.birth')) + '</label>' +
+            '<input id="f-birth" type="date" value="' + esc(data.birthDate || '') + '" /></div>' +
+          '<div class="field" style="flex:1"><label for="f-death">' + esc(t('create.death')) + '</label>' +
+            '<input id="f-death" type="date" value="' + esc(data.deathDate || '') + '" /></div>' +
+        '</div>' +
+        '<div class="field"><label for="f-epigraph">' + esc(t('create.epigraph')) + '</label>' +
+          '<textarea id="f-epigraph" maxlength="1200" placeholder="' + esc(t('create.epigraphPh')) + '">' + esc(data.epigraph || '') + '</textarea></div>' +
+        '<h2 class="section-title" style="margin-top:6px">' + esc(t('create.theme')) + '</h2>' +
+        '<div class="theme-grid">' + themeOpts + '</div>' +
+        '<h2 class="section-title">' + esc(t('create.visibility')) + '</h2>' +
+        '<button class="vis-opt" type="button" data-action="pick-vis" data-vis="private" aria-pressed="' + (data.visibility === 'private') + '">' +
+          '<span class="dot"></span><span><strong>' + esc(t('create.visPrivate')) + '</strong>' +
+          '<small>' + esc(t('create.visPrivateDesc')) + '</small></span></button>' +
+        '<button class="vis-opt" type="button" data-action="pick-vis" data-vis="family" aria-pressed="' + (data.visibility === 'family') + '">' +
+          '<span class="dot"></span><span><strong>' + esc(t('create.visFamily')) + '</strong>' +
+          '<small>' + esc(t('create.visFamilyDesc')) + '</small></span></button>' +
+        '<div class="stack">' +
+          '<button class="btn btn-primary" type="button" data-action="create-submit">' + esc(t('create.submit')) + '</button>' +
+        '</div>' +
+      '</section>';
+  }
+
+  function riteButtonsHtml(memorial) {
+    var types = ['flower', 'candle', 'incense', 'star'];
+    var order = (themeMeta(memorial.theme).rites || types);
+    var flowerIcon = I18N.FLOWER_BY_THEME[memorial.theme] || '🌼';
+    var icons = { flower: flowerIcon, candle: '🕯️', incense: '🪔', star: '✨' };
+    return '<div class="rites">' + order.map(function (type, i) {
+      return '<button class="rite' + (i === 0 ? ' primary' : '') + '" type="button" data-action="rite" data-type="' + type + '">' +
+        '<span class="ico">' + icons[type] + '</span>' +
+        '<span>' + esc(t('mem.' + type)) + '</span>' +
+        '<span class="cnt" data-cnt="' + type + '">' + Number(memorial.tributes[type] || 0) + '</span>' +
+      '</button>';
+    }).join('') + '</div>';
+  }
+
+  function memoryCardHtml(memory) {
+    var url = mediaUrl(memory);
+    var media = memory.kind === 'video'
+      ? '<video src="' + esc(url) + '" controls playsinline preload="metadata"></video><span class="play-badge">▶︎ VIDEO</span>'
+      : (url ? '<img src="' + esc(url) + '" alt="" loading="lazy" />' : '<div style="height:120px"></div>');
+    var metaBits = [];
+    if (memory.place) metaBits.push('📍 ' + esc(memory.place));
+    if (memory.takenAt) metaBits.push('🗓 ' + esc(fmtDate(memory.takenAt)));
+    if (memory.tags && memory.tags.length) {
+      metaBits = metaBits.concat(memory.tags.map(function (tag) { return '<span class="tag">#' + esc(tag) + '</span>'; }));
+    }
+    var canDelete = S.memorial && S.memorial.isOwner;
+    return '' +
+      '<div class="tl-item">' +
+        '<div class="tl-date">' + esc(fmtDate(memory.takenAt || memory.createdAt)) + '</div>' +
+        '<div class="mem-card">' +
+          '<div class="mem-media">' + media +
+            (canDelete ? '<button class="mem-del" type="button" data-action="delete-memory" data-id="' + esc(memory.id) + '" aria-label="delete">✕</button>' : '') +
+          '</div>' +
+          '<div class="mem-body">' +
+            (memory.caption ? '<div class="cap">' + esc(memory.caption) + '</div>' : '') +
+            (metaBits.length ? '<div class="meta">' + metaBits.join('') + '</div>' : '') +
+          '</div>' +
+        '</div>' +
+      '</div>';
+  }
+
+  function guestbookHtml() {
+    var form = '' +
+      '<div class="guest-form">' +
+        '<div class="field" style="margin:0"><label for="g-name">' + esc(t('guest.name')) + '</label>' +
+          '<input id="g-name" type="text" maxlength="40" placeholder="' + esc((S.user && S.user.username) || '') + '" /></div>' +
+        '<div class="field" style="margin:0"><label for="g-msg">' + esc(t('guest.message')) + '</label>' +
+          '<textarea id="g-msg" maxlength="1000" placeholder="' + esc(t('guest.messagePh')) + '"></textarea></div>' +
+        '<button class="btn btn-primary" type="button" data-action="guest-submit">' + esc(t('guest.submit')) + '</button>' +
+      '</div>';
+    var list = S.guestbook.length
+      ? '<div class="guest-list">' + S.guestbook.map(function (g) {
+        return '<div class="guest"><div class="g-head"><span class="g-name">' + esc(g.name) + '</span>' +
+          '<span class="g-time">' + esc(fmtDateTime(g.createdAt)) + '</span></div>' +
+          '<div class="g-msg">' + esc(g.message) + '</div></div>';
+      }).join('') + '</div>'
+      : '<div class="empty"><span class="big">🕊️</span><p class="small">' + esc(t('mem.guestEmpty')) + '</p></div>';
+    return form + list;
+  }
+
+  function memorialHtml() {
+    var m = S.memorial;
+    if (!m) return '<div class="empty">' + esc(t('common.loading')) + '</div>';
+    var meta = themeMeta(m.theme);
+    var life = (m.birthDate || m.deathDate) ? t('mem.life', {
+      birth: m.birthDate ? fmtDate(m.birthDate) : '—',
+      death: m.deathDate ? fmtDate(m.deathDate) : '—'
+    }) : '';
+    var coverStyle = m.cover ? 'background-image:url(\'' + String(m.cover).replace(/'/g, '%27') + '\')' : '';
+    var tabs = '' +
+      '<div class="segmented" role="tablist">' +
+        '<button type="button" role="tab" data-action="tab" data-tab="timeline" aria-selected="' + (S.tab === 'timeline') + '">' + esc(t('mem.timeline')) + '</button>' +
+        '<button type="button" role="tab" data-action="tab" data-tab="seasonal" aria-selected="' + (S.tab === 'seasonal') + '">' + esc(t('mem.seasonal')) + '</button>' +
+        '<button type="button" role="tab" data-action="tab" data-tab="guestbook" aria-selected="' + (S.tab === 'guestbook') + '">' + esc(t('mem.guestbook')) + '</button>' +
+      '</div>';
+
+    var body;
+    if (S.tab === 'timeline') {
+      body = S.memories.length
+        ? '<div class="timeline">' + S.memories.map(memoryCardHtml).join('') + '</div>'
+        : '<div class="empty"><span class="big">' + (meta.icon || '🌿') + '</span><strong>' + esc(t('mem.noMem')) + '</strong>' +
+          '<p class="small" style="margin-top:6px">' + esc(t('mem.noMemDesc')) + '</p></div>';
+    } else if (S.tab === 'seasonal') {
+      body = seasonalHtml();
+    } else {
+      body = guestbookHtml();
+    }
+
+    return '' +
+      '<section class="fade-up">' +
+        '<button class="chip" type="button" data-action="go-home" style="margin-bottom:10px">← ' + esc(t('common.back')) + '</button>' +
+        '<div class="memorial-hero' + (m.cover ? ' has-cover' : '') + '">' +
+          (m.cover ? '<div class="h-cover" style="' + coverStyle + '"></div>' : '') +
+          '<div class="h-body">' +
+            '<h1>' + (m.subjectType === 'pet' ? '🐾 ' : '') + esc(m.title) + '</h1>' +
+            '<div class="meta">' +
+              (m.relation ? '<span>' + esc(m.relation) + '</span>' : '') +
+              (life ? '<span>' + esc(life) + '</span>' : '') +
+              '<span class="badge' + (m.visibility === 'family' ? ' accent' : '') + '">' +
+                (m.visibility === 'family' ? '👪 ' + esc(t('home.public')) : '🔒 ' + esc(t('home.private'))) + '</span>' +
+            '</div>' +
+            (m.epigraph ? '<p class="epigraph">' + esc(m.epigraph) + '</p>' : '') +
+            '<div class="hero-actions">' +
+              '<button class="btn btn-small btn-primary" type="button" data-action="upload-open">＋ ' + esc(t('mem.add')) + '</button>' +
+              (m.isOwner ? '<button class="btn btn-small" type="button" data-action="mem-settings">' + esc(t('mem.settings')) + '</button>' : '') +
+              '<button class="btn btn-small btn-ghost" type="button" data-action="share">' + esc(t('mem.share')) + '</button>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+        riteButtonsHtml(m) +
+        tabs +
+        body +
+      '</section>';
+  }
+
+  function settingsHtml() {
+    var account = S.user
+      ? (S.user.demo
+        ? '<span class="val">' + esc(t('settings.demo')) + '</span>'
+        : '<span class="val">' + esc(t('settings.loggedAs', { name: S.user.username || S.user.uid.slice(0, 8) })) + '</span>')
+      : '<button class="btn btn-small" type="button" data-action="pi-login">' + esc(t('settings.piLogin')) + '</button>';
+
+    var langs = LANGS.map(function (l) {
+      return '<button type="button" data-action="set-lang" data-lang="' + l.code + '" aria-pressed="' + (S.lang === l.code) + '">' + esc(l.label) + '</button>';
+    }).join('');
+
+    return '' +
+      '<section class="fade-up">' +
+        '<h1 class="form-title">' + esc(t('settings.title')) + '</h1>' +
+        '<div class="settings-group">' +
+          '<h3>' + esc(t('settings.language')) + '</h3>' +
+          '<div class="card"><div class="lang-list">' + langs + '</div></div>' +
+        '</div>' +
+        '<div class="settings-group">' +
+          '<h3>' + esc(t('settings.account')) + '</h3>' +
+          '<div class="card">' +
+            '<div class="row"><span class="lbl">π ' + esc(t('settings.account')) + '</span>' + account + '</div>' +
+            '<div class="row"><span class="lbl">' + esc(t('settings.storage')) + '</span>' +
+              '<span class="val">' + esc(S.mode === 'server' ? t('settings.storageServer') : t('settings.storageLocal')) + '</span></div>' +
+            (S.user ? '<div class="row"><span class="lbl"></span><button class="btn btn-small btn-ghost" type="button" data-action="logout">' + esc(t('settings.logout')) + '</button></div>' : '') +
+          '</div>' +
+        '</div>' +
+        '<div class="settings-group">' +
+          '<h3>' + esc(t('settings.premium')) + '</h3>' +
+          '<div class="card">' +
+            '<p class="small muted">' + esc(t('settings.premiumDesc')) + '</p>' +
+            '<div style="margin-top:10px">' +
+              (S.premium
+                ? '<span class="badge premium">✨ ' + esc(t('settings.premiumOn')) + '</span>'
+                : '<button class="btn btn-small btn-primary" type="button" data-action="premium">' + esc(t('settings.upgrade', { price: S.config.premiumPricePi })) + '</button>') +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="settings-group">' +
+          '<h3>' + esc(t('settings.data')) + '</h3>' +
+          '<div class="card">' +
+            '<button class="row" type="button" data-action="export" style="border-bottom:1px solid var(--line)">' +
+              '<span class="lbl">' + esc(t('settings.export')) + '</span><span class="val">⤓</span></button>' +
+            '<button class="row" type="button" data-action="reset">' +
+              '<span class="lbl">' + esc(t('settings.reset')) + '</span><span class="val">🗑</span></button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="settings-group">' +
+          '<h3>' + esc(t('settings.about')) + '</h3>' +
+          '<div class="card small muted">' + esc(t('settings.aboutDesc')) +
+            '<div style="margin-top:8px">Pi SDK v2.0 · ' + (S.config.sandbox ? 'Testnet (sandbox)' : 'Mainnet') + '</div>' +
+            '<button class="btn btn-small btn-ghost" type="button" data-action="open-privacy" style="margin-top:10px">' +
+              '🔒 ' + esc(t('privacy.short')) + '</button>' +
+          '</div>' +
+        '</div>' +
+      '</section>';
+  }
+
+  function render() {
+    if (!S.user && S.view !== 'welcome') S.view = 'welcome';
+    var html;
+    if (S.view === 'welcome') html = welcomeHtml();
+    else if (S.view === 'home') html = homeHtml();
+    else if (S.view === 'create') html = createHtml();
+    else if (S.view === 'memorial') html = memorialHtml();
+    else if (S.view === 'settings') html = settingsHtml();
+    else html = welcomeHtml();
+
+    el.view.innerHTML = html;
+    document.body.dataset.theme = (S.view === 'memorial' && S.memorial) ? S.memorial.theme : (S.lastTheme || 'kr-hanji');
+    el.langBtn.textContent = (LANGS.filter(function (l) { return l.code === S.lang; })[0] || LANGS[0]).label;
+    if (el.privacyLink) el.privacyLink.textContent = t('privacy.footer');
+    el.tabbar.hidden = S.view === 'welcome';
+    Array.prototype.forEach.call(el.tabbar.querySelectorAll('.tab'), function (btn) {
+      var tab = btn.getAttribute('data-tab');
+      var current = (tab === 'home' && S.view === 'home') || (tab === 'garden' && S.view === 'memorial') || (tab === 'settings' && S.view === 'settings');
+      if (current) btn.setAttribute('aria-current', 'true'); else btn.removeAttribute('aria-current');
+    });
+    try { window.scrollTo(0, 0); } catch (e) { /* ignore */ }
+  }
+
+  function setHash(hash) {
+    try { history.replaceState(null, '', hash || location.pathname); } catch (e) { /* file:// 등 */ }
+  }
+
+  /* ───────────────── 데이터 로딩 ───────────────── */
+  async function loadHome() {
+    try {
+      if (S.mode === 'local') {
+        // 로컬 모드에서는 파일(IndexedDB)을 먼저 읽어 표지 이미지 URL 을 준비합니다.
+        await hydrateMedia(Local.read().memories);
+      }
+      S.listings = await Data.listMemorials('mine');
+      pickTodayMemory();
+    } catch (err) {
+      console.warn(err);
+      S.listings = [];
+    }
+  }
+
+  function pickTodayMemory() {
+    var db = S.mode === 'local' ? Local.read() : null;
+    var pool = [];
+    if (S.mode === 'local' && db) {
+      var mine = {};
+      db.memorials.forEach(function (m) { if (m.ownerUid === S.user.uid) mine[m.id] = m; });
+      db.memories.forEach(function (mem) {
+        if (mine[mem.memorialId]) {
+          pool.push({ id: mem.id, memorialId: mem.memorialId, caption: mem.caption, place: mem.place, takenAt: mem.takenAt, memorialTitle: mine[mem.memorialId].title, med: mem });
+        }
+      });
+    } else {
+      // 서버 모드: 이미 불러온 목록의 커버 정보를 이용해 추억 카드 구성
+      S.listings.forEach(function (m) {
+        if (m.cover) pool.push({ memorialId: m.id, caption: m.epigraph, memorialTitle: m.title, med: { id: 'cover_' + m.id, kind: 'photo', url: m.cover }, takenAt: m.updatedAt });
+      });
+    }
+    if (!pool.length) { S.todayMemory = null; return; }
+    S.todayMemory = pool[Math.floor(Math.random() * pool.length)];
+    if (S.mode === 'local' && S.todayMemory.med && !mediaUrl(S.todayMemory.med)) {
+      // hydrate
+      hydrateMedia([S.todayMemory.med]).catch(function () {});
+    }
+  }
+
+  async function openMemorial(id) {
+    busy();
+    try {
+      var d = await Data.getMemorial(id);
+      S.memorial = d.memorial;
+      S.guestbook = d.guestbook || [];
+      S.memories = await Data.listMemories(id);
+      S.memorialId = id;
+      S.tab = 'timeline';
+      S.seasonalFilter = 'all';
+      S.seasonDraft = null;
+      S.seasonal = await Data.listSeasonal(id);
+      S.view = 'memorial';
+      S.lastTheme = S.memorial.theme;
+      document.body.dataset.theme = S.memorial.theme;
+      setHash('#/m/' + id);
+    } catch (err) {
+      toast(err.message || t('common.error'), 3000);
+    } finally {
+      unbusy();
+      render();
+    }
+  }
+
+  /* ───────────────── 모달 ───────────────── */
+  function closeModal() {
+    if (Player.open) teardownPlayer();
+    el.modal.hidden = true;
+    el.modal.innerHTML = '';
+    el.modal.classList.remove('modal-full');
+  }
+  function openSheet(html) {
+    el.modal.innerHTML = '<div class="modal-backdrop" data-action="close-modal"></div>' + html;
+    el.modal.hidden = false;
+    var scroller = el.modal.querySelector('.sheet');
+    if (scroller) scroller.scrollTop = 0;
+  }
+
+  function languageSheet() {
+    var list = LANGS.map(function (l) {
+      return '<button type="button" data-action="set-lang" data-lang="' + l.code + '" aria-pressed="' + (S.lang === l.code) + '">' + esc(l.label) + '</button>';
+    }).join('');
+    openSheet('<div class="sheet"><div class="grabber"></div>' +
+      '<div class="sheet-head"><h2>' + esc(t('settings.language')) + '</h2>' +
+      '<button class="sheet-close" type="button" data-action="close-modal">✕</button></div>' +
+      '<div class="lang-list">' + list + '</div></div>');
+  }
+
+  /* ───────────────── 개인정보처리방침 ───────────────── */
+  function privacyDoc(lang) {
+    return PRIVACY[lang] || PRIVACY.ko || null;
+  }
+  function privacyContact(doc) {
+    var configured = (S.config && S.config.privacyContact) || '';
+    return configured || (doc && doc.contactDefault) || '';
+  }
+  function privacyBodyHtml(doc) {
+    var contact = privacyContact(doc);
+    return (doc.sections || []).map(function (section) {
+      return '<section class="privacy-sec"><h3>' + esc(section.h) + '</h3>' +
+        (section.p || []).map(function (line) {
+          return '<p>' + esc(String(line).split('{contact}').join(contact)) + '</p>';
+        }).join('') +
+        '</section>';
+    }).join('');
+  }
+  function privacySheet() {
+    var doc = privacyDoc(S.lang);
+    if (!doc) return;
+    var langRow = LANGS.map(function (l) {
+      return '<button type="button" data-action="privacy-lang" data-lang="' + l.code + '" aria-pressed="' +
+        (S.lang === l.code) + '">' + esc(l.short || l.code.toUpperCase()) + '</button>';
+    }).join('');
+    var webLink = S.mode === 'server'
+      ? '<a class="btn btn-small btn-ghost" href="/privacy?lang=' + encodeURIComponent(S.lang) + '"' +
+        ' target="_blank" rel="noopener noreferrer" data-privacy-web="1">' + esc(t('privacy.openWeb')) + '</a>'
+      : '';
+    openSheet('' +
+      '<div class="sheet privacy-sheet" data-privacy>\n' +
+        '<div class="grabber"></div>' +
+        '<div class="sheet-head"><h2>' + esc(doc.title) + '</h2>' +
+          '<button class="sheet-close" type="button" data-action="close-modal">✕</button></div>' +
+        '<p class="small muted privacy-meta">' + esc(t('privacy.updated', { date: doc.date })) + '</p>' +
+        '<div class="privacy-langs"><h3 class="small muted">' + esc(doc.langLabel || t('settings.language')) + '</h3>' +
+          '<div class="lang-list">' + langRow + '</div></div>' +
+        '<p class="privacy-intro">' + esc(t('privacy.summary')) + '</p>' +
+        '<div class="privacy-body" data-privacy-body>' + privacyBodyHtml(doc) + '</div>' +
+        '<div class="btn-row privacy-actions">' + webLink +
+          '<button class="btn" type="button" data-action="close-modal">' + esc(t('privacy.close')) + '</button>' +
+        '</div>' +
+      '</div>');
+  }
+
+  /* 주소 복사 — Pi Browser 등 새 창이 막히는 환경 대비 */
+  function legacyCopy(text) {
+    try {
+      var input = document.createElement('textarea');
+      input.value = text;
+      input.setAttribute('readonly', '');
+      input.style.position = 'fixed';
+      input.style.top = '-1000px';
+      input.style.opacity = '0';
+      document.body.appendChild(input);
+      input.select();
+      try { input.setSelectionRange(0, text.length); } catch (e) { /* ignore */ }
+      var ok = document.execCommand ? document.execCommand('copy') : false;
+      document.body.removeChild(input);
+      return Boolean(ok);
+    } catch (e) {
+      return false;
+    }
+  }
+  function copyToClipboard(text) {
+    if (!text) return;
+    var done = function () { toast(t('ai.copied'), 2800); };
+    var failed = function () { toast(t('ai.copyFailed', { url: text }), 5200); };
+    try {
+      var clip = window.navigator && window.navigator.clipboard;
+      if (clip && typeof clip.writeText === 'function') {
+        clip.writeText(text).then(done, function () { if (legacyCopy(text)) done(); else failed(); });
+        return;
+      }
+    } catch (e) { /* 아래 fallback */ }
+    if (legacyCopy(text)) done(); else failed();
+  }
+
+  function uploadSheet() {
+    S.pendingFiles = [];
+    var max = S.config.maxUploadMb || 100;
+    openSheet('' +
+      '<div class="sheet">' +
+        '<div class="grabber"></div>' +
+        '<div class="sheet-head"><h2>' + esc(t('upload.title')) + '</h2>' +
+          '<button class="sheet-close" type="button" data-action="close-modal">✕</button></div>' +
+        '<label class="dropzone" for="file-input">' +
+          '<span class="big">📷</span>' +
+          '<strong>' + esc(t('upload.pick')) + '</strong>' +
+          '<div class="small" style="margin-top:4px">' + esc(t('upload.pickHint', { mb: max })) + '</div>' +
+        '</label>' +
+        '<input id="file-input" type="file" accept="image/*,video/*" multiple hidden />' +
+        '<div class="preview-grid" id="preview-grid"></div>' +
+        '<div class="field" style="margin-top:14px"><label for="u-caption">' + esc(t('upload.caption')) + '</label>' +
+          '<textarea id="u-caption" maxlength="500" placeholder="' + esc(t('upload.captionPh')) + '"></textarea></div>' +
+        '<div class="btn-row">' +
+          '<div class="field" style="flex:1"><label for="u-date">' + esc(t('upload.date')) + '</label>' +
+            '<input id="u-date" type="date" /></div>' +
+          '<div class="field" style="flex:1"><label for="u-place">' + esc(t('upload.place')) + '</label>' +
+            '<input id="u-place" type="text" maxlength="120" placeholder="' + esc(t('upload.placePh')) + '" /></div>' +
+        '</div>' +
+        '<div class="field"><label for="u-tags">' + esc(t('upload.tags')) + '</label>' +
+          '<input id="u-tags" type="text" maxlength="200" placeholder="' + esc(t('upload.tagsPh')) + '" /></div>' +
+        '<div class="progress" id="up-progress" hidden><i></i></div>' +
+        '<div class="btn-row">' +
+          '<button class="btn" type="button" data-action="close-modal">' + esc(t('common.cancel')) + '</button>' +
+          '<button class="btn btn-primary" type="button" data-action="upload-submit">' + esc(t('upload.submit')) + '</button>' +
+        '</div>' +
+      '</div>');
+
+    var input = document.getElementById('file-input');
+    input.addEventListener('change', function () {
+      var files = Array.prototype.slice.call(input.files || []);
+      S.pendingFiles = files;
+      var grid = document.getElementById('preview-grid');
+      if (!grid) return;
+      grid.innerHTML = files.map(function (f) {
+        var url = URL.createObjectURL(f);
+        return (f.type || '').indexOf('video/') === 0
+          ? '<div><video src="' + url + '" muted playsinline></video></div>'
+          : '<div><img src="' + url + '" alt="" /></div>';
+      }).join('');
+    });
+  }
+
+  function memorialSettingsSheet() {
+    var m = S.memorial;
+    if (!m) return;
+    var themeOpts = THEMES.map(function (th) {
+      var locked = th.premium && !S.premium;
+      return '<button class="theme-opt" type="button" data-action="set-theme" data-theme="' + esc(th.id) + '"' +
+        ' aria-pressed="' + (m.theme === th.id) + '">' +
+        '<span class="sw" style="background:' + themeSwatchStyle(th.id) + '"></span>' +
+        '<span class="nm">' + esc(themeName(th.id)) + '</span>' +
+        (locked ? '<span class="lock">🔒</span>' : '') + '</button>';
+    }).join('');
+    openSheet('' +
+      '<div class="sheet">' +
+        '<div class="grabber"></div>' +
+        '<div class="sheet-head"><h2>' + esc(t('mem.settings')) + '</h2>' +
+          '<button class="sheet-close" type="button" data-action="close-modal">✕</button></div>' +
+        '<h3 class="small muted" style="margin-bottom:6px">' + esc(t('create.theme')) + '</h3>' +
+        '<div class="theme-grid">' + themeOpts + '</div>' +
+        '<h3 class="small muted" style="margin:14px 0 6px">' + esc(t('create.visibility')) + '</h3>' +
+        '<button class="vis-opt" type="button" data-action="set-vis" data-vis="private" aria-pressed="' + (m.visibility === 'private') + '">' +
+          '<span class="dot"></span><span><strong>' + esc(t('create.visPrivate')) + '</strong>' +
+          '<small>' + esc(t('create.visPrivateDesc')) + '</small></span></button>' +
+        '<button class="vis-opt" type="button" data-action="set-vis" data-vis="family" aria-pressed="' + (m.visibility === 'family') + '">' +
+          '<span class="dot"></span><span><strong>' + esc(t('create.visFamily')) + '</strong>' +
+          '<small>' + esc(t('create.visFamilyDesc')) + '</small></span></button>' +
+        '<div class="stack">' +
+          '<button class="btn btn-danger" type="button" data-action="delete-memorial">' + esc(t('common.delete')) + '</button>' +
+          '<button class="btn btn-ghost" type="button" data-action="close-modal">' + esc(t('common.close')) + '</button>' +
+        '</div>' +
+      '</div>');
+  }
+
+  function seasonDraftDefault() {
+    return {
+      season: currentSeasonId(),
+      activityId: '',
+      customLabel: '',
+      title: '',
+      note: '',
+      useAll: true,
+      memoryIds: [],
+      mode: 'real',
+      durationSec: 60,
+      music: 'warm'
+    };
+  }
+
+  function seasonalCardHtml(a) {
+    var meta = seasonMeta(a.season);
+    var scenes = a.scenes || [];
+    var cover = scenes[0];
+    var thumb = (cover && cover.kind === 'photo' && cover.url)
+      ? '<img src="' + esc(cover.url) + '" alt="" loading="lazy" />'
+      : '<span class="s-ico">' + meta.icon + '</span>';
+    var owner = S.memorial && S.memorial.isOwner;
+    return '' +
+      '<div class="s-card" data-season-card="' + esc(a.id) + '">' +
+        '<button class="s-open" type="button" data-action="watch-seasonal" data-id="' + esc(a.id) + '">' +
+          '<span class="s-thumb">' + thumb +
+            '<span class="s-badge">' + meta.icon + ' ' + esc(t('season.' + a.season)) + '</span>' +
+          '</span>' +
+          '<span class="s-body">' +
+            '<strong>' + esc(a.title || activityName(a)) + '</strong>' +
+            '<span class="small muted">' + esc(activityName(a)) + '</span>' +
+            '<span class="s-meta">' + (cover && cover.kind === 'video' ? '🎬 ' : '') +
+              esc(t('seasonal.scenes', { n: scenes.length })) +
+              ' · ⏱ ' + esc(lengthLabel(a.durationSec)) +
+              (a.mode === 'ai' ? ' · <span class="badge ai">✨ ' + esc(t('seasonal.aiBadge')) + '</span>' : '') +
+            '</span>' +
+          '</span>' +
+        '</button>' +
+        '<div class="s-actions">' +
+          '<button class="btn btn-small btn-primary" type="button" data-action="watch-seasonal" data-id="' + esc(a.id) + '">▶ ' +
+            esc(t('seasonal.watch')) + '</button>' +
+          (owner ? '<button class="btn btn-small btn-ghost" type="button" data-action="delete-seasonal" data-id="' +
+            esc(a.id) + '">' + esc(t('common.delete')) + '</button>' : '') +
+        '</div>' +
+      '</div>';
+  }
+
+  /* AI 영상 만들기 — 외부 사이트 바로가기 + 주소 복사(새 창이 막히는 Pi Browser 대비) */
+  function aiHubHtml() {
+    if (!AI_SITES.length) return '';
+    var sites = AI_SITES.map(function (site) {
+      return '<div class="ai-site" data-site="' + esc(site.id) + '">' +
+        '<a class="ai-site-link" href="' + esc(site.url) + '" target="_blank" rel="noopener noreferrer"' +
+          ' data-ai-link="' + esc(site.id) + '">' +
+          '<span class="ai-site-nm">' + esc(site.name) + '</span>' +
+          '<span class="ai-site-desc">' + esc(t('ai.site.' + site.id)) + '</span>' +
+          '<span class="ai-site-url">' + esc(site.host) + '</span>' +
+        '</a>' +
+        '<button class="btn btn-small btn-ghost ai-site-copy" type="button" data-action="copy-ai-site"' +
+          ' data-site="' + esc(site.id) + '" data-url="' + esc(site.url) + '">' + esc(t('ai.copy')) + '</button>' +
+      '</div>';
+    }).join('');
+    return '<div class="ai-hub" id="aiHub">' +
+      '<div class="ai-hub-head">' +
+        '<h3>' + esc(t('ai.title')) + '</h3>' +
+        '<span class="badge ai">' + esc(t('ai.badge')) + '</span>' +
+      '</div>' +
+      '<p class="small muted">' + esc(t('ai.desc')) + '</p>' +
+      '<div class="ai-site-list">' + sites + '</div>' +
+      '<p class="ai-note small muted">' + esc(t('ai.note')) + '</p>' +
+    '</div>';
+  }
+
+  function seasonalHtml() {
+    if (!S.memories.length) {
+      return '<div class="empty"><span class="big">🌱</span><strong>' + esc(t('seasonal.noMemories')) + '</strong>' +
+        '<div class="btn-row" style="justify-content:center;margin-top:14px">' +
+        '<button class="btn btn-small btn-primary" type="button" data-action="upload-open">＋ ' + esc(t('mem.add')) + '</button></div></div>';
+    }
+    var filters = ['all'].concat(SEASONS.map(function (s) { return s.id; }));
+    var chips = filters.map(function (id) {
+      var label = id === 'all' ? t('season.all') : t('season.' + id);
+      var icon = id === 'all' ? '🗓' : seasonMeta(id).icon;
+      return '<button class="chip season-chip" type="button" data-action="season-filter" data-season="' + id + '"' +
+        ' aria-pressed="' + (S.seasonalFilter === id) + '">' + icon + ' ' + esc(label) + '</button>';
+    }).join('');
+    var list = (S.seasonal || []).filter(function (a) {
+      return S.seasonalFilter === 'all' || a.season === S.seasonalFilter;
+    });
+    var cards = list.length
+      ? '<div class="s-grid">' + list.map(seasonalCardHtml).join('') + '</div>'
+      : '<div class="empty"><span class="big">🍂</span><strong>' + esc(t('seasonal.empty')) + '</strong>' +
+        '<p class="small" style="margin-top:6px">' + esc(t('seasonal.emptyDesc')) + '</p></div>';
+    return '' +
+      '<div class="season-head">' +
+        '<div class="season-brand">' + esc(t('forever.moments')) + '</div>' +
+        '<h2 class="section-title" style="margin-top:2px">' + esc(t('seasonal.title')) + '</h2>' +
+        '<p class="small muted">' + esc(t('seasonal.sub')) + '</p>' +
+      '</div>' +
+      '<div class="season-filters">' + chips + '</div>' +
+      cards +
+      aiHubHtml() +
+      (S.memorial && S.memorial.isOwner
+        ? '<div class="stack"><button class="btn btn-primary" type="button" data-action="seasonal-new">＋ ' +
+          esc(t('seasonal.create')) + '</button></div>'
+        : '');
+  }
+
+  function seasonalSheet() {
+    var d = S.seasonDraft = S.seasonDraft || seasonDraftDefault();
+    var seasonBtns = SEASONS.map(function (s) {
+      return '<button class="season-opt" type="button" data-action="seasonal-season" data-season="' + s.id + '"' +
+        ' aria-pressed="' + (d.season === s.id) + '"><span class="ico">' + s.icon + '</span>' +
+        '<span>' + esc(t('season.' + s.id)) + '</span></button>';
+    }).join('');
+    var acts = presetsFor(d.season).map(function (pid) {
+      return '<button class="act-opt" type="button" data-action="seasonal-activity" data-act="' + pid + '"' +
+        ' aria-pressed="' + (d.activityId === pid) + '">' + esc(t(activityKey(d.season, pid))) + '</button>';
+    }).join('') +
+      '<button class="act-opt" type="button" data-action="seasonal-activity" data-act="custom"' +
+      ' aria-pressed="' + (d.activityId === 'custom') + '">✎ ' + esc(t('act.custom')) + '</button>';
+    var customField = d.activityId === 'custom'
+      ? '<div class="field" style="margin-top:10px"><label for="s-custom">' + esc(t('seasonal.activity')) + '</label>' +
+        '<input id="s-custom" type="text" maxlength="60" placeholder="' + esc(t('seasonal.customPh')) + '" value="' +
+        esc(d.customLabel || '') + '" /></div>'
+      : '';
+    var sceneList = d.useAll ? '<p class="small muted" style="margin:8px 0 0">' + esc(t('seasonal.useAllDesc')) + '</p>'      : '<div class="scene-grid">' + S.memories.map(function (m) {
+        var url = mediaUrl(m);
+        var on = (d.memoryIds || []).indexOf(m.id) >= 0;
+        var thumb = m.kind === 'video'
+          ? (url ? '<video src="' + esc(url) + '" muted playsinline preload="metadata"></video><span class="vp">▶</span>' : '<span class="ph">▶</span>')
+          : (url ? '<img src="' + esc(url) + '" alt="" loading="lazy" />' : '<span class="ph">▢</span>');
+        return '<button class="scene-pick" type="button" data-action="seasonal-scene" data-id="' + esc(m.id) + '"' +
+          ' aria-pressed="' + on + '">' + thumb + (on ? '<span class="ck">✓</span>' : '') + '</button>';
+      }).join('') + '</div>';
+
+    var modeOpts = [
+      { id: 'real', icon: '📷', label: t('seasonal.modeReal'), desc: t('seasonal.modeRealDesc') },
+      { id: 'ai', icon: '✨', label: t('seasonal.modeAi'), desc: t('seasonal.modeAiDesc') }
+    ].map(function (o) {
+      return '<button class="vis-opt" type="button" data-action="seasonal-mode" data-mode="' + o.id + '"' +
+        ' aria-pressed="' + (d.mode === o.id) + '"><span class="dot"></span><span><strong>' + o.icon + ' ' +
+        esc(o.label) + '</strong><small>' + esc(o.desc) + '</small></span></button>';
+    }).join('');
+    var aiNote = d.mode === 'ai'
+      ? '<p class="small" style="margin:2px 2px 0"><span class="badge ai">✨ ' + esc(t('seasonal.aiBadge')) + '</span></p>'
+      : '';
+    var lenOpts = VIDEO_LENGTHS.map(function (sec) {
+      return '<button class="chip opt-chip" type="button" data-action="seasonal-length" data-sec="' + sec + '"' +
+        ' aria-pressed="' + (Number(d.durationSec) === Number(sec)) + '">⏱ ' + esc(lengthLabel(sec)) + '</button>';
+    }).join('');
+    var musicOpts = MUSIC_MOODS.map(function (mood) {
+      var icon = { warm: '🕯', bright: '☀️', grand: '🌌' }[mood] || '🎵';
+      return '<button class="chip opt-chip" type="button" data-action="seasonal-music" data-music="' + mood + '"' +
+        ' aria-pressed="' + (d.music === mood) + '">' + icon + ' ' + esc(musicLabel(mood)) + '</button>';
+    }).join('');
+
+    openSheet('' +
+      '<div class="sheet">' +
+        '<div class="grabber"></div>' +
+        '<div class="sheet-head"><h2>' + esc(t('forever.moments')) + '</h2>' +
+          '<button class="sheet-close" type="button" data-action="close-modal">✕</button></div>' +
+        '<p class="small muted" style="margin:-8px 0 12px">' + esc(t('seasonal.new')) + '</p>' +
+        '<h3 class="small muted" style="margin:0 0 6px">' + esc(t('seasonal.season')) + '</h3>' +
+        '<div class="season-opts">' + seasonBtns + '</div>' +
+        '<h3 class="small muted" style="margin:14px 0 6px">' + esc(t('seasonal.activity')) + '</h3>' +
+        '<div class="act-opts">' + acts + '</div>' + customField +
+        '<h3 class="small muted" style="margin:16px 0 6px">' + esc(t('seasonal.mode')) + '</h3>' +
+        modeOpts + aiNote +
+        '<h3 class="small muted" style="margin:14px 0 6px">' + esc(t('seasonal.length')) + '</h3>' +
+        '<div class="chip-row">' + lenOpts + '</div>' +
+        '<h3 class="small muted" style="margin:14px 0 6px">' + esc(t('seasonal.music')) + '</h3>' +
+        '<div class="chip-row">' + musicOpts + '</div>' +
+        '<div class="field" style="margin-top:14px"><label for="s-title">' + esc(t('seasonal.nameLabel')) +
+          ' <span>' + esc(t('common.optional')) + '</span></label>' +
+          '<input id="s-title" type="text" maxlength="80" placeholder="' + esc(t('seasonal.namePh')) + '" value="' +
+          esc(d.title || '') + '" /></div>' +
+        '<div class="field"><label for="s-note">' + esc(t('seasonal.note')) +
+          ' <span>' + esc(t('common.optional')) + '</span></label>' +
+          '<textarea id="s-note" maxlength="200" style="min-height:66px" placeholder="' + esc(t('seasonal.notePh')) + '">' +
+          esc(d.note || '') + '</textarea></div>' +
+        '<h3 class="small muted" style="margin:14px 0 6px">' + esc(t('seasonal.pickScenes')) + '</h3>' +
+        '<button class="vis-opt" type="button" data-action="seasonal-useall" aria-pressed="' + d.useAll + '">' +
+          '<span class="dot"></span><span><strong>' + esc(t('seasonal.useAll')) + ' · ' + S.memories.length + '</strong>' +
+          '<small>' + esc(t('seasonal.pickHint')) + '</small></span></button>' + sceneList +
+        '<div class="btn-row" style="margin-top:16px">' +
+          '<button class="btn" type="button" data-action="close-modal">' + esc(t('common.cancel')) + '</button>' +
+          '<button class="btn btn-primary" type="button" data-action="seasonal-submit">' + esc(t('seasonal.create')) + '</button>' +
+        '</div>' +
+      '</div>');
+  }
+
+  function captureSeasonForm() {
+    var d = S.seasonDraft;
+    if (!d) return;
+    var title = document.getElementById('s-title');
+    if (title) d.title = title.value;
+    var note = document.getElementById('s-note');
+    if (note) d.note = note.value;
+    var custom = document.getElementById('s-custom');
+    if (custom) d.customLabel = custom.value;
+  }
+
+  async function submitSeasonal() {
+    captureSeasonForm();
+    var d = S.seasonDraft;
+    if (!d) return;
+    if (!d.activityId) { toast(t('seasonal.needActivity')); return; }
+    var label = d.activityId === 'custom' ? (d.customLabel || '').trim() : t(activityKey(d.season, d.activityId));
+    if (d.activityId === 'custom' && !label) { toast(t('seasonal.customRequired')); return; }
+    if (!d.useAll && !(d.memoryIds || []).length) { toast(t('seasonal.needScenes')); return; }
+    busy();
+    try {
+      await Data.createSeasonal(S.memorialId, {
+        season: d.season,
+        activityId: d.activityId,
+        activityLabel: label,
+        title: (d.title || '').trim(),
+        note: (d.note || '').trim(),
+        mode: d.mode,
+        durationSec: Number(d.durationSec) || 60,
+        music: d.music,
+        useAll: d.useAll,
+        memoryIds: d.useAll ? [] : d.memoryIds
+      });
+      S.seasonDraft = null;
+      S.seasonal = await Data.listSeasonal(S.memorialId);
+      S.seasonalFilter = 'all';
+      closeModal();
+      toast(t('seasonal.created'));
+      render();
+    } catch (err) {
+      toast(err.message || t('common.error'), 3200);
+    } finally {
+      unbusy();
+    }
+  }
+
+  function confirmSheet(message, onYes, yesLabel) {
+    openSheet('<div class="sheet"><div class="grabber"></div>' +
+      '<p style="margin:6px 2px 18px;line-height:1.6">' + esc(message) + '</p>' +
+      '<div class="btn-row">' +
+        '<button class="btn" type="button" data-action="close-modal">' + esc(t('common.cancel')) + '</button>' +
+        '<button class="btn btn-primary" type="button" data-action="confirm-yes">' + esc(yesLabel || t('common.delete')) + '</button>' +
+      '</div></div>');
+    confirmSheet._onYes = onYes;
+  }
+
+  /* ───────────────── 시청 플레이어 (계절별 함께하는 시간) ───────────────── */
+  var Player = {
+    open: false,
+    activity: null,
+    scenes: [],
+    index: 0,
+    playing: false,
+    muted: false,
+    duration: 5000,
+    elapsed: 0,
+    played: 0,
+    totalMs: 60000,
+    mood: 'warm',
+    audioMood: null,
+    startedAt: 0,
+    timer: null,
+    raf: null,
+    audio: null,
+    gain: null,
+    recorder: null
+  };
+
+  /* 배경음악 분위기별 앰비언트 톤 */
+  var MOOD_TONES = {
+    warm: { freqs: [220, 277.18, 329.63], type: 'sine', cutoff: 900, lfo: 0.08, depth: 0.015, level: 0.06 },
+    bright: { freqs: [261.63, 329.63, 392.0], type: 'triangle', cutoff: 2400, lfo: 0.17, depth: 0.02, level: 0.055 },
+    grand: { freqs: [130.81, 196.0, 261.63, 392.0], type: 'sawtooth', cutoff: 1100, lfo: 0.05, depth: 0.02, level: 0.05 }
+  };
+
+  function nowMs() {
+    try { return window.performance && window.performance.now ? window.performance.now() : Date.now(); }
+    catch (e) { return Date.now(); }
+  }
+  function cut(text, n) {
+    var s = String(text || '');
+    return s.length > n ? s.slice(0, n - 1) + '…' : s;
+  }
+  function sceneDuration(scene) {
+    if (scene && scene.kind === 'ai') return 4000;
+    if (scene && scene.kind === 'video' && scene._duration) {
+      return Math.min(Math.max(scene._duration * 1000, 2500), 20000);
+    }
+    return 5000;
+  }
+  function fmtClock(ms) {
+    var total = Math.max(0, Math.round((ms || 0) / 1000));
+    var m = Math.floor(total / 60);
+    var s = total % 60;
+    return m + ':' + (s < 10 ? '0' + s : s);
+  }
+  /** AI 상상 모드에서는 실제 사진 사이에 'AI가 상상한 장면' 인터루드를 넣습니다. */
+  function aiInterlude(activity, index) {
+    return {
+      id: 'ai_' + (index + 1) + '_' + Math.random().toString(36).slice(2, 6),
+      kind: 'ai',
+      season: activity.season,
+      caption: '', place: '', takenAt: ''
+    };
+  }
+  function buildPlayerScenes(activity) {
+    var real = (activity.scenes || []).slice();
+    if (activity.mode !== 'ai') return real;
+    var out = [];
+    real.forEach(function (scene, i) {
+      out.push(scene);
+      if ((i + 1) % 2 === 0 || i === real.length - 1) out.push(aiInterlude(activity, i));
+    });
+    return out;
+  }
+  function canRecord() {
+    try {
+      if (typeof window.MediaRecorder !== 'function') return false;
+      var c = document.createElement('canvas');
+      return typeof c.captureStream === 'function';
+    } catch (e) { return false; }
+  }
+
+  /** 계절 분위기 입자 — 봄 꽃잎 · 여름 햇살 · 가을 단풍 · 겨울 눈송이 */
+  function spawnSeasonFx(season) {
+    var host = el.modal.querySelector('[data-pl-fx]');
+    if (!host) return;
+    var glyphs = {
+      spring: ['🌸', '✿', '🌷'],
+      summer: ['✦', '·', '☀'],
+      autumn: ['🍁', '🍂', '❋'],
+      winter: ['❄', '❅', '＊']
+    }[season] || ['✦'];
+    var html = '';
+    for (var i = 0; i < 22; i++) {
+      var glyph = glyphs[i % glyphs.length];
+      var left = Math.round(Math.random() * 100);
+      var dur = (9 + Math.random() * 10).toFixed(1);
+      var delay = (-Math.random() * 14).toFixed(1);
+      var size = 10 + Math.round(Math.random() * 14);
+      var drift = Math.round(Math.random() * 70 - 35);
+      html += '<span style="left:' + left + '%;font-size:' + size + 'px;animation-duration:' + dur +
+        's;animation-delay:' + delay + 's;--drift:' + drift + 'px">' + glyph + '</span>';
+    }
+    host.innerHTML = html;
+  }
+
+  function playerHtml(activity) {
+    var meta = seasonMeta(activity.season);
+    var m = S.memorial || {};
+    var honoree = m.honoreeName || m.title || '';
+    var title = activity.title || activityName(activity);
+    var sub = (activity.title && activity.title !== activityName(activity)) ? activityName(activity) : '';
+    return '' +
+      '<div class="player" data-player data-season="' + esc(activity.season) + '" role="dialog" aria-modal="true" aria-label="' +
+        esc(title) + '">' +
+        '<div class="pl-stage" data-action="player-tap">' +
+          '<div class="pl-media" data-pl-media></div>' +
+          '<div class="pl-fx" data-pl-fx></div>' +
+          '<div class="pl-veil"></div>' +
+          '<div class="pl-top">' +
+            '<div class="pl-tags">' +
+              '<span class="pl-season">' + meta.icon + ' ' + esc(t('season.' + activity.season)) + '</span>' +
+              (activity.mode === 'ai' ? '<span class="pl-ai">✨ ' + esc(t('seasonal.aiBadge')) + '</span>' : '') +
+            '</div>' +
+            '<button class="pl-x" type="button" data-action="player-close" aria-label="' + esc(t('player.close')) + '">✕</button>' +
+          '</div>' +
+          '<div class="pl-caption">' +
+            '<div class="pl-activity">' + esc(title) + '</div>' +
+            (sub ? '<div class="pl-sub">' + esc(sub) + '</div>' : '') +
+            '<div class="pl-memory" data-pl-memory></div>' +
+            (activity.note ? '<div class="pl-note">' + esc(activity.note) + '</div>' : '') +
+            (honoree ? '<div class="pl-epitaph">' + esc(t('player.together', { name: honoree })) + '</div>' : '') +
+          '</div>' +
+          '<div class="pl-hint">' + esc(t('player.hint')) + '</div>' +
+        '</div>' +
+        '<div class="pl-controls">' +
+          '<button class="pl-btn" type="button" data-action="player-prev" aria-label="' + esc(t('player.prev')) + '">⏮</button>' +
+          '<button class="pl-btn pl-play" type="button" data-action="player-toggle" data-playing="true" aria-label="' +
+            esc(t('player.pause')) + '">⏸</button>' +
+          '<button class="pl-btn" type="button" data-action="player-next" aria-label="' + esc(t('player.next')) + '">⏭</button>' +
+          '<div class="pl-track" data-pl-track role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">' +
+            '<i data-pl-bar style="width:0%"></i></div>' +
+          '<span class="pl-count" data-pl-count>' + esc(t('player.scene', { a: 1, b: Math.max(1, Player.scenes.length) })) + '</span>' +
+          '<span class="pl-time" data-pl-time>' + fmtClock(0) + ' / ' + fmtClock(Player.totalMs) + '</span>' +
+          '<button class="pl-btn" type="button" data-action="player-mute" data-muted="' + Player.muted + '" aria-label="' +
+            esc(t(Player.muted ? 'player.mute' : 'player.unmute')) + '">' + (Player.muted ? '🔇' : '🔊') + '</button>' +
+          (canRecord() ? '<button class="pl-btn" type="button" data-action="player-record" aria-label="' +
+            esc(t('player.record')) + '">⤓</button>' : '') +
+        '</div>' +
+      '</div>';
+  }
+
+  function openPlayer(activity) {
+    if (!activity) return;
+    Player.activity = activity;
+    Player.scenes = buildPlayerScenes(activity);
+    Player.index = 0;
+    Player.elapsed = 0;
+    Player.played = 0;
+    Player.totalMs = (Number(activity.durationSec) || 60) * 1000;
+    Player.mood = MUSIC_MOODS.indexOf(activity.music) >= 0 ? activity.music : 'warm';
+    Player.playing = false;
+    Player.open = true;
+    el.modal.innerHTML = playerHtml(activity);
+    el.modal.hidden = false;
+    el.modal.classList.add('modal-full');
+    spawnSeasonFx(activity.season);
+    renderPlayerScene();
+    startAmbient();
+    playerPlay();
+  }
+
+  function safePlay(video) {
+    try {
+      var p = video.play();
+      if (p && typeof p.catch === 'function') p.catch(function () {});
+    } catch (e) { /* 자동재생 차단 · jsdom */ }
+  }
+  function safePause(video) {
+    try { video.pause(); } catch (e) { /* ignore */ }
+  }
+
+  function renderPlayerScene() {
+    if (!Player.open) return;
+    var root = el.modal.querySelector('[data-player]');
+    if (!root) return;
+    var media = root.querySelector('[data-pl-media]');
+    var scene = Player.scenes[Player.index];
+    if (!media) return;
+    if (!scene) {
+      media.innerHTML = '<div class="pl-empty">' + esc(t('player.noScenes')) + '</div>';
+    } else if (scene.kind === 'ai') {
+      var aiSeason = scene.season || (Player.activity || {}).season;
+      media.innerHTML = '<div class="pl-ai-scene" data-ai-scene="' + esc(aiSeason) + '">' +
+        '<span class="ai-glyph">' + seasonMeta(aiSeason).icon + '</span>' +
+        '<span class="ai-label">✨ ' + esc(t('player.aiScene')) + '</span></div>';
+    } else if (scene.kind === 'video' && scene.url) {
+      media.innerHTML = '<video data-pl-video src="' + esc(scene.url) + '" playsinline preload="metadata" muted></video>';
+      var v = media.querySelector('video');
+      if (v) {
+        v.addEventListener('loadedmetadata', function () {
+          if (isFinite(v.duration) && v.duration > 0) {
+            scene._duration = v.duration;
+            Player.duration = sceneDuration(scene);
+            if (Player.playing) restartTimer();
+          }
+        });
+        safePlay(v);
+      }
+    } else if (scene.url) {
+      media.innerHTML = '<img data-pl-img src="' + esc(scene.url) + '" alt="" />';
+    } else {
+      media.innerHTML = '<div class="pl-empty">' + seasonMeta((Player.activity || {}).season).icon + '</div>';
+    }
+    var mem = root.querySelector('[data-pl-memory]');
+    if (mem) {
+      var bits = [];
+      if (scene && scene.caption) bits.push(scene.caption);
+      if (scene && scene.place) bits.push('📍 ' + scene.place);
+      if (scene && scene.takenAt) bits.push(fmtDate(scene.takenAt));
+      mem.textContent = bits.join(' · ');
+    }
+    var count = root.querySelector('[data-pl-count]');
+    if (count) {
+      count.textContent = t('player.scene', {
+        a: Math.min(Player.index + 1, Math.max(1, Player.scenes.length)),
+        b: Math.max(1, Player.scenes.length)
+      });
+    }
+    Player.duration = sceneDuration(scene);
+    updateProgress();
+    updateTime();
+  }
+
+  function updateTime() {
+    if (!el.modal) return;
+    var node = el.modal.querySelector('[data-pl-time]');
+    if (!node) return;
+    var total = Player.totalMs || Player.duration || 0;
+    var now = Math.min(total, (Player.played || 0) + (Player.elapsed || 0));
+    node.textContent = fmtClock(now) + ' / ' + fmtClock(total);
+  }
+
+  function updateProgress() {
+    if (!el.modal) return;
+    var bar = el.modal.querySelector('[data-pl-bar]');
+    if (!bar) return;
+    var pct = Player.duration ? Math.min(100, Math.round((Player.elapsed / Player.duration) * 100)) : 0;
+    bar.style.width = pct + '%';
+    var track = el.modal.querySelector('[data-pl-track]');
+    if (track) track.setAttribute('aria-valuenow', String(pct));
+  }
+
+  function updateToggle() {
+    var btn = el.modal.querySelector('[data-action="player-toggle"]');
+    if (!btn) return;
+    btn.setAttribute('data-playing', String(Player.playing));
+    btn.textContent = Player.playing ? '⏸' : '▶';
+    btn.setAttribute('aria-label', Player.playing ? t('player.pause') : t('player.play'));
+  }
+
+  function restartTimer() {
+    clearTimeout(Player.timer);
+    Player.timer = null;
+    if (!Player.playing) return;
+    Player.startedAt = nowMs() - Player.elapsed;
+    Player.timer = setTimeout(function () { playerNext(true); }, Math.max(400, Player.duration - Player.elapsed));
+  }
+
+  function progressLoop() {
+    if (Player.raf) { try { window.cancelAnimationFrame(Player.raf); } catch (e) { /* ignore */ } Player.raf = null; }
+    if (!Player.playing) return;
+    var step = function () {
+      if (!Player.open || !Player.playing) return;
+      Player.elapsed = Math.min(nowMs() - Player.startedAt, Player.duration);
+      updateProgress();
+      updateTime();
+      if (Player.elapsed < Player.duration) {
+        try { Player.raf = window.requestAnimationFrame(step); } catch (e) { Player.raf = null; }
+      }
+    };
+    try { Player.raf = window.requestAnimationFrame(step); } catch (e) { Player.raf = null; }
+  }
+
+  function playerPlay() {
+    if (!Player.scenes.length) { Player.playing = false; updateToggle(); return; }
+    if (Player.playing) return;
+    if (Player.totalMs && Player.played >= Player.totalMs) {
+      Player.played = 0;
+      Player.index = 0;
+    }
+    Player.playing = true;
+    Player.elapsed = 0;
+    restartTimer();
+    var v = el.modal.querySelector('[data-pl-video]');
+    if (v) safePlay(v);
+    updateToggle();
+    progressLoop();
+    updateTime();
+    setAmbientLevel();
+  }
+
+  function playerPause() {
+    Player.playing = false;
+    clearTimeout(Player.timer);
+    Player.timer = null;
+    if (Player.raf) { try { window.cancelAnimationFrame(Player.raf); } catch (e) { /* ignore */ } Player.raf = null; }
+    var v = el.modal.querySelector('[data-pl-video]');
+    if (v) safePause(v);
+    updateToggle();
+    setAmbientLevel();
+  }
+
+  function playerNext(fromTimer) {
+    if (!Player.scenes.length) return;
+    Player.played = (Player.played || 0) + Math.min(Player.elapsed || 0, Player.duration || 0);
+    if (fromTimer && Player.totalMs && Player.played >= Player.totalMs) { playerFinish(); return; }
+    Player.index = Player.index >= Player.scenes.length - 1 ? 0 : Player.index + 1;
+    Player.elapsed = 0;
+    renderPlayerScene();
+    if (Player.playing) restartTimer();
+    if (!fromTimer) progressLoop();
+  }
+
+  /** 선택한 영상 길이에 도달하면 처음 장면으로 돌아가 멈춥니다. */
+  function playerFinish() {
+    Player.playing = false;
+    Player.played = Player.totalMs;
+    clearTimeout(Player.timer);
+    Player.timer = null;
+    if (Player.raf) { try { window.cancelAnimationFrame(Player.raf); } catch (e) { /* ignore */ } Player.raf = null; }
+    Player.index = 0;
+    Player.elapsed = 0;
+    renderPlayerScene();
+    updateToggle();
+    updateTime();
+    setAmbientLevel();
+  }
+
+  function playerPrev() {
+    if (!Player.scenes.length) return;
+    Player.index = Player.index <= 0 ? Player.scenes.length - 1 : Player.index - 1;
+    Player.elapsed = 0;
+    renderPlayerScene();
+    if (Player.playing) restartTimer();
+    updateTime();
+  }
+
+  /* 계절에 어울리는 잔잔한 앰비언트 톤 (Web Audio, 선택) */
+  function startAmbient() {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    var mood = MUSIC_MOODS.indexOf(Player.mood) >= 0 ? Player.mood : 'warm';
+    var tone = MOOD_TONES[mood] || MOOD_TONES.warm;
+    try {
+      if (Player.audio && Player.audioMood !== mood) stopAmbient();
+      if (!Player.audio) {
+        var ctx = new AC();
+        var master = ctx.createGain();
+        master.gain.value = 0;
+        master.connect(ctx.destination);
+        var filter = ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.value = tone.cutoff;
+        filter.connect(master);
+        tone.freqs.forEach(function (freq, i) {
+          var osc = ctx.createOscillator();
+          osc.type = tone.type;
+          osc.frequency.value = freq;
+          var g = ctx.createGain();
+          g.gain.value = 0.2 / (i + 1);
+          osc.connect(g);
+          g.connect(filter);
+          osc.start();
+        });
+        var lfo = ctx.createOscillator();
+        var lfoGain = ctx.createGain();
+        lfo.frequency.value = tone.lfo;
+        lfoGain.gain.value = tone.depth;
+        lfo.connect(lfoGain);
+        lfoGain.connect(master.gain);
+        lfo.start();
+        Player.audio = ctx;
+        Player.gain = master;
+        Player.audioMood = mood;
+      }
+      if (Player.audio.state === 'suspended' && Player.audio.resume) Player.audio.resume();
+      setAmbientLevel();
+    } catch (e) { /* 오디오 없이 진행 */ }
+  }
+  function setAmbientLevel() {
+    if (!Player.gain || !Player.audio) return;
+    var tone = MOOD_TONES[Player.mood] || MOOD_TONES.warm;
+    var target = (Player.muted || !Player.playing) ? 0 : tone.level;
+    try {
+      if (typeof Player.gain.gain.setTargetAtTime === 'function') {
+        Player.gain.gain.setTargetAtTime(target, Player.audio.currentTime || 0, 0.6);
+      } else {
+        Player.gain.gain.value = target;
+      }
+    } catch (e) { try { Player.gain.gain.value = target; } catch (e2) { /* ignore */ } }
+  }
+  function stopAmbient() {
+    try { if (Player.audio && Player.audio.close) Player.audio.close(); } catch (e) { /* ignore */ }
+    Player.audio = null;
+    Player.gain = null;
+    Player.audioMood = null;
+  }
+  function toggleMute() {
+    Player.muted = !Player.muted;
+    var btn = el.modal.querySelector('[data-action="player-mute"]');
+    if (btn) {
+      btn.setAttribute('data-muted', String(Player.muted));
+      btn.textContent = Player.muted ? '🔇' : '🔊';
+      btn.setAttribute('aria-label', t(Player.muted ? 'player.mute' : 'player.unmute'));
+    }
+    if (Player.muted) setAmbientLevel(); else startAmbient();
+  }
+
+  /* WebM 녹화 — 지원 브라우저에서만 (MediaRecorder + canvas.captureStream) */
+  function drawCover(g, media, sw, sh, W, H, progress) {
+    var zoom = 1.03 + 0.08 * Math.min(1, Math.max(0, progress || 0));
+    var scale = Math.max(W / sw, H / sh) * zoom;
+    var dw = sw * scale;
+    var dh = sh * scale;
+    g.drawImage(media, (W - dw) / 2, (H - dh) / 2, dw, dh);
+  }
+  function drawSceneFrame(g, W, H, scene, media, progress, season) {
+    g.clearRect(0, 0, W, H);
+    var grad = g.createLinearGradient(0, 0, W, H);
+    grad.addColorStop(0, '#14141b');
+    grad.addColorStop(0.55, seasonMeta(season).tint || '#c8b48a');
+    grad.addColorStop(1, '#0e0e14');
+    g.fillStyle = grad;
+    g.fillRect(0, 0, W, H);
+    var drawn = false;
+    try {
+      if (media && media.tagName === 'VIDEO' && media.readyState >= 2 && media.videoWidth) {
+        drawCover(g, media, media.videoWidth, media.videoHeight, W, H, progress);
+        drawn = true;
+      } else if (media && media.tagName === 'IMG' && media.naturalWidth) {
+        drawCover(g, media, media.naturalWidth, media.naturalHeight, W, H, progress);
+        drawn = true;
+      }
+    } catch (e) { drawn = false; }
+    if (drawn) { g.fillStyle = 'rgba(8,8,12,0.34)'; g.fillRect(0, 0, W, H); }
+    if (scene && scene.kind === 'ai') {
+      g.fillStyle = 'rgba(255,255,255,0.9)';
+      g.font = '500 26px "Noto Sans KR", sans-serif';
+      g.fillText('✨ ' + t('player.aiScene'), W / 2, H * 0.52);
+    }
+    var activity = Player.activity || {};
+    g.textAlign = 'center';
+    g.fillStyle = 'rgba(255,255,255,0.95)';
+    g.font = '500 40px Georgia, "Noto Serif KR", serif';
+    g.fillText(cut(activity.title || activityName(activity), 40), W / 2, H * 0.64);
+    if (scene && (scene.caption || scene.place)) {
+      g.font = '400 19px "Noto Sans KR", sans-serif';
+      g.fillStyle = 'rgba(255,255,255,0.82)';
+      g.fillText(cut([scene.caption, scene.place].filter(Boolean).join(' · '), 60), W / 2, H * 0.64 + 38);
+    }
+    var honoree = (S.memorial && (S.memorial.honoreeName || S.memorial.title)) || '';
+    if (honoree) {
+      g.font = '400 16px "Noto Sans KR", sans-serif';
+      g.fillStyle = 'rgba(255,255,255,0.62)';
+      g.fillText(cut(t('player.together', { name: honoree }), 50), W / 2, H - 34);
+    }
+  }
+
+  function startRecording() {
+    if (!canRecord()) { toast(t('player.recordUnsupported'), 3200); return; }
+    if (Player.recorder) return;
+    var scenes = Player.scenes;
+    if (!scenes.length) { toast(t('player.noScenes'), 2600); return; }
+    var W = 960;
+    var H = 540;
+    var canvas = document.createElement('canvas');
+    canvas.width = W;
+    canvas.height = H;
+    var g = canvas.getContext ? canvas.getContext('2d') : null;
+    if (!g) { toast(t('player.recordUnsupported'), 3200); return; }
+
+    var media = {};
+    scenes.forEach(function (s) {
+      if (!s.url) return;
+      if (s.kind === 'video') {
+        var v = document.createElement('video');
+        v.src = s.url;
+        v.muted = true;
+        v.playsInline = true;
+        v.preload = 'auto';
+        media[s.id] = v;
+        try { v.load(); var pr = v.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (e) { /* ignore */ }
+      } else {
+        var im = new window.Image();
+        im.src = s.url;
+        media[s.id] = im;
+      }
+    });
+
+    var durations = scenes.map(sceneDuration);
+    var targetMs = Player.totalMs || durations.reduce(function (a, b) { return a + b; }, 0);
+    var mime = '';
+    try {
+      ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'].some(function (m) {
+        if (window.MediaRecorder.isTypeSupported && window.MediaRecorder.isTypeSupported(m)) { mime = m; return true; }
+        return false;
+      });
+    } catch (e) { mime = ''; }
+
+    var chunks = [];
+    var rec;
+    try {
+      var stream = canvas.captureStream(30);
+      rec = new window.MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 2600000 } : undefined);
+    } catch (e) { toast(t('player.recordUnsupported'), 3200); return; }
+
+    Player.recorder = rec;
+    var btn = el.modal.querySelector('[data-action="player-record"]');
+    if (btn) { btn.textContent = '●'; btn.setAttribute('disabled', 'disabled'); }
+
+    rec.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
+    rec.onstop = function () {
+      Player.recorder = null;
+      if (btn) { btn.textContent = '⤓'; btn.removeAttribute('disabled'); }
+      try {
+        var blob = new Blob(chunks, { type: 'video/webm' });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = 'seasonal-' + ((Player.activity && Player.activity.season) || 'moment') + '-' +
+          new Date().toISOString().slice(0, 10) + '.webm';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(function () { try { URL.revokeObjectURL(url); } catch (e) { /* ignore */ } }, 3000);
+        toast(t('player.recordDone'), 3000);
+      } catch (e) { toast(t('player.recordUnsupported'), 3200); }
+    };
+
+    try { rec.start(); } catch (e) { Player.recorder = null; toast(t('player.recordUnsupported'), 3200); return; }
+
+    var started = nowMs();
+    var season = (Player.activity && Player.activity.season) || 'spring';
+    var cycle = durations.reduce(function (a, b) { return a + b; }, 0) || 1;
+    var frame = function () {
+      if (!Player.recorder) return;
+      var t = nowMs() - started;
+      if (t >= targetMs) { try { rec.stop(); } catch (e) { /* ignore */ } return; }
+      var looped = t % cycle;
+      var acc = 0;
+      var idx = 0;
+      for (var i = 0; i < durations.length; i++) {
+        if (looped < acc + durations[i]) { idx = i; break; }
+        acc += durations[i];
+      }
+      var local = (looped - acc) / Math.max(1, durations[idx]);
+      drawSceneFrame(g, W, H, scenes[idx], media[scenes[idx].id], local, season);
+      if (btn) btn.textContent = Math.min(99, Math.round((t / Math.max(1, targetMs)) * 100)) + '%';
+      try { window.requestAnimationFrame(frame); } catch (e) { /* ignore */ }
+    };
+    try { window.requestAnimationFrame(frame); } catch (e) { /* ignore */ }
+  }
+
+  function teardownPlayer() {
+    if (Player.recorder) { try { Player.recorder.stop(); } catch (e) { /* ignore */ } Player.recorder = null; }
+    clearTimeout(Player.timer);
+    Player.timer = null;
+    if (Player.raf) { try { window.cancelAnimationFrame(Player.raf); } catch (e) { /* ignore */ } Player.raf = null; }
+    var v = el.modal.querySelector('[data-pl-video]');
+    if (v) safePause(v);
+    stopAmbient();
+    Player.open = false;
+    Player.playing = false;
+    Player.activity = null;
+    Player.scenes = [];
+    Player.index = 0;
+    Player.elapsed = 0;
+    Player.played = 0;
+  }
+
+  function closePlayer() { closeModal(); }
+
+  /* ───────────────── 동작 ───────────────── */
+  async function createMemorial() {
+    var payload = {
+      honoreeName: (document.getElementById('f-name').value || '').trim(),
+      title: (document.getElementById('f-title').value || '').trim(),
+      relation: (document.getElementById('f-relation').value || '').trim(),
+      birthDate: document.getElementById('f-birth').value || '',
+      deathDate: document.getElementById('f-death').value || '',
+      epigraph: (document.getElementById('f-epigraph').value || '').trim(),
+      culture: S.lang,
+      theme: createHtml._data.theme,
+      visibility: createHtml._data.visibility,
+      subjectType: createHtml._data.subjectType || 'person'
+    };
+    if (!payload.honoreeName) { toast(t('create.needName')); return; }
+    busy();
+    try {
+      var memorial = await Data.createMemorial(payload);
+      createHtml._data = null;
+      await loadHome();
+      await openMemorial(memorial.id);
+    } catch (err) {
+      toast(err.message || t('common.error'), 3000);
+    } finally { unbusy(); }
+  }
+
+  async function submitUpload() {
+    var caption = (document.getElementById('u-caption').value || '').trim();
+    var takenAt = document.getElementById('u-date').value || '';
+    var place = (document.getElementById('u-place').value || '').trim();
+    var tags = (document.getElementById('u-tags').value || '').trim();
+    var files = S.pendingFiles || [];
+    if (!files.length) { toast(t('upload.needFile')); return; }
+    var max = (S.config.maxUploadMb || 100) * 1024 * 1024;
+    var tooBig = files.filter(function (f) { return f.size > max; })[0];
+    if (tooBig) { toast(t('upload.tooBig', { mb: S.config.maxUploadMb })); return; }
+
+    var progress = document.getElementById('up-progress');
+    var bar = progress && progress.querySelector('i');
+    if (progress) progress.hidden = false;
+
+    var done = 0;
+    try {
+      for (var i = 0; i < files.length; i++) {
+        await Data.uploadMemory(S.memorialId, files[i], { caption: caption, takenAt: takenAt, place: place, tags: tags });
+        done += 1;
+        if (bar) bar.style.width = Math.round((done / files.length) * 100) + '%';
+        toast(t('upload.uploading', { n: done, total: files.length }), 900);
+      }
+      closeModal();
+      S.memories = await Data.listMemories(S.memorialId);
+      S.memorial = (await Data.getMemorial(S.memorialId)).memorial;
+      toast(t('upload.done', { n: done }), 3000);
+      render();
+    } catch (err) {
+      toast(err.message || t('common.error'), 3200);
+    }
+  }
+
+  async function doRite(type, btn) {
+    if (!S.memorial) return;
+    try {
+      var tributes = await Data.tribute(S.memorial.id, type);
+      S.memorial.tributes = tributes;
+      var cnt = el.view.querySelector('[data-cnt="' + type + '"]');
+      if (cnt) { cnt.textContent = tributes[type]; cnt.classList.add('rite-pop'); setTimeout(function () { cnt.classList.remove('rite-pop'); }, 520); }
+      floatTribute(btn, type);
+      // 목록 캐시 갱신
+      var hit = S.listings.filter(function (m) { return m.id === S.memorial.id; })[0];
+      if (hit) hit.tributes = tributes;
+    } catch (err) {
+      toast(err.message || t('common.error'), 3000);
+    }
+  }
+
+  function floatTribute(btn, type) {
+    var rect = btn ? btn.getBoundingClientRect() : { left: window.innerWidth / 2, top: window.innerHeight / 2, width: 0 };
+    var glyph = { flower: I18N.FLOWER_BY_THEME[(S.memorial && S.memorial.theme) || 'kr-hanji'] || '🌼', candle: '🕯️', incense: '🪔', star: '✨' }[type] || '🌼';
+    for (var i = 0; i < 5; i++) {
+      var node = document.createElement('span');
+      node.className = 'tribute-float';
+      node.textContent = glyph;
+      node.style.left = (rect.left + rect.width / 2 + (Math.random() * 60 - 30)) + 'px';
+      node.style.top = (rect.top - 10) + 'px';
+      node.style.animationDelay = (i * 90) + 'ms';
+      document.body.appendChild(node);
+      (function (n) { setTimeout(function () { n.remove(); }, 2400); })(node);
+    }
+  }
+
+  async function submitGuest() {
+    var name = (document.getElementById('g-name').value || '').trim();
+    var message = (document.getElementById('g-msg').value || '').trim();
+    if (!message) { toast(t('mem.guestEmpty')); return; }
+    try {
+      var entry = await Data.addGuest(S.memorial.id, { name: name, message: message });
+      S.guestbook.unshift(entry);
+      if (S.memorial) S.memorial.guestCount = (S.memorial.guestCount || 0) + 1;
+      toast(t('guest.thanks'));
+      render();
+    } catch (err) {
+      toast(err.message || t('common.error'), 3000);
+    }
+  }
+
+  async function shareMemorial() {
+    if (!S.memorial) return;
+    var url = window.location.origin + window.location.pathname + '#/m/' + S.memorial.id;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: S.memorial.title, text: S.memorial.epigraph || '', url: url });
+        return;
+      }
+    } catch (e) { /* 취소 */ }
+    try {
+      await navigator.clipboard.writeText(url);
+      toast(url.length > 60 ? url.slice(0, 58) + '…' : url, 3200);
+    } catch (e) {
+      toast(t('common.error'));
+    }
+  }
+
+  async function payPremium() {
+    var price = Number(S.config.premiumPricePi || 1);
+    if (!window.Pi || !S.user || S.user.demo || S.mode !== 'server') {
+      confirmSheet(t('pay.demoNote'), function () {
+        Data.setPremium(true);
+        closeModal();
+        toast(t('pay.completed'), 3000);
+        render();
+      }, t('pay.demoConfirm'));
+      return;
+    }
+    busy(t('pay.opening'));
+    try {
+      await new Promise(function (resolve, reject) {
+        window.Pi.createPayment({
+          amount: price,
+          memo: t('pay.title') + ' · Pi Family Memorial',
+          metadata: { kind: 'premium', uid: S.user.uid }
+        }, {
+          onReadyForServerApproval: function (paymentId) {
+            http('POST', '/api/pi/approve', { paymentId: paymentId })
+              .then(function () { toast(t('pay.approved')); })
+              .catch(function (err) { console.warn(err); });
+          },
+          onReadyForServerCompletion: function (paymentId, txid) {
+            http('POST', '/api/pi/complete', { paymentId: paymentId, txid: txid })
+              .then(function (res) {
+                Data.setPremium(Boolean(res.premium));
+                toast(t('pay.completed'), 3400);
+                resolve();
+                render();
+              })
+              .catch(function (err) { reject(err); });
+          },
+          onCancel: function () {
+            toast(t('pay.cancelled'));
+            reject(new Error(t('pay.cancelled')));
+          },
+          onError: function (err) { reject(err || new Error(t('common.error'))); }
+        });
+      });
+    } catch (err) {
+      if (err && err.message && err.message !== t('pay.cancelled')) toast(err.message, 3200);
+    } finally {
+      unbusy();
+    }
+  }
+
+  function downloadJson(obj, filename) {
+    var blob = new Blob([JSON.stringify(obj, null, 2)], { type: 'application/json' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+  }
+
+  /* 예시 추모관 — 실제 사진 대신 서버/기기에 SVG 이미지를 업로드합니다. */
+  function sampleSvg(index) {
+    var scenes = [
+      { bg1: '#f7efdc', bg2: '#d9c79b', fg: '#8c7a4a', label: '1985' },
+      { bg1: '#f5e9e6', bg2: '#d8b3b0', fg: '#8e3b4a', label: '1992' },
+      { bg1: '#eef1e6', bg2: '#c3cfb8', fg: '#4f5d45', label: '2004' }
+    ];
+    var s = scenes[index % scenes.length];
+    var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="900" height="700" viewBox="0 0 900 700">'
+      + '<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">'
+      + '<stop offset="0" stop-color="' + s.bg1 + '"/><stop offset="1" stop-color="' + s.bg2 + '"/></linearGradient></defs>'
+      + '<rect width="900" height="700" fill="url(#g)"/>'
+      + '<circle cx="640" cy="190" r="90" fill="#ffffff" opacity="0.45"/>'
+      + '<path d="M0 520 Q220 420 430 500 T900 470 L900 700 L0 700 Z" fill="' + s.fg + '" opacity="0.22"/>'
+      + '<path d="M0 585 Q260 500 500 570 T900 545 L900 700 L0 700 Z" fill="' + s.fg + '" opacity="0.3"/>'
+      + '<g fill="' + s.fg + '" opacity="0.55">'
+      + '<circle cx="180" cy="205" r="7"/><circle cx="215" cy="180" r="5"/><circle cx="245" cy="215" r="6"/>'
+      + '<circle cx="760" cy="330" r="6"/><circle cx="795" cy="305" r="4"/></g>'
+      + '<text x="60" y="640" font-family="Georgia, serif" font-size="46" fill="' + s.fg + '" opacity="0.75">' + s.label + '</text>'
+      + '</svg>';
+    return new Blob([svg], { type: 'image/svg+xml' });
+  }
+
+  async function createSample() {
+    busy();
+    try {
+      var memorial = await Data.createMemorial({
+        honoreeName: '김순자',
+        title: '어머니의 정원',
+        relation: '어머니',
+        birthDate: '1942-04-11',
+        deathDate: '2021-11-02',
+        epigraph: '밥상머리에서 늘 웃으시던 어머니.\n지금도 그 웃음이 정원 가득 남아 있습니다.',
+        culture: 'ko',
+        theme: 'kr-hanji',
+        visibility: 'private'
+      });
+      var samples = [
+        { caption: '마당의 국화가 피던 가을', takenAt: '1985-10-03', place: '충남 예산', tags: '가을, 국화, 마당' },
+        { caption: '온 가족이 모였던 명절', takenAt: '1992-01-28', place: '서울 신촌', tags: '명절, 가족' },
+        { caption: '정원에서 함께 마신 차', takenAt: '2004-05-16', place: '경기 화성', tags: '정원, 차' }
+      ];
+      for (var i = 0; i < samples.length; i++) {
+        var file = new File([sampleSvg(i)], 'sample-' + (i + 1) + '.svg', { type: 'image/svg+xml' });
+        await Data.uploadMemory(memorial.id, file, samples[i]);
+      }
+      await Data.addGuest(memorial.id, { name: '막내딸', message: '엄마, 올해도 국화가 피었어요.' });
+      await loadHome();
+      await openMemorial(memorial.id);
+      toast(t('upload.done', { n: samples.length }), 2600);
+    } catch (err) {
+      toast(err.message || t('common.error'), 3200);
+    } finally { unbusy(); }
+  }
+
+  async function setLanguage(code) {
+    if (!I18N.STRINGS[code]) return;
+    S.lang = code;
+    try { window.localStorage.setItem(LANG_KEY, code); } catch (e) {}
+    document.documentElement.lang = code;
+    closeModal();
+    render();
+  }
+
+  async function resetDemo() {
+    try { window.localStorage.removeItem(LS_KEY); } catch (e) {}
+    Local.db = null;
+    mediaUrls = {};
+    try {
+      var db = await idb();
+      var tx = db.transaction('blobs', 'readwrite');
+      tx.objectStore('blobs').clear();
+    } catch (e) { /* ignore */ }
+    S.listings = [];
+    S.todayMemory = null;
+    S.memorial = null;
+    S.memorialId = null;
+    Data.setPremium(false);
+    S.view = 'home';
+    closeModal();
+    await loadHome();
+    render();
+    toast(t('settings.resetDone'));
+  }
+
+  /* ───────────────── 이벤트 ───────────────── */
+  function bindEvents() {
+    document.addEventListener('click', function (event) {
+      var trigger = event.target.closest('[data-action]');
+      if (!trigger) return;
+      var action = trigger.getAttribute('data-action');
+      var id = trigger.getAttribute('data-id');
+      switch (action) {
+        case 'go-home': closeModal(); S.view = 'home'; S.memorial = null; setHash(null); loadHome().then(render); break;
+        case 'go-garden': closeModal(); S.view = 'home'; loadHome().then(render); break;
+        case 'go-settings': closeModal(); S.view = S.user ? 'settings' : 'welcome'; render(); break;
+        case 'open-lang': languageSheet(); break;
+        case 'open-privacy': privacySheet(); break;
+        case 'privacy-lang': {
+          var langCode = trigger.getAttribute('data-lang');
+          if (I18N.STRINGS[langCode]) {
+            S.lang = langCode;
+            try { window.localStorage.setItem(LANG_KEY, langCode); } catch (e) { /* ignore */ }
+            document.documentElement.lang = langCode;
+            render();
+            privacySheet();
+          }
+          break;
+        }
+        case 'copy-ai-site': copyToClipboard(trigger.getAttribute('data-url')); break;
+        case 'set-lang': setLanguage(trigger.getAttribute('data-lang')); break;
+        case 'close-modal': closeModal(); break;
+        case 'pi-login': piLogin(); break;
+        case 'demo-login': demoLogin(); break;
+        case 'logout': logout(); break;
+        case 'create-open': closeModal(); S.view = 'create'; createHtml._data = null; render(); break;
+        case 'sample': createSample(); break;
+        case 'open-memorial': closeModal(); openMemorial(id); break;
+        case 'pick-theme': {
+          var themeId = trigger.getAttribute('data-theme');
+          var meta = themeMeta(themeId);
+          if (meta.premium && !S.premium) {
+            toast(t('settings.premium') + ' · ' + t('settings.upgrade', { price: S.config.premiumPricePi }), 2400);
+            payPremium();
+            return;
+          }
+          createHtml._data = createHtml._data || { visibility: 'private' };
+          createHtml._data.theme = themeId;
+          // 입력값 보존을 위해 현재 값 저장
+          captureCreateForm();
+          render();
+          break;
+        }
+        case 'pick-vis':
+          createHtml._data = createHtml._data || { theme: 'kr-hanji' };
+          createHtml._data.visibility = trigger.getAttribute('data-vis');
+          captureCreateForm();
+          render();
+          break;
+        case 'pick-subject':
+          createHtml._data = createHtml._data || { theme: 'kr-hanji', visibility: 'private' };
+          createHtml._data.subjectType = trigger.getAttribute('data-subject') === 'pet' ? 'pet' : 'person';
+          captureCreateForm();
+          render();
+          break;
+        case 'create-submit': createMemorial(); break;
+        case 'tab':
+          S.tab = trigger.getAttribute('data-tab');
+          if (S.tab === 'seasonal' && S.memorial) {
+            Data.listSeasonal(S.memorial.id).then(function (list) {
+              S.seasonal = list;
+              render();
+            }).catch(function (err) { toast(err.message || t('common.error'), 3000); });
+          }
+          render();
+          break;
+        case 'season-filter': S.seasonalFilter = trigger.getAttribute('data-season'); render(); break;
+        case 'seasonal-new': S.seasonDraft = seasonDraftDefault(); seasonalSheet(); break;
+        case 'seasonal-season':
+          captureSeasonForm();
+          S.seasonDraft.season = trigger.getAttribute('data-season');
+          S.seasonDraft.activityId = '';
+          seasonalSheet();
+          break;
+        case 'seasonal-activity':
+          captureSeasonForm();
+          S.seasonDraft.activityId = trigger.getAttribute('data-act');
+          seasonalSheet();
+          break;
+        case 'seasonal-mode':
+          captureSeasonForm();
+          S.seasonDraft.mode = trigger.getAttribute('data-mode') === 'ai' ? 'ai' : 'real';
+          seasonalSheet();
+          break;
+        case 'seasonal-length':
+          captureSeasonForm();
+          S.seasonDraft.durationSec = Number(trigger.getAttribute('data-sec')) || 60;
+          seasonalSheet();
+          break;
+        case 'seasonal-music':
+          captureSeasonForm();
+          S.seasonDraft.music = trigger.getAttribute('data-music') || 'warm';
+          seasonalSheet();
+          break;
+        case 'seasonal-useall':
+          captureSeasonForm();
+          S.seasonDraft.useAll = !S.seasonDraft.useAll;
+          seasonalSheet();
+          break;
+        case 'seasonal-scene': {
+          captureSeasonForm();
+          var sid = trigger.getAttribute('data-id');
+          S.seasonDraft.memoryIds = S.seasonDraft.memoryIds || [];
+          var at = S.seasonDraft.memoryIds.indexOf(sid);
+          if (at >= 0) S.seasonDraft.memoryIds.splice(at, 1); else S.seasonDraft.memoryIds.push(sid);
+          seasonalSheet();
+          break;
+        }
+        case 'seasonal-submit': submitSeasonal(); break;
+        case 'watch-seasonal': {
+          var activity = (S.seasonal || []).filter(function (a) { return a.id === id; })[0];
+          if (activity) openPlayer(activity);
+          break;
+        }
+        case 'delete-seasonal': {
+          var target = (S.seasonal || []).filter(function (a) { return a.id === id; })[0];
+          if (!target) break;
+          confirmSheet(t('seasonal.deleteConfirm'), function () {
+            Data.deleteSeasonal(S.memorialId, target.id).then(function () {
+              S.seasonal = (S.seasonal || []).filter(function (a) { return a.id !== target.id; });
+              closeModal();
+              toast(t('seasonal.deleted'));
+              render();
+            }).catch(function (err) { toast(err.message || t('common.error'), 3000); });
+          });
+          break;
+        }
+        case 'player-close': closePlayer(); break;
+        case 'player-prev': playerPrev(); break;
+        case 'player-next': playerNext(false); break;
+        case 'player-toggle':
+          if (Player.playing) playerPause(); else playerPlay();
+          break;
+        case 'player-mute': toggleMute(); break;
+        case 'player-record': startRecording(); break;
+        case 'player-tap':
+          if (Player.playing) playerNext(false); else playerPlay();
+          break;
+        case 'rite': doRite(trigger.getAttribute('data-type'), trigger); break;
+        case 'upload-open': uploadSheet(); break;
+        case 'upload-submit': submitUpload(); break;
+        case 'guest-submit': submitGuest(); break;
+        case 'share': shareMemorial(); break;
+        case 'mem-settings': memorialSettingsSheet(); break;
+        case 'set-theme': {
+          var tid = trigger.getAttribute('data-theme');
+          var tm = themeMeta(tid);
+          if (tm.premium && !S.premium) { toast(t('settings.premium'), 2200); return; }
+          Data.updateMemorial(S.memorial.id, { theme: tid }).then(function (m) {
+            S.memorial.theme = m.theme;
+            S.lastTheme = m.theme;
+            document.body.dataset.theme = m.theme;
+            closeModal();
+            toast(t('mem.themeChanged'));
+            render();
+          }).catch(function (err) { toast(err.message, 3000); });
+          break;
+        }
+        case 'set-vis':
+          Data.updateMemorial(S.memorial.id, { visibility: trigger.getAttribute('data-vis') }).then(function (m) {
+            S.memorial.visibility = m.visibility;
+            closeModal();
+            toast(t('common.saved'));
+            render();
+          }).catch(function (err) { toast(err.message, 3000); });
+          break;
+        case 'delete-memorial':
+          confirmSheet(t('mem.deleteConfirm'), function () {
+            Data.deleteMemorial(S.memorial.id).then(function () {
+              closeModal();
+              S.memorial = null; S.memorialId = null; S.view = 'home';
+              setHash(null);
+              toast(t('mem.deleted'));
+              return loadHome();
+            }).then(render).catch(function (err) { toast(err.message, 3000); });
+          });
+          break;
+        case 'delete-memory': {
+          var memory = S.memories.filter(function (m) { return m.id === id; })[0];
+          if (!memory) break;
+          confirmSheet(t('common.delete') + '?', function () {
+            Data.deleteMemory(memory).then(function () {
+              S.memories = S.memories.filter(function (m) { return m.id !== memory.id; });
+              closeModal();
+              render();
+            }).catch(function (err) { toast(err.message, 3000); });
+          });
+          break;
+        }
+        case 'confirm-yes': {
+          var fn = confirmSheet._onYes;
+          confirmSheet._onYes = null;
+          if (fn) fn();
+          break;
+        }
+        case 'premium': payPremium(); break;
+        case 'export':
+          Data.exportAll().then(function (data) {
+            downloadJson(data, 'pi-family-memorial-' + new Date().toISOString().slice(0, 10) + '.json');
+          }).catch(function (err) { toast(err.message, 3000); });
+          break;
+        case 'reset':
+          confirmSheet(t('settings.resetConfirm'), resetDemo, t('common.delete'));
+          break;
+        case 'another-memory': pickTodayMemory(); render(); break;
+        default: break;
+      }
+    });
+
+    document.addEventListener('keydown', function (e) {
+      if (Player.open) {
+        if (e.key === 'Escape') { closePlayer(); return; }
+        if (e.key === 'ArrowRight') { playerNext(false); return; }
+        if (e.key === 'ArrowLeft') { playerPrev(); return; }
+        if (e.key === ' ' || e.key === 'Spacebar') {
+          e.preventDefault();
+          if (Player.playing) playerPause(); else playerPlay();
+          return;
+        }
+      }
+      if (e.key === 'Escape' && !el.modal.hidden) closeModal();
+    });
+
+    window.addEventListener('hashchange', function () {
+      var match = location.hash.match(/#\/m\/([\w-]+)/);
+      if (match && S.user) openMemorial(match[1]);
+    });
+  }
+
+  function captureCreateForm() {
+    var fields = ['f-name', 'f-title', 'f-relation', 'f-birth', 'f-death', 'f-epigraph'];
+    var map = { 'f-name': 'honoreeName', 'f-title': 'title', 'f-relation': 'relation', 'f-birth': 'birthDate', 'f-death': 'deathDate', 'f-epigraph': 'epigraph' };
+    createHtml._data = createHtml._data || { theme: 'kr-hanji', visibility: 'private' };
+    fields.forEach(function (fid) {
+      var node = document.getElementById(fid);
+      if (node) createHtml._data[map[fid]] = node.value;
+    });
+  }
+
+  /* ───────────────── 부트 ───────────────── */
+  async function detectMode() {
+    try {
+      var controller = new AbortController();
+      var timer = setTimeout(function () { controller.abort(); }, 1800);
+      var res = await fetch('/api/health', { signal: controller.signal });
+      clearTimeout(timer);
+      if (res.ok) {
+        var data = await res.json();
+        if (data && data.service === 'pi-family-memorial') {
+          S.mode = 'server';
+          S.config = {
+            sandbox: Boolean(data.sandbox),
+            demoAuth: Boolean(data.demoAuth),
+            maxUploadMb: Number(data.maxUploadMb || 100),
+            premiumPricePi: Number(data.premiumPricePi || 1),
+            privacyContact: (data.privacy && data.privacy.contact) || ''
+          };
+          return;
+        }
+      }
+    } catch (e) { /* server not reachable → local demo */ }
+    S.mode = 'local';
+    S.config = { sandbox: true, demoAuth: true, maxUploadMb: 100, premiumPricePi: 1 };
+  }
+
+  async function restoreSession() {
+    // Pi access token 은 세션 동안만 유지 (Pi Browser 재인증 필요)
+    try {
+      var token = window.sessionStorage.getItem(TOKEN_KEY);
+      if (token && S.mode === 'server') {
+        S.token = token;
+        var me = await http('GET', '/api/pi/me');
+        S.user = { uid: me.uid, username: me.username, demo: Boolean(me.demo) };
+        S.premium = Boolean(me.premium);
+        return;
+      }
+    } catch (e) { S.token = null; }
+    // 데모 사용자 복원 (이전에 데모로 들어온 적이 있으면 홈으로)
+    var demoUid = null;
+    try { demoUid = window.localStorage.getItem(UID_KEY); } catch (e) {}
+    if (demoUid) {
+      S.user = { uid: demoUid, username: null, demo: true };
+      try {
+        if (S.mode === 'server') {
+          var d = await http('GET', '/api/pi/me');
+          S.premium = Boolean(d.premium);
+        } else {
+          var db = Local.read();
+          S.premium = Boolean(db.users[demoUid] && db.users[demoUid].premium);
+        }
+      } catch (e) { /* ignore */ }
+    }
+  }
+
+  async function boot() {
+    el.view = document.getElementById('view');
+    el.modal = document.getElementById('modal');
+    el.toast = document.getElementById('toast');
+    el.busy = document.getElementById('busy');
+    el.busyText = document.getElementById('busyText');
+    el.tabbar = document.getElementById('tabbar');
+    el.langBtn = document.getElementById('langBtn');
+    el.privacyLink = document.getElementById('privacyBtn');
+
+    S.lang = I18N.getLang();
+    document.documentElement.lang = S.lang;
+
+    bindEvents();
+    await detectMode();
+    await piInit();
+    await restoreSession();
+
+    if (S.user) {
+      S.view = 'home';
+      await loadHome();
+      var match = location.hash.match(/#\/m\/([\w-]+)/);
+      if (match) { await openMemorial(match[1]); return; }
+    } else {
+      S.view = 'welcome';
+    }
+    render();
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+
+  // 디버그/테스트용
+  window.PFM = { state: S, Data: Data, Local: Local, Player: Player, openPlayer: openPlayer, closePlayer: closePlayer };
+})();

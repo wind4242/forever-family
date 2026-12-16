@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1" />
+  <meta name="theme-color" content="#f7f2e8" />
+  <meta name="description" content="Pi Network (Pi Browser) 가족 추억·추모관 — 사진과 동영상으로 만드는 나만의 기억 정원" />
+  <title>추억의 정원 · Pi Family Memorial</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@300;500;700&family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ctext y='48' font-size='44'%3E%F0%9F%8C%BF%3C/text%3E%3C/svg%3E" />
+</head>
+<body data-theme="kr-hanji">
+  <div class="app" id="app">
+    <header class="topbar">
+      <button class="brand" type="button" data-action="go-home" aria-label="home">
+        <span class="brand-mark">🌿</span>
+        <span class="brand-text">
+          <strong data-i18n="brand">추억의 정원</strong>
+          <small data-i18n="brand.sub">FOREVER FAMILY</small>
+        </span>
+      </button>
+      <div class="top-actions">
+        <button class="chip" type="button" data-action="open-lang" id="langBtn">한국어</button>
+        <button class="chip chip-icon" type="button" data-action="go-settings" aria-label="settings">⚙️</button>
+      </div>
+    </header>
+
+    <main id="view" class="view" aria-live="polite">
+      <div class="skeleton-wrap">
+        <p class="muted" data-i18n="common.loading">불러오는 중…</p>
+      </div>
+    </main>
+
+    <footer class="app-footer" id="appFooter">
+      <button class="footer-link" id="privacyBtn" type="button" data-action="open-privacy">개인정보처리방침 · Privacy Policy</button>
+      <span class="footer-note">FOREVER FAMILY · Pi Network</span>
+    </footer>
+
+    <nav class="tabbar" id="tabbar" hidden>
+      <button type="button" data-action="go-home" class="tab" data-tab="home">
+        <span class="tab-ico">🏡</span><span data-i18n="nav.home">홈</span>
+      </button>
+      <button type="button" data-action="go-garden" class="tab" data-tab="garden">
+        <span class="tab-ico">🌿</span><span data-i18n="nav.garden">내 정원</span>
+      </button>
+      <button type="button" data-action="go-settings" class="tab" data-tab="settings">
+        <span class="tab-ico">⚙️</span><span data-i18n="nav.settings">설정</span>
+      </button>
+    </nav>
+
+    <div class="toast" id="toast" role="status" hidden></div>
+    <div class="modal-root" id="modal" hidden></div>
+    <div class="busy" id="busy" hidden><div class="busy-dot"></div><span id="busyText"></span></div>
+  </div>
+
+  <!-- Pi SDK v2.0 (필수) -->
+  <script src="https://sdk.minepi.com/pi-sdk.js"></script>
+  <script src="i18n.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
