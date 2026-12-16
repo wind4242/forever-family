@@ -1407,6 +1407,7 @@
       date: '2026년 12월 16일',
       langLabel: '언어',
       openApp: '앱으로 돌아가기',
+      otherTitle: '이용약관',
       intro: 'FOREVER FAMILY(추억의 정원)는 가족의 추억을 비공개로 간직하는 공간입니다. Pi 로그인 정보와 이용자가 직접 올린 추모 데이터만 가족 공간을 만드는 데 씁니다. 팔지도, 다른 곳에 넘기지도 않습니다.',
       sections: [
         { h: '1. 수집하는 정보', p: [
@@ -1461,6 +1462,7 @@
       date: '16 December 2026',
       langLabel: 'Language',
       openApp: 'Back to the app',
+      otherTitle: 'Terms of Service',
       intro: 'FOREVER FAMILY is a private place for a family\u2019s memories. We use only your Pi sign-in details and the memorial data you upload yourself, and only to build your family space. We never sell it or pass it on.',
       sections: [
         { h: '1. What we collect', p: [
@@ -1515,6 +1517,7 @@
       date: '2026年12月16日',
       langLabel: '言語',
       openApp: 'アプリに戻る',
+      otherTitle: '利用規約',
       intro: 'FOREVER FAMILY（思い出の庭）は、家族の思い出を非公開で残す場所です。Piログイン情報と、利用者自身がアップロードした追悼データだけを、家族の空間づくりに使います。販売も第三者への提供も行いません。',
       sections: [
         { h: '1. 収集する情報', p: [
@@ -1569,6 +1572,7 @@
       date: '2026年12月16日',
       langLabel: '语言',
       openApp: '返回应用',
+      otherTitle: '服务条款',
       intro: 'FOREVER FAMILY（回忆花园）是私密保存家人回忆的空间。只使用Pi登录信息和您亲自上传的追思数据，并且只用于建立家人的空间。不会出售，也不会提供给第三方。',
       sections: [
         { h: '1. 我们收集的信息', p: [
@@ -1623,6 +1627,7 @@
       date: '16 de diciembre de 2026',
       langLabel: 'Idioma',
       openApp: 'Volver a la app',
+      otherTitle: 'Términos del servicio',
       intro: 'FOREVER FAMILY es un lugar privado para los recuerdos de una familia. Solo usamos tus datos de acceso de Pi y los datos que tú mismo subes, y solo para mantener el espacio de tu familia. Nunca los vendemos ni los cedemos.',
       sections: [
         { h: '1. Qué información recogemos', p: [
@@ -1673,6 +1678,414 @@
     }
   };
 
+  /* ────────────────────────────────────────────────────────
+     이용약관 (서버 /terms 페이지가 씁니다)
+     ──────────────────────────────────────────────────────── */
+  var TERMS_DATE = '2026-12-16';
+
+  var TERMS = {
+    ko: {
+      title: '이용약관',
+      date: '2026년 12월 16일',
+      langLabel: '언어',
+      openApp: '앱으로 돌아가기',
+      otherTitle: '개인정보처리방침',
+      intro: 'FOREVER FAMILY(추억의 정원, 이하 "서비스")를 이용해 주셔서 감사합니다. 서비스에 접속하거나 이를 이용하면 아래 약관과 개인정보처리방침에 동의한 것으로 봅니다. 동의하지 않으면 서비스를 이용하지 마세요.',
+      sections: [
+        { h: '1. 동의와 이용 자격', p: [
+          '이 약관은 서비스 이용에 관한 이용자와 운영자(FOREVER FAMILY, 이하 "운영자") 사이의 계약입니다.',
+          '이용자는 스스로 약관에 동의할 법적 능력이 있어야 하며, 미성년자는 보호자의 동의를 받아 이용해야 합니다.',
+          'Pi Network 계정과 지갑의 이용에는 Pi Network의 별도 약관이 적용됩니다.'
+        ] },
+        { h: '2. 서비스 내용', p: [
+          '가족·반려동물의 추억을 사진·동영상·이야기로 보관하고 공유하는 비공개 추모관과 타임라인을 제공합니다.',
+          '계절 기록, 방명록, 기기 안에서 그리는 AI 상상 장면, 선택형 프리미엄 기능을 제공합니다.',
+          '운영자는 기능을 추가·변경하거나 중단할 수 있으며, 중요한 변경은 앱이나 이 페이지에 안내합니다. 소중한 사진과 기록은 이용자도 별도로 보관해 주세요.'
+        ] },
+        { h: '3. Pi 계정과 보안', p: [
+          '서비스는 Pi Browser의 Pi 로그인으로 이용하며, 운영자는 Pi 사용자 식별자(uid)와 사용자 이름(username)을 받습니다.',
+          '이용자의 Pi 계정·지갑·비밀번호·인증 수단은 이용자가 직접 관리해야 합니다. 이를 운영자에게 알려주거나 타인에게 양도·대여해서는 안 됩니다.',
+          '계정이 무단 사용된 것을 알게 되면 Pi Network의 절차에 따라 보호하고 운영자에게 알려 주세요.'
+        ] },
+        { h: '4. 이용자가 올리는 콘텐츠', p: [
+          '이용자가 올린 사진·동영상·글·방명록 등 콘텐츠의 권리는 이용자 또는 원 권리자에게 남습니다.',
+          '이용자는 서비스를 제공하고 이용자가 허용한 사람에게 보여 주는 데 필요한 범위에서만 운영자가 해당 콘텐츠를 저장·복제·표시·처리할 수 있도록 허락합니다.',
+          '이용자는 콘텐츠를 올릴 권리와 필요한 동의(사진 속 인물, 고인 유족, 미성년자의 보호자 등)를 갖추어야 하며, 타인의 명예나 초상권·개인정보를 침해하거나 사실과 다른 내용을 올려서는 안 됩니다.',
+          '운영자는 서비스와 관련하여 이용자의 요청에 따라 콘텐츠를 수정·삭제할 수 있습니다.'
+        ] },
+        { h: '5. 금지 행위', p: [
+          '불법, 유해, 차별, 괴롭힘, 혐오, 음란, 사기, 타인 사칭, 권리 침해 목적으로 서비스를 이용해서는 안 됩니다.',
+          '허가 없이 다른 사람의 계정·추모관에 접근하거나, 서버나 네트워크에 과도한 부하를 주거나, 보안을 우회·방해하거나, 자동화 수단으로 데이터를 대량 수집·복제해서는 안 됩니다.',
+          '서비스의 소프트웨어를 허가 없이 복제·수정·역설계·재판매하거나 Pi Network의 규칙을 위반하는 데 서비스를 이용해서는 안 됩니다.',
+          '위반이 확인되면 운영자는 관련 콘텐츠를 숨기거나 삭제하고 이용을 제한할 수 있습니다.'
+        ] },
+        { h: '6. 공개 범위와 개인정보', p: [
+          '추모관의 공개 범위는 「나만 보기」와 「가족과 함께(링크를 아는 사람)」 중에서 이용자가 선택하며, 기본값은 「나만 보기」입니다.',
+          '「가족과 함께」로 설정하면 링크를 가진 누구나 추모관과 방명록을 볼 수 있고 방명록을 남길 수 있습니다. 공유 범위와 링크 관리 책임은 이용자에게 있습니다.',
+          '개인정보의 수집·이용·보관·삭제에 대해서는 개인정보처리방침이 이 약관과 함께 적용됩니다. 충돌하는 경우 개인정보에 관하여는 개인정보처리방침이 우선합니다.'
+        ] },
+        { h: '7. 서비스와 콘텐츠의 권리', p: [
+          '서비스의 화면, 디자인, 소프트웨어, 설명 문구, 상표와 로고는 운영자 또는 정당한 권리자의 권리이며, 이용자는 개인적이고 비상업적인 범위에서 서비스를 이용할 수 있는 권한만을 가집니다.',
+          '운영자가 제공한 예시 추모관과 이미지도 같은 권리의 보호를 받습니다. 이를 운영자의 허락 없이 상업적으로 복제·판매·배포해서는 안 됩니다.',
+          '이용자가 제공한 의견이나 제안은 서비스를 개선하기 위해 비밀 유지 의무 없이 사용할 수 있으나, 이용자의 콘텐츠에 대한 권리는 바뀌지 않습니다.'
+        ] },
+        { h: '8. 프리미엄 기능과 Pi 결제', p: [
+          '일부 기능은 Pi 결제로 이용하는 선택형 프리미엄 기능입니다. 가격, 결제 수단, 결제 조건은 결제 화면에 표시된 내용과 Pi Network의 규칙을 따릅니다.',
+          '운영자는 카드번호 등 결제 수단 정보를 받지 않으며, Pi 결제 처리와 관련된 정보는 Pi Network가 처리합니다.',
+          '프리미엄 기능은 디지털 방식으로 제공됩니다. 관련 법령이나 Pi Network의 규칙에서 달리 정한 경우를 제외하고, 이미 제공된 기간의 요금은 환불되지 않습니다.',
+          '결제 오류나 중복 결제가 의심되면 결제 내역을 확인한 뒤 아래 문의처로 알려 주세요. 운영자는 확인되는 오류를 합리적으로 바로잡습니다.',
+          '운영자는 프리미엄 기능의 내용이나 가격을 향후 변경할 수 있으며, 이미 결제한 기간에는 변경된 가격을 소급 적용하지 않습니다.'
+        ] },
+        { h: '9. 외부 서비스와 링크', p: [
+          'Pi 로그인·결제는 Pi Network가 제공하며, Pi Network 약관과 개인정보처리방침이 적용됩니다. 화면 글꼴 등 외부 서비스도 각자의 정책을 따릅니다.',
+          '화면에 안내하는 Canva, PixVerse, Vidu, Kling AI 등은 운영자가 제공하는 서비스가 아닌 별도 사이트입니다. 이용자가 직접 방문하는 것이며, 운영자는 그 사이트의 내용·이용·장애에 책임지지 않습니다.',
+          '외부 사이트를 이용하기 전에 해당 사이트의 약관과 개인정보처리방침을 확인해 주세요.'
+        ] },
+        { h: '10. 서비스 제공과 책임의 한계', p: [
+          '서비스는 현재 상태 그대로("as is") 제공됩니다. 운영자는 서비스가 항상 중단 없이 오류 없이 제공되거나 데이터가 영구 보관된다고 보장하지 않습니다.',
+          '운영자는 정기 점검, 시스템 장애, 통신 문제, Pi Network 또는 호스팅 사업자의 사정 등으로 서비스가 일시 중단될 수 있음을 알립니다.',
+          '운영자는 고의 또는 중대한 과실이 없는 한, 천재지변·이용자의 기기나 계정 관리 소홀·제3자 서비스 문제·이용자가 공유한 링크 등으로 생긴 손해에 책임지지 않습니다.',
+          '관련 법령이 허용하는 최대 범위에서, 운영자는 간접·특별·징벌적 손해나 데이터 손실·이익 손실에 책임지지 않으며, 운영자의 총 책임은 해당 청구 발생 전 12개월 동안 서비스 이용을 위해 이용자가 운영자에게 실제 지급한 금액을 넘지 않습니다. 무료로 이용한 부분에는 이 한도가 0원일 수 있습니다.',
+          '이 조항은 소비자보호법 등 강행 법규에 따라 이용자에게 보장되는 권리를 제한하지 않습니다.'
+        ] },
+        { h: '11. 이용 제한과 해지', p: [
+          '이용자는 언제든 서비스 이용을 중단하고 앱 안에서 추모관이나 콘텐츠를 삭제할 수 있습니다.',
+          '운영자는 이용자가 약관을 중대하게 위반했거나 법령 위반·보안 위험이 있는 경우, 필요한 범위에서 콘텐츠를 숨기거나 이용을 제한·종료할 수 있습니다.',
+          '이용 종료 후에도 제4조(콘텐츠 권리), 제7조(권리), 제8조(결제), 제10조(책임), 제12조(준거법) 등 성질상 남아야 하는 조항은 계속 적용됩니다.',
+          '삭제와 보관에 관한 자세한 내용은 개인정보처리방침을 따릅니다.'
+        ] },
+        { h: '12. 약관의 변경, 준거법 및 문의', p: [
+          '운영자는 필요한 경우 이 약관을 변경할 수 있으며, 변경된 약관은 시행일과 함께 이 페이지에 올립니다. 중요한 변경은 앱 안에서도 안내합니다.',
+          '변경된 약관의 시행일 이후에도 서비스를 계속 이용하면 변경 약관에 동의한 것으로 봅니다. 동의하지 않으면 이용을 중단하고 콘텐츠를 삭제할 수 있습니다.',
+          '이 약관은 대한민국 법률에 따라 해석되고 적용됩니다. 분쟁이 생기면 먼저 성실하게 협의하고, 해결되지 않으면 대한민국 법원의 관할에 따릅니다. 다만 이용자의 거주지 법률이 소비자에게 더 강한 보호를 제공하는 경우에는 그 보호를 받습니다.',
+          '약관에 관한 문의: {contact}'
+        ] }
+      ],
+      contactDefault: '이 앱의 Pi 개발자 콘솔(developers.minepi.com)에 등록된 앱 담당자'
+    },
+
+    en: {
+      title: 'Terms of Service',
+      date: '16 December 2026',
+      langLabel: 'Language',
+      openApp: 'Back to the app',
+      otherTitle: 'Privacy Policy',
+      intro: 'Welcome to FOREVER FAMILY ("FOREVER FAMILY", "the Service"). By accessing or using the Service, you agree to these Terms and our Privacy Policy. If you do not agree, please do not use the Service.',
+      sections: [
+        { h: '1. Agreement and eligibility', p: [
+          'These Terms are an agreement between you and the operator of FOREVER FAMILY ("we", "us").',
+          'You must be legally able to agree to these Terms. If you are a minor, use the Service with your guardian\u2019s consent.',
+          'Your use of a Pi Network account and wallet is also governed by Pi Network\u2019s own terms.'
+        ] },
+        { h: '2. The Service', p: [
+          'FOREVER FAMILY provides private memorial gardens and timelines for keeping and sharing photos, videos and stories of family members and pets.',
+          'Features include seasonal records, guestbooks, AI-imagined scenes drawn on your device, and optional premium features.',
+          'We may add, change or discontinue features and will give notice of material changes in the app or on this page. Please keep your own copies of important photos and records.'
+        ] },
+        { h: '3. Pi account and security', p: [
+          'You use the Service by signing in with Pi in Pi Browser. We receive your Pi user identifier (uid) and username.',
+          'You are responsible for your Pi account, wallet, password and authentication methods. Do not share these credentials or let another person use your account.',
+          'If you believe your account has been used without permission, protect it through Pi Network\u2019s procedures and contact us.'
+        ] },
+        { h: '4. Content you upload', p: [
+          'You or the original rights holder keep all rights to photos, videos, text and guestbook entries you upload.',
+          'You give us permission to store, copy, display and process that content only as needed to provide the Service and show it to the people you allow.',
+          'You must have the rights and consents needed to upload content (including people in photos, the families of the deceased, and guardians of minors), and must not upload anything that infringes privacy, publicity or reputation or is misleading.',
+          'We may edit or delete content at your request in connection with the Service.'
+        ] },
+        { h: '5. Acceptable use', p: [
+          'Do not use the Service for unlawful, harmful, discriminatory, harassing, hateful, sexual, fraudulent, impersonating or infringing purposes.',
+          'Do not access another person\u2019s account or memorial without permission, overload or disrupt servers or networks, bypass security, or scrape or copy data in bulk with automated means.',
+          'Do not copy, modify, reverse engineer or resell the Service software without permission, or use the Service to violate Pi Network rules.',
+          'If we find a violation, we may hide or delete the content and restrict your access.'
+        ] },
+        { h: '6. Privacy and sharing', p: [
+          'You choose whether each memorial is "Only me" or "Family (anyone with the link)". The default is "Only me".',
+          'A "Family" memorial can be viewed, and its guestbook written in, by anyone with the link. You are responsible for who you share the link with.',
+          'Our Privacy Policy applies together with these Terms. If they conflict about personal information, the Privacy Policy prevails.'
+        ] },
+        { h: '7. Ownership and intellectual property', p: [
+          'The Service\u2019s screens, design, software, text, trademarks and logos belong to us or their rightful owners. You receive only a limited, personal, non-commercial right to use the Service.',
+          'Sample memorials and images we provide are protected in the same way and may not be copied, sold or distributed commercially without our permission.',
+          'We may use feedback you give us without confidentiality obligations to improve the Service, but your rights in your own content do not change.'
+        ] },
+        { h: '8. Premium features and Pi payments', p: [
+          'Some features are optional premium features paid for with Pi. Prices, payment methods and conditions follow the checkout screen and Pi Network\u2019s rules.',
+          'We do not receive card numbers or other payment credentials; Pi Network handles Pi payment processing.',
+          'Premium features are digital. Except as required by law or Pi Network rules, fees already paid for a period are not refunded.',
+          'If you suspect a payment error or duplicate charge, check your payment record and contact us below. We will reasonably correct any error we confirm.',
+          'We may change premium features or prices for the future; a price change does not apply retroactively to a period already paid for.'
+        ] },
+        { h: '9. Third-party services and links', p: [
+          'Pi sign-in and payments are provided by Pi Network and governed by its terms and privacy policy. Other external services such as screen fonts follow their own policies.',
+          'Canva, PixVerse, Vidu, Kling AI and similar sites shown in the app are separate sites that you visit yourself. We are not responsible for their content, use or availability.',
+          'Please review a third-party site\u2019s terms and privacy policy before using it.'
+        ] },
+        { h: '10. Availability, disclaimers and liability', p: [
+          'The Service is provided "as is" and "as available". We do not guarantee uninterrupted or error-free operation or permanent storage of data.',
+          'We may suspend the Service for maintenance, system failure, communication issues, or circumstances of Pi Network or our hosting provider.',
+          'To the extent permitted by law, we are not liable for damage caused by events beyond our control, your failure to manage your device or account, third-party services, or links you share.',
+          'To the maximum extent permitted by law, we are not liable for indirect, special or punitive damages or for lost data or profits. Our total liability for a claim will not exceed the amount you actually paid us for the Service in the 12 months before the claim, which may be zero for free use.',
+          'This section does not limit rights you have under mandatory consumer protection laws.'
+        ] },
+        { h: '11. Suspension and termination', p: [
+          'You may stop using the Service at any time and delete memorials or content in the app.',
+          'We may hide content or restrict or end your access, to the extent needed, if you seriously breach these Terms or if there is a legal or security risk.',
+          'Sections that by their nature should survive termination, including Sections 4, 7, 8, 10 and 12, continue to apply.',
+          'Deletion and retention of data follow the Privacy Policy.'
+        ] },
+        { h: '12. Changes, governing law and contact', p: [
+          'We may update these Terms when needed. The updated Terms are posted on this page with their effective date, and material changes are also announced in the app.',
+          'If you continue using the Service after the effective date, you accept the updated Terms. If you do not agree, you may stop using the Service and delete your content.',
+          'These Terms are governed by the laws of the Republic of Korea. The parties will first try to resolve disputes in good faith; if unresolved, they submit to the courts with jurisdiction in the Republic of Korea. Where the law of your residence gives consumers stronger protection, that protection applies.',
+          'Questions about these Terms: {contact}'
+        ] }
+      ],
+      contactDefault: 'the app contact listed for this app on the Pi Developer Web Console (developers.minepi.com)'
+    },
+
+    ja: {
+      title: '利用規約',
+      date: '2026年12月16日',
+      langLabel: '言語',
+      openApp: 'アプリに戻る',
+      otherTitle: 'プライバシーポリシー',
+      intro: 'FOREVER FAMILY（思い出の庭、以下「本サービス」）をご利用いただきありがとうございます。本サービスにアクセスまたは利用することで、以下の利用規約とプライバシーポリシーに同意したものとみなします。同意できない場合はご利用をお控えください。',
+      sections: [
+        { h: '1. 同意と利用資格', p: [
+          '本規約は、利用者と本サービスの運営者（FOREVER FAMILY、以下「運営者」）との間の契約です。',
+          '利用者は自ら本規約に同意できる法的能力を有する必要があります。未成年の方は保護者の同意を得てご利用ください。',
+          'Pi Networkのアカウントおよびウォレットの利用には、Pi Networkの別途の規約が適用されます。'
+        ] },
+        { h: '2. サービスの内容', p: [
+          '家族やペットの思い出を写真・動画・文章で保存し共有する非公開の追悼館とタイムラインを提供します。',
+          '季節の記録、芳名録、端末内で描くAIが想像した場面、任意のプレミアム機能を提供します。',
+          '運営者は機能を追加・変更・終了することができ、重要な変更はアプリまたは本ページでお知らせします。大切な写真や記録は利用者ご自身でも保管してください。'
+        ] },
+        { h: '3. Piアカウントとセキュリティ', p: [
+          '本サービスはPi BrowserのPiログインで利用し、運営者はPiユーザー識別子（uid）とユーザー名（username）を受け取ります。',
+          '利用者のPiアカウント・ウォレット・パスワード・認証手段は利用者が管理してください。これらを運営者に伝えたり、他人に譲渡・貸与したりしないでください。',
+          '不正利用に気づいた場合は、Pi Networkの手続きでアカウントを保護し、運営者へご連絡ください。'
+        ] },
+        { h: '4. 利用者がアップロードするコンテンツ', p: [
+          '利用者がアップロードした写真・動画・文章・芳名録などの権利は、利用者または元の権利者に帰属します。',
+          '利用者は、本サービスを提供し、利用者が許可した人に表示するために必要な範囲でのみ、運営者がそのコンテンツを保存・複製・表示・処理できることを許諾します。',
+          '利用者はアップロードに必要な権利と同意（写真に写る人、故人の遺族、未成年者の保護者など）を得ている必要があり、他人の名誉・肖像・プライバシーを侵害したり、事実と異なる内容を掲載したりしてはいけません。',
+          '運営者は、本サービスに関連する利用者の依頼に応じてコンテンツを修正・削除できます。'
+        ] },
+        { h: '5. 禁止行為', p: [
+          '違法、有害、差別、嫌がらせ、憎悪、性的、詐欺、成りすまし、権利侵害を目的として本サービスを利用してはいけません。',
+          '許可なく他人のアカウントや追悼館にアクセスしたり、サーバーやネットワークに過度な負荷をかけたり、セキュリティを回避・妨害したり、自動化手段でデータを大量に収集・複製したりしてはいけません。',
+          '許可なく本サービスのソフトウェアを複製・改変・リバースエンジニアリング・再販売したり、Pi Networkの規則に違反する目的で本サービスを利用したりしてはいけません。',
+          '違反が確認された場合、運営者は関連コンテンツを非表示・削除し、利用を制限することがあります。'
+        ] },
+        { h: '6. 公開範囲とプライバシー', p: [
+          '各追悼館の公開範囲は「自分のみ」と「家族と一緒（リンクを知っている人）」から利用者が選び、初期値は「自分のみ」です。',
+          '「家族と一緒」にすると、リンクを知っている誰でも追悼館と芳名録を閲覧し、芳名録に書き込めます。共有範囲とリンクの管理は利用者の責任です。',
+          '個人情報の取り扱いには、本規約とともにプライバシーポリシーが適用されます。個人情報について両者が異なる場合は、プライバシーポリシーが優先します。'
+        ] },
+        { h: '7. サービスとコンテンツの権利', p: [
+          '本サービスの画面、デザイン、ソフトウェア、説明文、商標、ロゴは運営者または正当な権利者の権利であり、利用者は個人的・非商業的な範囲で本サービスを利用する権限のみを得ます。',
+          '運営者が提供する例示の追悼館や画像も同様に保護され、運営者の許可なく商業的に複製・販売・配布してはいけません。',
+          '利用者が提供した意見や提案は、秘密保持義務なしにサービス改善へ利用できますが、利用者のコンテンツに関する権利は変わりません。'
+        ] },
+        { h: '8. プレミアム機能とPi決済', p: [
+          '一部の機能はPi決済で利用する任意のプレミアム機能です。価格、支払方法、条件は決済画面の表示とPi Networkの規則に従います。',
+          '運営者はカード番号などの決済手段情報を受け取らず、Pi決済の処理に関する情報はPi Networkが処理します。',
+          'プレミアム機能はデジタルで提供されます。法令またはPi Networkの規則で別段の定めがある場合を除き、すでに提供された期間の料金は返金されません。',
+          '決済の誤りや重複請求の疑いがある場合は、決済記録を確認のうえ下の連絡先へご連絡ください。運営者は確認できた誤りを合理的に訂正します。',
+          '運営者は今後プレミアム機能の内容や価格を変更できますが、すでに支払った期間へ遡って適用しません。'
+        ] },
+        { h: '9. 外部サービスとリンク', p: [
+          'Piログインと決済はPi Networkが提供し、同社の規約とプライバシーポリシーが適用されます。画面のフォントなど外部サービスもそれぞれのポリシーに従います。',
+          'アプリに案内するCanva、PixVerse、Vidu、Kling AIなどは、運営者が提供するものではなく利用者自身が訪問する別サイトです。運営者はその内容・利用・障害について責任を負いません。',
+          '外部サイトを利用する前に、そのサイトの規約とプライバシーポリシーをご確認ください。'
+        ] },
+        { h: '10. サービス提供と責任の制限', p: [
+          '本サービスは現状のまま（as is）提供されます。運営者は、常に中断なくエラーなく利用できることや、データが永久に保存されることを保証しません。',
+          '運営者は、定期保守、システム障害、通信問題、Pi Networkやホスティング事業者の事情などにより本サービスが一時停止することがあることをお知らせします。',
+          '運営者は、故意または重大な過失がない限り、天災、利用者の端末・アカウント管理の不注意、第三者サービスの問題、利用者が共有したリンクなどにより生じた損害について責任を負いません。',
+          '法令が許す最大の範囲で、運営者は間接・特別・懲罰的損害やデータ・利益の損失について責任を負わず、運営者の責任総額は請求発生前12か月間に利用者が本サービスのため運営者に実際に支払った金額を超えません。無料利用の部分は0円となることがあります。',
+          '本項は、消費者保護法などの強行法規により利用者に保障される権利を制限しません。'
+        ] },
+        { h: '11. 利用制限と終了', p: [
+          '利用者はいつでも本サービスの利用を中止し、アプリ内で追悼館やコンテンツを削除できます。',
+          '利用者が本規約に重大に違反した場合、または法令違反やセキュリティ上の危険がある場合、運営者は必要な範囲でコンテンツを非表示にし、利用を制限・終了できます。',
+          '終了後も、第4条（コンテンツの権利）、第7条（権利）、第8条（決済）、第10条（責任）、第12条（準拠法）など性質上残すべき条項は引き続き適用されます。',
+          '削除と保存の詳細はプライバシーポリシーに従います。'
+        ] },
+        { h: '12. 規約の変更、準拠法、お問い合わせ', p: [
+          '運営者は必要に応じて本規約を変更でき、変更後の規約は施行日とともに本ページに掲載します。重要な変更はアプリ内でもお知らせします。',
+          '施行日以降も本サービスを利用すると、変更後の規約に同意したものとみなします。同意しない場合は利用を中止し、コンテンツを削除できます。',
+          '本規約は大韓民国の法に準拠します。紛争が生じた場合はまず誠実に協議し、解決しない場合は大韓民国の管轄裁判所に従います。ただし、利用者の居住地の法が消費者により強い保護を与える場合は、その保護を受けます。',
+          '本規約に関するお問い合わせ：{contact}'
+        ] }
+      ],
+      contactDefault: 'このアプリのPi開発者コンソール（developers.minepi.com）に登録された担当者'
+    },
+
+    zh: {
+      title: '服务条款',
+      date: '2026年12月16日',
+      langLabel: '语言',
+      openApp: '返回应用',
+      otherTitle: '隐私政策',
+      intro: '感谢您使用 FOREVER FAMILY（回忆花园，以下简称“本服务”）。访问或使用本服务，即表示您同意以下条款和我们的隐私政策。如不同意，请勿使用本服务。',
+      sections: [
+        { h: '1. 同意与资格', p: [
+          '本条款是您与本服务运营者（FOREVER FAMILY，以下简称“我们”）之间的协议。',
+          '您必须具备同意本条款的法定能力。未成年人应在监护人同意下使用本服务。',
+          'Pi Network 账户和钱包的使用还适用 Pi Network 自己的条款。'
+        ] },
+        { h: '2. 服务内容', p: [
+          'FOREVER FAMILY 提供非公开的追思馆和时间线，用于保存、分享家人和宠物的照片、视频与故事。',
+          '功能包括季节记录、留言板、在设备内绘制的 AI 想象画面，以及可选的高级功能。',
+          '我们可以增加、变更或停止功能，重大变更会在应用或本页面通知。请同时自行保存重要的照片和记录。'
+        ] },
+        { h: '3. Pi 账户与安全', p: [
+          '您通过 Pi Browser 中的 Pi 登录使用本服务，我们会收到您的 Pi 用户标识（uid）和用户名（username）。',
+          '您的 Pi 账户、钱包、密码和验证方式由您自行管理，请勿告诉我们，也不要转让或借给他人。',
+          '如发现账户被未经授权使用，请按 Pi Network 的程序保护账户并联系我们。'
+        ] },
+        { h: '4. 您上传的内容', p: [
+          '您上传的照片、视频、文字和留言等内容的权利仍归您或原权利人所有。',
+          '您仅授权我们在提供本服务以及向您允许的人展示所必需的范围内存储、复制、展示和处理这些内容。',
+          '您必须拥有上传内容所需的权利和同意（包括照片中的人物、逝者家属和未成年人的监护人），不得上传侵犯他人隐私、肖像或名誉的内容，也不得上传虚假内容。',
+          '我们可以在与本服务相关的范围内，应您的要求修改或删除内容。'
+        ] },
+        { h: '5. 禁止行为', p: [
+          '不得将本服务用于违法、有害、歧视、骚扰、仇恨、色情、欺诈、冒用他人身份或侵犯权利的目的。',
+          '不得未经许可访问他人账户或追思馆，不得使服务器或网络过载、干扰服务、绕过安全措施，也不得用自动化手段大量抓取或复制数据。',
+          '不得未经许可复制、修改、逆向工程或转售本服务软件，也不得利用本服务违反 Pi Network 规则。',
+          '如发现违规，我们可以隐藏或删除相关内容并限制使用。'
+        ] },
+        { h: '6. 隐私与可见范围', p: [
+          '每个追思馆的可见范围由您在“仅自己”和“与家人（知道链接的人）”之间选择，默认为“仅自己”。',
+          '设为“与家人”后，任何知道链接的人都可以查看追思馆并写留言。分享范围和链接管理由您负责。',
+          '隐私政策与本条款一并适用。如两者在个人信息方面不一致，以隐私政策为准。'
+        ] },
+        { h: '7. 服务与内容的权利', p: [
+          '本服务的界面、设计、软件、说明文字、商标和标志属于我们或合法权利人。您仅获得个人、非商业性地使用本服务的有限权利。',
+          '我们提供的示例追思馆和图片同样受保护，未经许可不得用于商业复制、销售或分发。',
+          '我们可以不受保密义务限制地使用您提供的意见或建议来改进服务，但您对自己内容享有的权利不变。'
+        ] },
+        { h: '8. 高级功能与 Pi 支付', p: [
+          '部分功能为可选的高级功能，使用 Pi 支付。价格、支付方式和条件以结账页面显示及 Pi Network 规则为准。',
+          '我们不会接收卡号等支付凭证；Pi 支付的处理由 Pi Network 负责。',
+          '高级功能以数字方式提供。除法律或 Pi Network 规则另有规定外，已支付期间的费用不予退还。',
+          '如怀疑支付错误或重复扣款，请先核对支付记录，再通过下方联系方式告知我们。我们会合理纠正已确认的错误。',
+          '我们可调整未来高级功能的内容或价格，但不会对已支付期间追溯适用新价格。'
+        ] },
+        { h: '9. 第三方服务与链接', p: [
+          'Pi 登录和支付由 Pi Network 提供，适用其条款和隐私政策。屏幕字体等其他外部服务也适用各自政策。',
+          '应用内介绍的 Canva、PixVerse、Vidu、Kling AI 等是您自行访问的独立网站，并非我们提供的服务。我们不对其内容、使用或故障负责。',
+          '使用外部网站前，请先查看该网站的条款和隐私政策。'
+        ] },
+        { h: '10. 服务提供与责任限制', p: [
+          '本服务按现状（as is）和现有可用状态提供。我们不保证服务始终不中断、无错误，也不保证数据永久保存。',
+          '定期维护、系统故障、通信问题、Pi Network 或托管服务商的情况可能导致服务暂时中断，我们会予以告知。',
+          '在法律允许的范围内，我们对天灾、您未妥善管理设备或账户、第三方服务问题、您分享的链接等造成的损害不承担责任。',
+          '在法律允许的最大范围内，我们不对间接、特殊或惩罚性损害，以及数据或利润损失承担责任。我们对单项索赔的总责任不超过索赔发生前 12 个月内您为本服务实际向我们支付的金额；免费使用部分可能为零。',
+          '本条不限制强制性消费者保护法律赋予您的权利。'
+        ] },
+        { h: '11. 限制使用与终止', p: [
+          '您可以随时停止使用本服务，并在应用内删除追思馆或内容。',
+          '如您严重违反本条款，或存在违法、安全风险，我们可在必要范围内隐藏内容并限制或终止使用。',
+          '按性质应在终止后继续有效的条款，包括第 4、7、8、10、12 条，仍继续适用。',
+          '数据的删除和保存依据隐私政策。'
+        ] },
+        { h: '12. 条款变更、适用法律与联系方式', p: [
+          '我们可在必要时更新本条款。更新后的条款会连同生效日期发布在本页面，重大变更也会在应用内通知。',
+          '生效日期后继续使用本服务，即表示您接受更新后的条款。如不同意，可停止使用并删除内容。',
+          '本条款适用大韩民国法律。发生争议时，双方先诚意协商；协商不成，提交大韩民国有管辖权的法院处理。如您居住地的法律为消费者提供更强保护，则适用该保护。',
+          '关于本条款的咨询：{contact}'
+        ] }
+      ],
+      contactDefault: '本应用在Pi开发者控制台（developers.minepi.com）登记的负责人'
+    },
+
+    es: {
+      title: 'Términos del servicio',
+      date: '16 de diciembre de 2026',
+      langLabel: 'Idioma',
+      openApp: 'Volver a la app',
+      otherTitle: 'Política de privacidad',
+      intro: 'Gracias por usar FOREVER FAMILY (en adelante, el «Servicio»). Al acceder o usar el Servicio aceptas estos Términos y nuestra Política de privacidad. Si no estás de acuerdo, no uses el Servicio.',
+      sections: [
+        { h: '1. Aceptación y requisitos', p: [
+          'Estos Términos son un acuerdo entre tú y el operador de FOREVER FAMILY («nosotros»).',
+          'Debes tener capacidad legal para aceptar estos Términos. Si eres menor, usa el Servicio con el consentimiento de tu tutor.',
+          'El uso de una cuenta y monedero de Pi Network también se rige por los términos propios de Pi Network.'
+        ] },
+        { h: '2. El Servicio', p: [
+          'FOREVER FAMILY ofrece memoriales privados y líneas de tiempo para guardar y compartir fotos, videos e historias de familiares y mascotas.',
+          'Incluye registros de estación, libros de visitas, escenas imaginadas por IA dibujadas en tu dispositivo y funciones premium opcionales.',
+          'Podemos añadir, cambiar o retirar funciones y avisaremos de los cambios importantes en la app o en esta página. Conserva tus propias copias de las fotos y los registros importantes.'
+        ] },
+        { h: '3. Cuenta de Pi y seguridad', p: [
+          'Usas el Servicio iniciando sesión con Pi en Pi Browser. Recibimos tu identificador de usuario de Pi (uid) y tu nombre de usuario.',
+          'Tú eres responsable de tu cuenta, monedero, contraseña y métodos de autenticación de Pi. No compartas esas credenciales ni dejes que otra persona use tu cuenta.',
+          'Si crees que alguien ha usado tu cuenta sin permiso, protégela mediante los procedimientos de Pi Network y contáctanos.'
+        ] },
+        { h: '4. Contenido que subes', p: [
+          'Tú o el titular original conservan todos los derechos sobre las fotos, videos, textos y mensajes del libro de visitas que subes.',
+          'Nos autorizas a almacenar, copiar, mostrar y procesar ese contenido solo en la medida necesaria para prestar el Servicio y mostrarlo a las personas que tú permitas.',
+          'Debes tener los derechos y consentimientos necesarios para subir el contenido (incluidas las personas de las fotos, las familias de las personas fallecidas y los tutores de menores) y no subir nada que vulnere la privacidad, la imagen o la reputación de otros o que sea engañoso.',
+          'Podemos editar o eliminar contenido a petición tuya en relación con el Servicio.'
+        ] },
+        { h: '5. Uso aceptable', p: [
+          'No uses el Servicio con fines ilícitos, dañinos, discriminatorios, de acoso, de odio, sexuales, fraudulentos, de suplantación o que infrinjan derechos.',
+          'No accedas sin permiso a la cuenta o al memorial de otra persona, sobrecargues o interrumpas servidores o redes, eludas la seguridad ni extraigas o copies datos en masa con medios automatizados.',
+          'No copies, modifiques, apliques ingeniería inversa ni revendas el software del Servicio sin permiso, ni lo uses para vulnerar las reglas de Pi Network.',
+          'Si detectamos una infracción, podemos ocultar o eliminar el contenido y restringir tu acceso.'
+        ] },
+        { h: '6. Privacidad y visibilidad', p: [
+          'Tú eliges si cada memorial es «Solo yo» o «Con la familia (quien tenga el enlace)». Por defecto es «Solo yo».',
+          'Un memorial «Con la familia» puede verlo y escribir en su libro de visitas cualquiera que tenga el enlace. Tú eres responsable de con quién compartes el enlace.',
+          'La Política de privacidad se aplica junto con estos Términos. Si hay conflicto sobre datos personales, prevalece la Política de privacidad.'
+        ] },
+        { h: '7. Propiedad y derechos de propiedad intelectual', p: [
+          'Las pantallas, el diseño, el software, los textos, las marcas y los logotipos del Servicio pertenecen a nosotros o a sus legítimos titulares. Solo recibes un derecho limitado, personal y no comercial de usar el Servicio.',
+          'Los memoriales de ejemplo y las imágenes que ofrecemos están protegidos del mismo modo y no pueden copiarse, venderse ni distribuirse comercialmente sin nuestro permiso.',
+          'Podemos usar tus comentarios o sugerencias sin obligación de confidencialidad para mejorar el Servicio, pero tus derechos sobre tu propio contenido no cambian.'
+        ] },
+        { h: '8. Funciones premium y pagos con Pi', p: [
+          'Algunas funciones son premium opcionales y se pagan con Pi. Los precios, métodos de pago y condiciones siguen la pantalla de pago y las reglas de Pi Network.',
+          'No recibimos números de tarjeta ni otras credenciales de pago; Pi Network procesa los pagos con Pi.',
+          'Las funciones premium son digitales. Salvo que la ley o las reglas de Pi Network dispongan otra cosa, las tarifas ya pagadas por un periodo no se reembolsan.',
+          'Si sospechas un error o un cargo duplicado, revisa tu registro de pagos y contáctanos abajo. Corregiremos razonablemente cualquier error que confirmemos.',
+          'Podemos cambiar las funciones premium o sus precios para el futuro; un cambio de precio no se aplica retroactivamente a un periodo ya pagado.'
+        ] },
+        { h: '9. Servicios y enlaces de terceros', p: [
+          'El inicio de sesión y los pagos de Pi los ofrece Pi Network y se rigen por sus términos y política de privacidad. Otros servicios externos, como las fuentes de pantalla, siguen sus propias políticas.',
+          'Canva, PixVerse, Vidu, Kling AI y sitios similares que se muestran en la app son sitios aparte que visitas tú. No somos responsables de su contenido, uso o disponibilidad.',
+          'Revisa los términos y la política de privacidad de un sitio externo antes de usarlo.'
+        ] },
+        { h: '10. Disponibilidad, exenciones y responsabilidad', p: [
+          'El Servicio se ofrece «tal cual» y «según disponibilidad». No garantizamos que funcione sin interrupciones ni errores ni que los datos se conserven de forma permanente.',
+          'Podemos suspender el Servicio por mantenimiento, fallos del sistema, problemas de comunicación o circunstancias de Pi Network o de nuestro proveedor de alojamiento.',
+          'En la medida permitida por la ley, no respondemos por daños causados por hechos fuera de nuestro control, por no cuidar tu dispositivo o cuenta, por servicios de terceros o por enlaces que compartas.',
+          'En la máxima medida permitida por la ley, no respondemos por daños indirectos, especiales o punitivos ni por pérdida de datos o de beneficios. Nuestra responsabilidad total por una reclamación no superará lo que nos hayas pagado realmente por el Servicio en los 12 meses anteriores a la reclamación, que puede ser cero si el uso es gratuito.',
+          'Esta sección no limita los derechos que te reconocen las leyes obligatorias de protección al consumidor.'
+        ] },
+        { h: '11. Suspensión y terminación', p: [
+          'Puedes dejar de usar el Servicio en cualquier momento y borrar memoriales o contenido en la app.',
+          'Podemos ocultar contenido o restringir o terminar tu acceso, en la medida necesaria, si incumples gravemente estos Términos o si existe un riesgo legal o de seguridad.',
+          'Las secciones que por su naturaleza deban sobrevivir a la terminación, incluidas las secciones 4, 7, 8, 10 y 12, siguen aplicándose.',
+          'La eliminación y conservación de datos se rige por la Política de privacidad.'
+        ] },
+        { h: '12. Cambios, ley aplicable y contacto', p: [
+          'Podemos actualizar estos Términos cuando sea necesario. Los Términos actualizados se publican en esta página con su fecha de entrada en vigor y los cambios importantes se anuncian también en la app.',
+          'Si sigues usando el Servicio después de la fecha de entrada en vigor, aceptas los Términos actualizados. Si no estás de acuerdo, puedes dejar de usar el Servicio y borrar tu contenido.',
+          'Estos Términos se rigen por las leyes de la República de Corea. Las partes intentarán primero resolver las disputas de buena fe; si no se resuelven, se someterán a los tribunales competentes de la República de Corea. Si la ley de tu residencia ofrece una mayor protección al consumidor, se aplicará esa protección.',
+          'Preguntas sobre estos Términos: {contact}'
+        ] }
+      ],
+      contactDefault: 'el contacto de la app registrado en la consola de desarrolladores de Pi (developers.minepi.com)'
+    }
+  };
+
+
   function getLang() {
     try {
       var saved = global.localStorage && global.localStorage.getItem('pfm.lang');
@@ -1705,6 +2118,8 @@
     AI_SITES: AI_SITES,
     PRIVACY: PRIVACY,
     PRIVACY_DATE: PRIVACY_DATE,
+    TERMS: TERMS,
+    TERMS_DATE: TERMS_DATE,
     getLang: getLang,
     t: t
   };

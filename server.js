@@ -244,6 +244,7 @@ app.get('/api/health', asyncRoute(async (req, res) => {
     maxUploadMb: MAX_UPLOAD_MB,
     premiumPricePi: PREMIUM_PRICE_PI,
     privacy: privacyMeta(),
+    terms: termsMeta(),
     counts: {
       memorials: db.memorials.length,
       memories: db.memories.length,
@@ -267,6 +268,7 @@ app.get('/api/config', asyncRoute(async (req, res) => {
     videoLengths: VIDEO_LENGTHS,
     musicMoods: MUSIC_MOODS,
     privacy: privacyMeta(),
+    terms: termsMeta(),
     privacyContact: PRIVACY_CONTACT || null,
     aiSites: (i18nData().AI_SITES || []).map((s) => ({ id: s.id, name: s.name, url: s.url })),
   });
@@ -829,19 +831,27 @@ function i18nData() {
   return i18nCache;
 }
 
-function privacyMeta() {
+function legalMeta(kind) {
   const i18n = i18nData();
   return {
-    url: '/privacy',
-    version: i18n.PRIVACY_DATE || null,
+    url: kind === 'terms' ? '/terms' : '/privacy',
+    version: kind === 'terms' ? (i18n.TERMS_DATE || null) : (i18n.PRIVACY_DATE || null),
     languages: (i18n.LANGS || []).map((l) => l.code).filter((c) => PRIVACY_LANGS.includes(c)),
     contact: PRIVACY_CONTACT || null,
     controller: PRIVACY_CONTROLLER,
   };
 }
 
-/** ?lang → Accept-Language → 영어 순서로 방침 언어를 고릅니다. */
-function pickPrivacyLang(req) {
+function privacyMeta() {
+  return legalMeta('privacy');
+}
+
+function termsMeta() {
+  return legalMeta('terms');
+}
+
+/** ?lang → Accept-Language → 영어 순서로 법적 고지 문서의 언어를 고릅니다. */
+function pickLegalLang(req) {
   const query = String(req.query.lang || '').toLowerCase().slice(0, 2);
   if (PRIVACY_LANGS.includes(query)) return query;
   const header = String(req.get('accept-language') || '');
@@ -858,23 +868,27 @@ function escapeHtml(value) {
   ));
 }
 
-function privacyPageHtml(lang) {
+function legalPageHtml(kind, lang) {
   const i18n = i18nData();
-  const docs = i18n.PRIVACY || {};
-  const doc = docs[lang] || docs.ko || null;
+  const docs = kind === 'terms' ? (i18n.TERMS || {}) : (i18n.PRIVACY || {});
+  const doc = docs[lang] || docs.ko || docs.en || null;
   if (!doc) {
-    return '<!doctype html><html lang="en"><meta charset="utf-8"><title>Privacy Policy</title>'
-      + '<p>Privacy policy text is not available.</p></html>';
+    const title = kind === 'terms' ? 'Terms of Service' : 'Privacy Policy';
+    return '<!doctype html><html lang="en"><meta charset="utf-8"><title>' + title + '</title>'
+      + '<p>' + title + ' text is not available.</p></html>';
   }
   const contact = PRIVACY_CONTACT || doc.contactDefault || '';
   const langs = (i18n.LANGS || []).filter((l) => PRIVACY_LANGS.includes(l.code));
+  const pagePath = kind === 'terms' ? '/terms' : '/privacy';
+  const otherPath = kind === 'terms' ? '/privacy' : '/terms';
+  const otherTitle = doc.otherTitle || (kind === 'terms' ? 'Privacy Policy' : 'Terms of Service');
   const sections = (doc.sections || []).map((section) => (
     '<section><h2>' + escapeHtml(section.h) + '</h2>'
     + (section.p || []).map((line) => '<p>' + escapeHtml(String(line).split('{contact}').join(contact)) + '</p>').join('')
     + '</section>'
   )).join('');
   const langLinks = langs.map((l) => (
-    '<a href="/privacy?lang=' + encodeURIComponent(l.code) + '" hreflang="' + escapeHtml(l.code) + '"'
+    '<a href="' + pagePath + '?lang=' + encodeURIComponent(l.code) + '" hreflang="' + escapeHtml(l.code) + '"'
     + (l.code === lang ? ' aria-current="true"' : '') + '>' + escapeHtml(l.short || l.code.toUpperCase()) + '</a>'
   )).join('');
 
@@ -884,7 +898,7 @@ function privacyPageHtml(lang) {
     + '  <title>' + escapeHtml(doc.title) + ' · FOREVER FAMILY</title>\n'
     + '  <meta name="description" content="' + escapeHtml(doc.title + ' — FOREVER FAMILY (Pi Family Memorial)') + '" />\n'
     + '  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 64 64\'%3E%3Ctext y=\'48\' font-size=\'44\'%3E%F0%9F%8C%BF%3C/text%3E%3C/svg%3E" />\n'
-    + '  <style>' + PRIVACY_PAGE_CSS + '</style>\n'
+    + '  <style>' + LEGAL_PAGE_CSS + '</style>\n'
     + '</head>\n<body>\n'
     + '  <header class="top">\n'
     + '    <a class="brand" href="/">🌿 FOREVER FAMILY</a>\n'
@@ -897,13 +911,15 @@ function privacyPageHtml(lang) {
     + '</p>\n'
     + '    <p class="summary">' + escapeHtml(doc.intro) + '</p>\n'
     + '    <div class="doc">' + sections + '</div>\n'
-    + '    <p class="back"><a href="/">' + escapeHtml(doc.openApp || 'Back to the app') + ' →</a></p>\n'
+    + '    <p class="back"><a href="/">' + escapeHtml(doc.openApp || 'Back to the app') + ' →</a>'
+    + ' <span aria-hidden="true">·</span> <a href="' + otherPath + '?lang=' + encodeURIComponent(lang) + '">'
+    + escapeHtml(otherTitle) + '</a></p>\n'
     + '  </main>\n'
     + '  <footer>FOREVER FAMILY · Pi Network · Pi SDK v2.0</footer>\n'
     + '</body>\n</html>\n';
 }
 
-const PRIVACY_PAGE_CSS = `
+const LEGAL_PAGE_CSS = `
 :root { --bg:#f7f2e8; --ink:#2b2418; --ink-soft:#6d6350; --accent:#8a6a2f; --line:rgba(43,36,24,.14); --surface:#fffdf7; }
 * { box-sizing: border-box; }
 body { margin:0; background:var(--bg); color:var(--ink); font-family: "Noto Sans KR", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; line-height:1.7; }
@@ -927,15 +943,20 @@ footer { max-width:760px; margin:0 auto; padding:0 20px 40px; color:var(--ink-so
 }
 `;
 
-/** 해커톤 제출 폼의 Privacy Policy URL 로 씁니다. */
-app.get('/privacy', (req, res) => {
-  const lang = pickPrivacyLang(req);
+function sendLegalPage(kind, req, res) {
+  const lang = pickLegalLang(req);
   res.set('Content-Type', 'text/html; charset=utf-8');
   res.set('Cache-Control', 'public, max-age=300');
   res.set('Vary', 'Accept-Language');
   res.set('X-Content-Type-Options', 'nosniff');
-  res.send(privacyPageHtml(lang));
-});
+  res.send(legalPageHtml(kind, lang));
+}
+
+/** 해커톤 제출 폼의 Privacy Policy URL 로 씁니다. */
+app.get('/privacy', (req, res) => sendLegalPage('privacy', req, res));
+
+/** 해커톤 제출 폼의 Terms of Service URL 로 씁니다. */
+app.get('/terms', (req, res) => sendLegalPage('terms', req, res));
 
 /* ───────────────────────── 정적 파일/업로드 서빙 ───────────────────────── */
 app.use('/uploads', express.static(UPLOAD_DIR, {

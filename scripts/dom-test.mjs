@@ -171,6 +171,27 @@ async function main() {
     koPrivacyText.includes('이용 목적'), 'ko');
   check('방침 문의처가 5개 언어 모두 있음', langs.every((l) => privacyDocs[l].contactDefault && privacyDocs[l].contactDefault.length > 10));
 
+  /* ── 이용약관 문구(5개 언어) ── */
+  const termsDocs = I18N.TERMS || {};
+  check('약관 문구 5개 언어 존재', langs.every((l) => termsDocs[l]), Object.keys(termsDocs).join(','));
+  const termsProblems = [];
+  langs.forEach((lang) => {
+    const doc = termsDocs[lang];
+    if (!doc) { termsProblems.push(lang + ':none'); return; }
+    if (!doc.title || !doc.intro) termsProblems.push(lang + ':title/intro');
+    if (!Array.isArray(doc.sections) || doc.sections.length !== 12) termsProblems.push(lang + ':sections');
+    (doc.sections || []).forEach((sec, i) => {
+      if (!sec.h || !Array.isArray(sec.p) || !sec.p.length) termsProblems.push(lang + ':sec' + i);
+    });
+  });
+  check('약관 12개 항목이 5개 언어 모두 채워짐', termsProblems.length === 0, termsProblems.slice(0, 5).join(', '));
+  const koTermsText = (termsDocs.ko.sections || []).map((s) => s.h + ' ' + s.p.join(' ')).join(' ');
+  check('약관에 동의·콘텐츠·금지행위·책임·준거법 명시',
+    koTermsText.includes('동의와 이용 자격') && koTermsText.includes('이용자가 올리는 콘텐츠') &&
+    koTermsText.includes('금지 행위') && koTermsText.includes('책임의 한계') &&
+    koTermsText.includes('대한민국 법률'), 'ko');
+  check('약관 문의처가 5개 언어 모두 있음', langs.every((l) => termsDocs[l].contactDefault && termsDocs[l].contactDefault.length > 10));
+
   /* ── 실제 화면 흐름 ── */
   const app = await boot(html, null, 'ko');
   const { window, document } = app;
@@ -587,8 +608,15 @@ async function main() {
     const privacyPageHtml = await privacyPage.text();
     check('실서버 GET /privacy (한국어)',
       privacyPage.status === 200 && privacyPageHtml.includes('<h1>개인정보처리방침</h1>') &&
-      privacyPageHtml.includes('href="/"'),
+      privacyPageHtml.includes('href="/"') && privacyPageHtml.includes('href="/terms?lang=ko"'),
       `HTTP ${privacyPage.status}`);
+
+    const termsPage = await fetch(`${base}/terms?lang=ko`);
+    const termsPageHtml = await termsPage.text();
+    check('실서버 GET /terms (한국어)',
+      termsPage.status === 200 && termsPageHtml.includes('<h1>이용약관</h1>') &&
+      termsPageHtml.includes('href="/"') && termsPageHtml.includes('href="/privacy?lang=ko"'),
+      `HTTP ${termsPage.status}`);
 
     ui3.click('[data-action="tab"][data-tab="seasonal"]');
     await waitFor(() => ui3.query('[data-action="seasonal-new"]'), '서버 계절 탭');

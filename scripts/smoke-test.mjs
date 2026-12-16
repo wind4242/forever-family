@@ -120,6 +120,46 @@ async function main() {
     const privacyUnknown = await (await fetch(`${BASE}/privacy?lang=zz`)).text();
     check('알 수 없는 언어 → 영문 기본', privacyUnknown.includes('<h1>Privacy Policy</h1>'));
 
+    /* ── 이용약관: /terms 경로 ── */
+    const termsEn = await fetch(`${BASE}/terms`);
+    const termsEnHtml = await termsEn.text();
+    check('GET /terms (기본 영문) · HTML',
+      termsEn.ok && (termsEn.headers.get('content-type') || '').includes('text/html') &&
+      termsEnHtml.includes('<h1>Terms of Service</h1>'),
+      `HTTP ${termsEn.status} ${termsEn.headers.get('content-type')}`);
+    check('/terms 보안·캐시 헤더',
+      termsEn.headers.get('x-content-type-options') === 'nosniff' &&
+      (termsEn.headers.get('vary') || '').includes('Accept-Language'),
+      `nosniff=${termsEn.headers.get('x-content-type-options')} vary=${termsEn.headers.get('vary')}`);
+    check('/terms 가 index.html 로 대체되지 않음',
+      !termsEnHtml.includes('styles.css') && termsEnHtml.includes('/terms?lang=ko') &&
+      termsEnHtml.includes('/privacy?lang=en'));
+
+    const termsKo = await fetch(`${BASE}/terms?lang=ko`);
+    const termsKoHtml = await termsKo.text();
+    check('GET /terms?lang=ko · 한국어 약관',
+      termsKo.ok && termsKoHtml.includes('<h1>이용약관</h1>') &&
+      termsKoHtml.includes('시행일 2026년 12월 16일') && termsKoHtml.includes('Pi 결제'),
+      `HTTP ${termsKo.status}`);
+    check('약관 내용 핵심 항목(동의·콘텐츠·금지·책임)',
+      termsKoHtml.includes('동의와 이용 자격') && termsKoHtml.includes('이용자가 올리는 콘텐츠') &&
+      termsKoHtml.includes('금지 행위') && termsKoHtml.includes('책임의 한계'));
+    check('약관 문의처가 개인정보처리방침과 동일',
+      termsKoHtml.includes('developers.minepi.com') && termsKoHtml.includes('개인정보처리방침'));
+
+    const termsJa = await (await fetch(`${BASE}/terms?lang=ja`)).text();
+    check('GET /terms?lang=ja · 일본어 약관', termsJa.includes('<h1>利用規約</h1>') && termsJa.includes('同意と利用資格'));
+    const termsZh = await (await fetch(`${BASE}/terms?lang=zh`)).text();
+    check('GET /terms?lang=zh · 중국어 약관', termsZh.includes('<h1>服务条款</h1>') && termsZh.includes('同意与资格'));
+    const termsEs = await (await fetch(`${BASE}/terms?lang=es`)).text();
+    check('GET /terms?lang=es · 스페인어 약관', termsEs.includes('<h1>Términos del servicio</h1>') && termsEs.includes('Aceptación y requisitos'));
+    const termsByHeader = await (await fetch(`${BASE}/terms`, {
+      headers: { 'Accept-Language': 'ko-KR,ko;q=0.9,en;q=0.8' },
+    })).text();
+    check('Accept-Language 로 약관 언어 자동 선택', termsByHeader.includes('<h1>이용약관</h1>'), 'ko-KR');
+    const termsUnknown = await (await fetch(`${BASE}/terms?lang=zz`)).text();
+    check('약관 알 수 없는 언어 → 영문 기본', termsUnknown.includes('<h1>Terms of Service</h1>'));
+
     const homeForFooter = await (await fetch(`${BASE}/`)).text();
     check('앱 하단 개인정보처리방침 바로가기 존재',
       homeForFooter.includes('data-action="open-privacy"') && homeForFooter.includes('id="privacyBtn"'));
@@ -398,12 +438,17 @@ async function main() {
       Boolean(cfg.privacy) && cfg.privacy.url === '/privacy' && cfg.privacy.version === '2026-12-16' &&
       cfg.privacy.languages.length === 5,
       cfg.privacy ? `${cfg.privacy.url} v${cfg.privacy.version} (${cfg.privacy.languages.join(',')})` : 'none');
+    check('/api/config 에 이용약관 URL',
+      Boolean(cfg.terms) && cfg.terms.url === '/terms' && cfg.terms.version === '2026-12-16' &&
+      cfg.terms.languages.length === 5,
+      cfg.terms ? `${cfg.terms.url} v${cfg.terms.version} (${cfg.terms.languages.join(',')})` : 'none');
     check('/api/config AI 영상 사이트 4곳',
       (cfg.aiSites || []).map((s) => s.url).join(',') ===
       'https://www.canva.com,https://app.pixverse.ai,https://www.vidu.com,https://klingai.com',
       (cfg.aiSites || []).map((s) => s.name).join(' · '));
     const healthPrivacy = await (await fetch(`${BASE}/api/health`)).json();
     check('/api/health 에도 방침 버전 노출', healthPrivacy.privacy && healthPrivacy.privacy.version === '2026-12-16');
+    check('/api/health 에 약관 버전 노출', healthPrivacy.terms && healthPrivacy.terms.version === '2026-12-16');
 
     // 6) 삭제 — 추억을 지우면 계절 기록의 장면에서도 빠집니다.
     const linkedSeasonal = await fetch(`${seasonalBase}/${activityId}`, {
