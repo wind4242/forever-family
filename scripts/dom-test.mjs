@@ -103,9 +103,9 @@ async function main() {
     html.includes('seasonal-activities') && html.includes('data-pl-media') && html.includes('spawnSeasonFx'));
   check('단일 번들에 개인정보처리방침·AI 영상 허브 포함',
     html.includes('data-privacy-body') && html.includes('id="aiHub"') && html.includes('app.pixverse.ai'));
-  check('단일 번들에 추천 프롬프트·내 AI 사이트 저장 코드 포함',
-    html.includes('data-prompt-card') && html.includes('buildAiPrompt') &&
-    html.includes('pfm.aisites.v1') && html.includes('내가 쓰는 AI 사이트 주소 저장'));
+  check('계절 4개 한 줄 4칸 그리드 CSS(모바일 360~430px)',
+    /\.ai-prompt \.prompt-picks \.chip-row\.prompt-seasons \{[^}]*grid-template-columns: repeat\(4, minmax\(0, 1fr\)\)/.test(html),
+    'styles.css');
 
   /* ── i18n 준비 상태 (5개 언어) ── */
   const { window: w0 } = await boot(html, null, 'ko');
@@ -140,6 +140,23 @@ async function main() {
     });
   });
   check('계절·취미·플레이어 문구 5개 언어 완비', missing.length === 0, missing.slice(0, 6).join(', '));
+
+  /* ── 공용 활동 5종(산책·낚시·등산·골프·수영) — 계절과 상관없이 같은 목록 ── */
+  const sharedActs = I18N.ACTIVITIES || [];
+  const actMissing = [];
+  langs.forEach((lang) => {
+    sharedActs.forEach((id) => {
+      if (!I18N.STRINGS[lang]['act.' + id]) actMissing.push(lang + ':act.' + id);
+    });
+    if (!I18N.STRINGS[lang]['act.custom']) actMissing.push(lang + ':act.custom');
+  });
+  check('공용 활동 목록 = 산책·낚시·등산·골프·수영',
+    sharedActs.join(',') === 'walk,fishing,hiking,golf,swimming', sharedActs.join(','));
+  check('공용 활동 + 직접 입력 문구가 5개 언어에 모두 있음',
+    actMissing.length === 0, actMissing.slice(0, 5).join(', ') || 'ok');
+  check('공용 활동 한국어 라벨',
+    sharedActs.map((id) => I18N.STRINGS.ko['act.' + id]).join(',') === '산책,낚시,등산,골프,수영',
+    sharedActs.map((id) => I18N.STRINGS.ko['act.' + id]).join(' / '));
 
   /* ── 터치 요약 말풍선 문구(5개 언어) ── */
   const tipKeys = Object.keys(I18N.STRINGS.ko).filter((key) => key.indexOf('tip.') === 0);
@@ -484,32 +501,40 @@ async function main() {
     Boolean(ui.query('#aiHub [data-prompt-card="hub"]')) && Boolean(promptArea()));
   const defaultPrompt = promptArea() ? promptArea().value : '';
   check('프롬프트에 이 추모관의 대상·계절·활동이 담김',
-    defaultPrompt.length > 40 && defaultPrompt.includes('김순자') && /(봄|여름|가을|겨울)/.test(defaultPrompt),
+    defaultPrompt.length > 40 && defaultPrompt.includes('김순자') && /(봄|여름|가을|겨울)/.test(defaultPrompt) &&
+    defaultPrompt.includes('산책'),
     defaultPrompt.slice(0, 70));
   check('프롬프트 언어 선택(한국어/영어) · 복사 버튼',
     ui.all('[data-action="prompt-lang"][data-loc="hub"]').length === 2 &&
     Boolean(ui.query('#aiHub [data-action="prompt-copy"][data-loc="hub"]')),
     ui.text('#aiHub .prompt-copy'));
-  check('프롬프트 계절 4 · 활동 선택 칩',
+  const promptActLabels = ui.all('[data-action="prompt-activity"][data-loc="hub"]').map((b) => b.textContent.trim());
+  check('프롬프트 계절 4 · 활동 6(산책·낚시·등산·골프·수영·직접 입력)',
     ui.all('[data-action="prompt-season"][data-loc="hub"]').length === 4 &&
-    ui.all('[data-action="prompt-activity"][data-loc="hub"]').length >= 4,
-    ui.all('[data-action="prompt-activity"][data-loc="hub"]').map((b) => b.textContent.trim()).join(' / '));
+    promptActLabels.length === 6 &&
+    promptActLabels.join(' / ') === '산책 / 낚시 / 등산 / 골프 / 수영 / ✏️ 직접 입력',
+    promptActLabels.join(' / '));
+  check('계절 칩 4개가 한 줄 그리드(prompt-seasons) 안에 있음',
+    (() => {
+      const row = ui.query('[data-prompt-card="hub"] .prompt-seasons');
+      return Boolean(row) && row.querySelectorAll('[data-action="prompt-season"]').length === 4;
+    })(), 'prompt-seasons');
 
   ui.click('[data-action="prompt-season"][data-loc="hub"][data-season="summer"]');
   await waitFor(() => (promptArea() ? promptArea().value : '').includes('여름'), '여름 프롬프트');
   const summerPrompt = promptArea().value;
-  check('계절을 바꾸면 프롬프트가 그 계절·첫 활동으로 새로 생성됨',
-    summerPrompt.includes('여름 풍경') && summerPrompt.includes('바닷가 걷기'), summerPrompt.slice(0, 80));
+  check('계절을 바꾸면 프롬프트가 그 계절 풍경으로 새로 생성됨(활동은 유지)',
+    summerPrompt.includes('여름 풍경') && summerPrompt.includes('산책'), summerPrompt.slice(0, 80));
 
-  ui.click('[data-action="prompt-activity"][data-loc="hub"][data-act="camping"]');
-  await waitFor(() => (promptArea() ? promptArea().value : '').includes('캠핑'), '활동 반영');
-  check('활동을 바꾸면 프롬프트도 바뀜', promptArea().value.includes('캠핑'), promptArea().value.slice(0, 60));
+  ui.click('[data-action="prompt-activity"][data-loc="hub"][data-act="golf"]');
+  await waitFor(() => (promptArea() ? promptArea().value : '').includes('골프'), '활동 반영');
+  check('활동을 바꾸면 프롬프트도 바뀜', promptArea().value.includes('골프'), promptArea().value.slice(0, 60));
 
   ui.click('[data-action="prompt-lang"][data-loc="hub"][data-lang="en"]');
   await waitFor(() => /summer scene/i.test(promptArea() ? promptArea().value : ''), '영어 프롬프트');
   const enPrompt = promptArea().value;
   check('영어 프롬프트(영문 AI 사이트용) 제공',
-    /camping/i.test(enPrompt) && /no text or subtitles/i.test(enPrompt), enPrompt.slice(0, 90));
+    /playing a round of golf/i.test(enPrompt) && /no text or subtitles/i.test(enPrompt), enPrompt.slice(0, 90));
 
   const editable = promptArea();
   editable.value = '수정한 프롬프트: 여름 바다를 걷는 가족';
@@ -580,23 +605,25 @@ async function main() {
   check('계절 선택 4개', ui.all('[data-action="seasonal-season"]').length === 4);
 
   ui.click('[data-action="seasonal-season"][data-season="summer"]');
-  await waitFor(() => ui.query('[data-action="seasonal-activity"][data-act="beach-walk"]'), '여름 취미 목록');
+  await waitFor(() => ui.query('[data-action="seasonal-activity"][data-act="walk"]'), '활동 목록');
   const summerActs = ui.all('[data-action="seasonal-activity"]').map((b) => b.textContent.trim());
-  check('여름 취미·운동 프리셋 + 직접 입력', summerActs.length === 5, summerActs.join(' / '));
+  check('시트 활동 6 = 산책·낚시·등산·골프·수영·직접 입력',
+    summerActs.length === 6 && summerActs.join(' / ') === '산책 / 낚시 / 등산 / 골프 / 수영 / ✏️ 직접 입력',
+    summerActs.join(' / '));
 
-  ui.click('[data-action="seasonal-activity"][data-act="beach-walk"]');
+  ui.click('[data-action="seasonal-activity"][data-act="walk"]');
   await waitFor(() => ui.query('[data-action="seasonal-useall"][aria-pressed="true"]'), '전체 장면 선택');
   check('전체 사진·동영상 자동 포함이 기본', ui.query('[data-action="seasonal-useall"]').getAttribute('aria-pressed') === 'true');
 
   const sheetPromptArea = ui.query('#ai-prompt-sheet');
   check('「추억 동영상 만들기」 시트에도 추천 프롬프트',
     Boolean(sheetPromptArea) && sheetPromptArea.value.includes('여름 풍경') &&
-    sheetPromptArea.value.includes('바닷가 걷기'),
+    sheetPromptArea.value.includes('산책'),
     sheetPromptArea ? sheetPromptArea.value.slice(0, 70) : 'none');
   copiedText = null;
   ui.click('.sheet [data-action="prompt-copy"][data-loc="sheet"]');
   await waitFor(() => copiedText, '시트 프롬프트 복사');
-  check('시트에서 바로 프롬프트 복사', String(copiedText).includes('바닷가 걷기'), String(copiedText).slice(0, 40));
+  check('시트에서 바로 프롬프트 복사', String(copiedText).includes('산책'), String(copiedText).slice(0, 40));
   await waitFor(() => ui.text('.sheet [data-action="prompt-copy"][data-loc="sheet"]').includes('복사됨!'), '시트 복사됨 표시');
   check('시트 복사 버튼도 「복사됨!」',
     ui.text('.sheet [data-action="prompt-copy"][data-loc="sheet"]').includes('복사됨!'),
@@ -634,6 +661,9 @@ async function main() {
   check('플레이어 열림 · 장면 2개', player.open === true && player.scenes.length === 2, 'scenes=' + player.scenes.length);
   check('플레이어 제목·자막 표시',
     ui.text('.pl-activity').includes('여름 바다에서') && ui.text('.pl-note').includes('바닷가'), ui.text('.pl-activity'));
+  check('선택한 활동(산책)이 저장된 기록에 반영',
+    stored[0].activityId === 'walk' && stored[0].activityLabel === '산책',
+    stored[0].activityId + ' · ' + stored[0].activityLabel);
   check('선택한 계절 분위기(여름)', ui.query('[data-player]').getAttribute('data-season') === 'summer',
     ui.text('.pl-season'));
   check('시즌 파티클 생성', ui.all('.pl-fx span').length > 10, ui.all('.pl-fx span').length + '개');

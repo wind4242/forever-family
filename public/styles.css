@@ -734,6 +734,19 @@ body[data-theme="global-starlight"] .badge.ai { color: #c3b2ff; border-color: rg
 .ai-prompt .prompt-picks { display: grid; gap: 5px; margin: 10px 0 2px; }
 .ai-prompt .prompt-picks .small { font-size: 11.5px; }
 .ai-prompt .prompt-picks .chip-row { gap: 5px; }
+/* 계절 4개(봄·여름·가을·겨울)는 모바일 360~430px에서도 한 줄 — 4칸 그리드 */
+.ai-prompt .prompt-picks .chip-row.prompt-seasons {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px;
+}
+.ai-prompt .prompt-picks .prompt-seasons .chip {
+  width: 100%; min-width: 0; padding: 6px 2px; text-align: center;
+  font-size: 12px; line-height: 1.2; white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis;
+}
+html[lang="en"] .ai-prompt .prompt-seasons .chip,
+html[lang="es"] .ai-prompt .prompt-seasons .chip { font-size: 10.5px; letter-spacing: -0.03em; }
+html[lang="ja"] .ai-prompt .prompt-seasons .chip,
+html[lang="zh"] .ai-prompt .prompt-seasons .chip { font-size: 11.5px; }
 .ai-prompt .prompt-langs { margin: 10px 0 0; gap: 6px; }
 .ai-prompt .prompt-langs .chip { font-size: 12px; }
 .ai-prompt .prompt-text {

@@ -747,6 +747,19 @@ body[data-theme="global-starlight"] .badge.ai { color: #c3b2ff; border-color: rg
 .ai-prompt .prompt-picks { display: grid; gap: 5px; margin: 10px 0 2px; }
 .ai-prompt .prompt-picks .small { font-size: 11.5px; }
 .ai-prompt .prompt-picks .chip-row { gap: 5px; }
+/* 계절 4개(봄·여름·가을·겨울)는 모바일 360~430px에서도 한 줄 — 4칸 그리드 */
+.ai-prompt .prompt-picks .chip-row.prompt-seasons {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px;
+}
+.ai-prompt .prompt-picks .prompt-seasons .chip {
+  width: 100%; min-width: 0; padding: 6px 2px; text-align: center;
+  font-size: 12px; line-height: 1.2; white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis;
+}
+html[lang="en"] .ai-prompt .prompt-seasons .chip,
+html[lang="es"] .ai-prompt .prompt-seasons .chip { font-size: 10.5px; letter-spacing: -0.03em; }
+html[lang="ja"] .ai-prompt .prompt-seasons .chip,
+html[lang="zh"] .ai-prompt .prompt-seasons .chip { font-size: 11.5px; }
 .ai-prompt .prompt-langs { margin: 10px 0 0; gap: 6px; }
 .ai-prompt .prompt-langs .chip { font-size: 12px; }
 .ai-prompt .prompt-text {
@@ -1082,6 +1095,11 @@ body[data-theme="global-starlight"] .badge.ai { color: #c3b2ff; border-color: rg
       'act.winter.warm-tea': '따뜻한 차',
       'act.winter.indoor-stretch': '실내 스트레칭',
       'act.winter.winter-hike': '겨울 산행',
+      'act.walk': '산책',
+      'act.fishing': '낚시',
+      'act.hiking': '등산',
+      'act.golf': '골프',
+      'act.swimming': '수영',
       'act.custom': '직접 입력',
       'seasonal.title': '계절로 만드는 추억 동영상',
       'seasonal.sub': '지금 함께하고 싶은 취미와 운동을 계절에 담아, 사진과 동영상으로 추억 동영상을 만듭니다.',
@@ -1426,6 +1444,11 @@ body[data-theme="global-starlight"] .badge.ai { color: #c3b2ff; border-color: rg
       'act.winter.warm-tea': 'Warm tea',
       'act.winter.indoor-stretch': 'Stretching indoors',
       'act.winter.winter-hike': 'A winter hike',
+      'act.walk': 'Walk',
+      'act.fishing': 'Fishing',
+      'act.hiking': 'Hiking',
+      'act.golf': 'Golf',
+      'act.swimming': 'Swimming',
       'act.custom': 'Write your own',
       'seasonal.title': 'Memory videos, season by season',
       'seasonal.sub': 'Choose the hobby or exercise you want to share now, keep it with a season, and turn your photos and videos into a memory video.',
@@ -1770,6 +1793,11 @@ body[data-theme="global-starlight"] .badge.ai { color: #c3b2ff; border-color: rg
       'act.winter.warm-tea': '温かいお茶',
       'act.winter.indoor-stretch': '室内ストレッチ',
       'act.winter.winter-hike': '冬山ハイキング',
+      'act.walk': 'さんぽ',
+      'act.fishing': '釣り',
+      'act.hiking': '登山',
+      'act.golf': 'ゴルフ',
+      'act.swimming': '水泳',
       'act.custom': '自分で入力',
       'seasonal.title': '季節でつくる思い出動画',
       'seasonal.sub': '今いっしょにしたい趣味や運動を季節に残して、写真と動画で思い出動画をつくります。',
@@ -2114,6 +2142,11 @@ body[data-theme="global-starlight"] .badge.ai { color: #c3b2ff; border-color: rg
       'act.winter.warm-tea': '热茶',
       'act.winter.indoor-stretch': '室内拉伸',
       'act.winter.winter-hike': '冬季登山',
+      'act.walk': '散步',
+      'act.fishing': '钓鱼',
+      'act.hiking': '登山',
+      'act.golf': '高尔夫',
+      'act.swimming': '游泳',
       'act.custom': '自己填写',
       'seasonal.title': '四季相伴的回忆视频',
       'seasonal.sub': '把现在想一起做的兴趣和运动留在季节里，用照片和视频制作回忆视频。',
@@ -2458,6 +2491,11 @@ body[data-theme="global-starlight"] .badge.ai { color: #c3b2ff; border-color: rg
       'act.winter.warm-tea': 'Té caliente',
       'act.winter.indoor-stretch': 'Estiramientos en casa',
       'act.winter.winter-hike': 'Caminata de invierno',
+      'act.walk': 'Caminar',
+      'act.fishing': 'Pesca',
+      'act.hiking': 'Senderismo',
+      'act.golf': 'Golf',
+      'act.swimming': 'Natación',
       'act.custom': 'Escribirlo yo',
       'seasonal.title': 'Videos de recuerdos, estación a estación',
       'seasonal.sub': 'Elige el pasatiempo o ejercicio que quieres compartir ahora, guárdalo en una estación y convierte tus fotos y videos en un video de recuerdos.',
@@ -2624,6 +2662,10 @@ body[data-theme="global-starlight"] .badge.ai { color: #c3b2ff; border-color: rg
       petPresets: ['snow-play', 'warm-blanket', 'indoor-fetch', 'short-walk']
     }
   ];
+
+  /* 함께한 활동 — 계절 구분 없이 쓰는 사용자 지정 활동 (사람 추모관)
+     반려동물 추모관은 계절별 petPresets 를 그대로 씁니다. */
+  var ACTIVITIES = ['walk', 'fishing', 'hiking', 'golf', 'swimming'];
 
   /* 제작 방식 · 길이 · 배경음악 */
   var VIDEO_MODES = ['real', 'ai'];
@@ -3360,6 +3402,7 @@ body[data-theme="global-starlight"] .badge.ai { color: #c3b2ff; border-color: rg
     STRINGS: STRINGS,
     THEMES: THEMES,
     SEASONS: SEASONS,
+    ACTIVITIES: ACTIVITIES,
     VIDEO_MODES: VIDEO_MODES,
     VIDEO_LENGTHS: VIDEO_LENGTHS,
     MUSIC_MOODS: MUSIC_MOODS,
@@ -4840,6 +4883,7 @@ body[data-theme="global-starlight"] .badge.ai { color: #c3b2ff; border-color: rg
 
   /* ───────────────── 계절별 함께하는 취미·운동 ───────────────── */
   var SEASONS = I18N.SEASONS;
+  var ACTIVITIES = I18N.ACTIVITIES || ['walk', 'fishing', 'hiking', 'golf', 'swimming'];
   var VIDEO_LENGTHS = I18N.VIDEO_LENGTHS || [60, 120, 300];
   var MUSIC_MOODS = I18N.MUSIC_MOODS || ['warm', 'bright', 'grand'];
 
@@ -4857,9 +4901,9 @@ body[data-theme="global-starlight"] .badge.ai { color: #c3b2ff; border-color: rg
   function activityName(activity) {
     if (!activity) return '';
     var id = activity.activityId;
-    if (id && id !== 'custom' && activity.season) {
+    if (id && id !== 'custom') {
       var table = I18N.STRINGS[S.lang] || I18N.STRINGS.ko;
-      var keys = ['act.' + activity.season + '.' + id, 'actpet.' + activity.season + '.' + id];
+      var keys = [activityKey(activity.season, id), 'act.' + activity.season + '.' + id, 'actpet.' + activity.season + '.' + id];
       for (var i = 0; i < keys.length; i++) {
         if (table[keys[i]]) return table[keys[i]];
       }
@@ -4870,11 +4914,17 @@ body[data-theme="global-starlight"] .badge.ai { color: #c3b2ff; border-color: rg
   function subjectTypeOf() {
     return (S.memorial && S.memorial.subjectType === 'pet') ? 'pet' : 'person';
   }
+  /** 계절 구분 없이 쓰는 공용 활동(산책·낚시·등산·골프·수영)인지. */
+  function isSharedActivity(presetId) {
+    return ACTIVITIES.indexOf(presetId) >= 0;
+  }
   function presetsFor(seasonId) {
     var meta = seasonMeta(seasonId);
-    return (subjectTypeOf() === 'pet' ? meta.petPresets : meta.presets) || meta.presets;
+    if (subjectTypeOf() === 'pet') return meta.petPresets || meta.presets;
+    return ACTIVITIES;
   }
   function activityKey(seasonId, presetId) {
+    if (isSharedActivity(presetId)) return 'act.' + presetId;
     return (subjectTypeOf() === 'pet' ? 'actpet.' : 'act.') + seasonId + '.' + presetId;
   }
   function lengthLabel(sec) {
@@ -5743,15 +5793,24 @@ body[data-theme="global-starlight"] .badge.ai { color: #c3b2ff; border-color: rg
     if (!actId) return '';
     if (actId === 'custom') return String(customLabel || '').trim();
     var table = I18N.STRINGS[lang] || I18N.STRINGS.ko;
-    var key = 'act.' + season + '.' + actId;
-    if (table[key]) return table[key];
-    var petKey = 'actpet.' + season + '.' + actId;
-    return table[petKey] || '';
+    var keys = [activityKey(season, actId), 'act.' + season + '.' + actId, 'actpet.' + season + '.' + actId];
+    for (var i = 0; i < keys.length; i++) {
+      if (table[keys[i]]) return table[keys[i]];
+    }
+    return '';
   }
   function promptSignature(source, lang) {
     var m = S.memorial || {};
     return [source.season, source.activityId || '', source.customLabel || '', lang, m.honoreeName || m.title || ''].join('|');
   }
+  /** 영어 프롬프트에서는 활동을 자연스러운 동작 문구로 씁니다. */
+  var PROMPT_ACT_EN = {
+    walk: 'taking a walk together',
+    fishing: 'fishing together by the water',
+    hiking: 'hiking together along a trail',
+    golf: 'playing a round of golf together',
+    swimming: 'swimming together'
+  };
   /** AI 영상 사이트에 붙여넣을 추천 프롬프트를 만듭니다(한국어·영어). */
   function buildAiPrompt(season, actId, customLabel, lang) {
     var scene = PROMPT_SCENES[season] || PROMPT_SCENES.spring;
@@ -5769,8 +5828,9 @@ body[data-theme="global-starlight"] .badge.ai { color: #c3b2ff; border-color: rg
       ].join(' ');
     }
     var lower = label ? label.charAt(0).toLowerCase() + label.slice(1) : label;
+    var actPhrase = PROMPT_ACT_EN[actId] || lower;
     return [
-      'A heartwarming scene of a family together — ' + lower + ', in ' + scene.en + '.',
+      'A heartwarming scene of a family together — ' + actPhrase + ', in ' + scene.en + '.',
       honoree
         ? 'Remembering ' + honoree + ' with a calm, peaceful and nostalgic mood.'
         : 'A calm, peaceful and nostalgic mood.',
@@ -5827,11 +5887,11 @@ body[data-theme="global-starlight"] .badge.ai { color: #c3b2ff; border-color: rg
           esc(t(activityKey(state.source.season, pid))) + '</button>';
       }).join('') +
         '<button class="chip opt-chip" type="button" data-action="prompt-activity" data-loc="' + loc + '"' +
-        ' data-act="custom" aria-pressed="' + (state.source.activityId === 'custom') + '">✎ ' +
+        ' data-act="custom" aria-pressed="' + (state.source.activityId === 'custom') + '">✏️ ' +
         esc(t('ai.prompt.custom')) + '</button>';
       picks = '<div class="prompt-picks">' +
         '<span class="small muted">' + esc(t('ai.prompt.season')) + '</span>' +
-        '<div class="chip-row">' + seasonChips + '</div>' +
+        '<div class="chip-row prompt-seasons">' + seasonChips + '</div>' +
         '<span class="small muted">' + esc(t('ai.prompt.activity')) + '</span>' +
         '<div class="chip-row">' + actChips + '</div>' +
         (state.source.activityId === 'custom'
@@ -5987,7 +6047,7 @@ body[data-theme="global-starlight"] .badge.ai { color: #c3b2ff; border-color: rg
         ' aria-pressed="' + (d.activityId === pid) + '">' + esc(t(activityKey(d.season, pid))) + '</button>';
     }).join('') +
       '<button class="act-opt" type="button" data-action="seasonal-activity" data-act="custom"' +
-      ' aria-pressed="' + (d.activityId === 'custom') + '">✎ ' + esc(t('act.custom')) + '</button>';
+      ' aria-pressed="' + (d.activityId === 'custom') + '">✏️ ' + esc(t('act.custom')) + '</button>';
     var customField = d.activityId === 'custom'
       ? '<div class="field" style="margin-top:10px"><label for="s-custom">' + esc(t('seasonal.activity')) + '</label>' +
         '<input id="s-custom" type="text" maxlength="60" placeholder="' + esc(t('seasonal.customPh')) + '" value="' +
@@ -7013,8 +7073,11 @@ body[data-theme="global-starlight"] .badge.ai { color: #c3b2ff; border-color: rg
           var sPd = promptState(sLoc);
           sPd.season = trigger.getAttribute('data-season') || currentSeasonId();
           var sPresets = presetsFor(sPd.season) || [];
-          sPd.activityId = sPresets[0] || '';
-          sPd.customLabel = '';
+          // 활동은 계절과 상관없이 같으므로, 고른 활동이 있으면 그대로 둡니다.
+          if (sPd.activityId !== 'custom' && sPresets.indexOf(sPd.activityId) < 0) {
+            sPd.activityId = sPresets[0] || '';
+            sPd.customLabel = '';
+          }
           sPd.edited = false;
           if (sLoc === 'sheet') seasonalSheet(); else refreshHub();
           break;

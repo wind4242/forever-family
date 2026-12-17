@@ -227,6 +227,11 @@
       'act.winter.warm-tea': '따뜻한 차',
       'act.winter.indoor-stretch': '실내 스트레칭',
       'act.winter.winter-hike': '겨울 산행',
+      'act.walk': '산책',
+      'act.fishing': '낚시',
+      'act.hiking': '등산',
+      'act.golf': '골프',
+      'act.swimming': '수영',
       'act.custom': '직접 입력',
       'seasonal.title': '계절로 만드는 추억 동영상',
       'seasonal.sub': '지금 함께하고 싶은 취미와 운동을 계절에 담아, 사진과 동영상으로 추억 동영상을 만듭니다.',
@@ -571,6 +576,11 @@
       'act.winter.warm-tea': 'Warm tea',
       'act.winter.indoor-stretch': 'Stretching indoors',
       'act.winter.winter-hike': 'A winter hike',
+      'act.walk': 'Walk',
+      'act.fishing': 'Fishing',
+      'act.hiking': 'Hiking',
+      'act.golf': 'Golf',
+      'act.swimming': 'Swimming',
       'act.custom': 'Write your own',
       'seasonal.title': 'Memory videos, season by season',
       'seasonal.sub': 'Choose the hobby or exercise you want to share now, keep it with a season, and turn your photos and videos into a memory video.',
@@ -915,6 +925,11 @@
       'act.winter.warm-tea': '温かいお茶',
       'act.winter.indoor-stretch': '室内ストレッチ',
       'act.winter.winter-hike': '冬山ハイキング',
+      'act.walk': 'さんぽ',
+      'act.fishing': '釣り',
+      'act.hiking': '登山',
+      'act.golf': 'ゴルフ',
+      'act.swimming': '水泳',
       'act.custom': '自分で入力',
       'seasonal.title': '季節でつくる思い出動画',
       'seasonal.sub': '今いっしょにしたい趣味や運動を季節に残して、写真と動画で思い出動画をつくります。',
@@ -1259,6 +1274,11 @@
       'act.winter.warm-tea': '热茶',
       'act.winter.indoor-stretch': '室内拉伸',
       'act.winter.winter-hike': '冬季登山',
+      'act.walk': '散步',
+      'act.fishing': '钓鱼',
+      'act.hiking': '登山',
+      'act.golf': '高尔夫',
+      'act.swimming': '游泳',
       'act.custom': '自己填写',
       'seasonal.title': '四季相伴的回忆视频',
       'seasonal.sub': '把现在想一起做的兴趣和运动留在季节里，用照片和视频制作回忆视频。',
@@ -1603,6 +1623,11 @@
       'act.winter.warm-tea': 'Té caliente',
       'act.winter.indoor-stretch': 'Estiramientos en casa',
       'act.winter.winter-hike': 'Caminata de invierno',
+      'act.walk': 'Caminar',
+      'act.fishing': 'Pesca',
+      'act.hiking': 'Senderismo',
+      'act.golf': 'Golf',
+      'act.swimming': 'Natación',
       'act.custom': 'Escribirlo yo',
       'seasonal.title': 'Videos de recuerdos, estación a estación',
       'seasonal.sub': 'Elige el pasatiempo o ejercicio que quieres compartir ahora, guárdalo en una estación y convierte tus fotos y videos en un video de recuerdos.',
@@ -1769,6 +1794,10 @@
       petPresets: ['snow-play', 'warm-blanket', 'indoor-fetch', 'short-walk']
     }
   ];
+
+  /* 함께한 활동 — 계절 구분 없이 쓰는 사용자 지정 활동 (사람 추모관)
+     반려동물 추모관은 계절별 petPresets 를 그대로 씁니다. */
+  var ACTIVITIES = ['walk', 'fishing', 'hiking', 'golf', 'swimming'];
 
   /* 제작 방식 · 길이 · 배경음악 */
   var VIDEO_MODES = ['real', 'ai'];
@@ -2505,6 +2534,7 @@
     STRINGS: STRINGS,
     THEMES: THEMES,
     SEASONS: SEASONS,
+    ACTIVITIES: ACTIVITIES,
     VIDEO_MODES: VIDEO_MODES,
     VIDEO_LENGTHS: VIDEO_LENGTHS,
     MUSIC_MOODS: MUSIC_MOODS,

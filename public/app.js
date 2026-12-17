@@ -1462,6 +1462,7 @@
 
   /* ───────────────── 계절별 함께하는 취미·운동 ───────────────── */
   var SEASONS = I18N.SEASONS;
+  var ACTIVITIES = I18N.ACTIVITIES || ['walk', 'fishing', 'hiking', 'golf', 'swimming'];
   var VIDEO_LENGTHS = I18N.VIDEO_LENGTHS || [60, 120, 300];
   var MUSIC_MOODS = I18N.MUSIC_MOODS || ['warm', 'bright', 'grand'];
 
@@ -1479,9 +1480,9 @@
   function activityName(activity) {
     if (!activity) return '';
     var id = activity.activityId;
-    if (id && id !== 'custom' && activity.season) {
+    if (id && id !== 'custom') {
       var table = I18N.STRINGS[S.lang] || I18N.STRINGS.ko;
-      var keys = ['act.' + activity.season + '.' + id, 'actpet.' + activity.season + '.' + id];
+      var keys = [activityKey(activity.season, id), 'act.' + activity.season + '.' + id, 'actpet.' + activity.season + '.' + id];
       for (var i = 0; i < keys.length; i++) {
         if (table[keys[i]]) return table[keys[i]];
       }
@@ -1492,11 +1493,17 @@
   function subjectTypeOf() {
     return (S.memorial && S.memorial.subjectType === 'pet') ? 'pet' : 'person';
   }
+  /** 계절 구분 없이 쓰는 공용 활동(산책·낚시·등산·골프·수영)인지. */
+  function isSharedActivity(presetId) {
+    return ACTIVITIES.indexOf(presetId) >= 0;
+  }
   function presetsFor(seasonId) {
     var meta = seasonMeta(seasonId);
-    return (subjectTypeOf() === 'pet' ? meta.petPresets : meta.presets) || meta.presets;
+    if (subjectTypeOf() === 'pet') return meta.petPresets || meta.presets;
+    return ACTIVITIES;
   }
   function activityKey(seasonId, presetId) {
+    if (isSharedActivity(presetId)) return 'act.' + presetId;
     return (subjectTypeOf() === 'pet' ? 'actpet.' : 'act.') + seasonId + '.' + presetId;
   }
   function lengthLabel(sec) {
@@ -2365,15 +2372,24 @@
     if (!actId) return '';
     if (actId === 'custom') return String(customLabel || '').trim();
     var table = I18N.STRINGS[lang] || I18N.STRINGS.ko;
-    var key = 'act.' + season + '.' + actId;
-    if (table[key]) return table[key];
-    var petKey = 'actpet.' + season + '.' + actId;
-    return table[petKey] || '';
+    var keys = [activityKey(season, actId), 'act.' + season + '.' + actId, 'actpet.' + season + '.' + actId];
+    for (var i = 0; i < keys.length; i++) {
+      if (table[keys[i]]) return table[keys[i]];
+    }
+    return '';
   }
   function promptSignature(source, lang) {
     var m = S.memorial || {};
     return [source.season, source.activityId || '', source.customLabel || '', lang, m.honoreeName || m.title || ''].join('|');
   }
+  /** 영어 프롬프트에서는 활동을 자연스러운 동작 문구로 씁니다. */
+  var PROMPT_ACT_EN = {
+    walk: 'taking a walk together',
+    fishing: 'fishing together by the water',
+    hiking: 'hiking together along a trail',
+    golf: 'playing a round of golf together',
+    swimming: 'swimming together'
+  };
   /** AI 영상 사이트에 붙여넣을 추천 프롬프트를 만듭니다(한국어·영어). */
   function buildAiPrompt(season, actId, customLabel, lang) {
     var scene = PROMPT_SCENES[season] || PROMPT_SCENES.spring;
@@ -2391,8 +2407,9 @@
       ].join(' ');
     }
     var lower = label ? label.charAt(0).toLowerCase() + label.slice(1) : label;
+    var actPhrase = PROMPT_ACT_EN[actId] || lower;
     return [
-      'A heartwarming scene of a family together — ' + lower + ', in ' + scene.en + '.',
+      'A heartwarming scene of a family together — ' + actPhrase + ', in ' + scene.en + '.',
       honoree
         ? 'Remembering ' + honoree + ' with a calm, peaceful and nostalgic mood.'
         : 'A calm, peaceful and nostalgic mood.',
@@ -2449,11 +2466,11 @@
           esc(t(activityKey(state.source.season, pid))) + '</button>';
       }).join('') +
         '<button class="chip opt-chip" type="button" data-action="prompt-activity" data-loc="' + loc + '"' +
-        ' data-act="custom" aria-pressed="' + (state.source.activityId === 'custom') + '">✎ ' +
+        ' data-act="custom" aria-pressed="' + (state.source.activityId === 'custom') + '">✏️ ' +
         esc(t('ai.prompt.custom')) + '</button>';
       picks = '<div class="prompt-picks">' +
         '<span class="small muted">' + esc(t('ai.prompt.season')) + '</span>' +
-        '<div class="chip-row">' + seasonChips + '</div>' +
+        '<div class="chip-row prompt-seasons">' + seasonChips + '</div>' +
         '<span class="small muted">' + esc(t('ai.prompt.activity')) + '</span>' +
         '<div class="chip-row">' + actChips + '</div>' +
         (state.source.activityId === 'custom'
@@ -2609,7 +2626,7 @@
         ' aria-pressed="' + (d.activityId === pid) + '">' + esc(t(activityKey(d.season, pid))) + '</button>';
     }).join('') +
       '<button class="act-opt" type="button" data-action="seasonal-activity" data-act="custom"' +
-      ' aria-pressed="' + (d.activityId === 'custom') + '">✎ ' + esc(t('act.custom')) + '</button>';
+      ' aria-pressed="' + (d.activityId === 'custom') + '">✏️ ' + esc(t('act.custom')) + '</button>';
     var customField = d.activityId === 'custom'
       ? '<div class="field" style="margin-top:10px"><label for="s-custom">' + esc(t('seasonal.activity')) + '</label>' +
         '<input id="s-custom" type="text" maxlength="60" placeholder="' + esc(t('seasonal.customPh')) + '" value="' +
@@ -3635,8 +3652,11 @@
           var sPd = promptState(sLoc);
           sPd.season = trigger.getAttribute('data-season') || currentSeasonId();
           var sPresets = presetsFor(sPd.season) || [];
-          sPd.activityId = sPresets[0] || '';
-          sPd.customLabel = '';
+          // 활동은 계절과 상관없이 같으므로, 고른 활동이 있으면 그대로 둡니다.
+          if (sPd.activityId !== 'custom' && sPresets.indexOf(sPd.activityId) < 0) {
+            sPd.activityId = sPresets[0] || '';
+            sPd.customLabel = '';
+          }
           sPd.edited = false;
           if (sLoc === 'sheet') seasonalSheet(); else refreshHub();
           break;
