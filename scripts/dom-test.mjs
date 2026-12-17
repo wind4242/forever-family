@@ -107,7 +107,7 @@ async function main() {
     /\.ai-prompt \.prompt-picks \.chip-row\.prompt-seasons \{[^}]*grid-template-columns: repeat\(4, minmax\(0, 1fr\)\)/.test(html),
     'styles.css');
   check('좁은 화면(380px 이하) 스페인어 계절 칩 크기 보정',
-    /@media \(max-width: 380px\)[\s\S]{0,600}html\[lang="es"\] \.ai-prompt \.prompt-seasons \.chip/.test(html),
+    /@media \(max-width: 380px\)[\s\S]{0,600}html\[lang="es"\] \.ai-prompt \.prompt-picks \.prompt-seasons \.chip/.test(html),
     'styles.css');
 
   /* ── i18n 준비 상태 (5개 언어) ── */
