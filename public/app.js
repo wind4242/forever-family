@@ -21,6 +21,7 @@
     user: null,               // { uid, username, demo }
     premium: false,
     view: 'welcome',
+    navTab: 'home',           // 하단 탭바 활성 탭: 'home' | 'garden' | 'settings'
     memorialId: null,
     memorial: null,
     memories: [],
@@ -567,6 +568,7 @@
         S.premium = Boolean(d.premium);
       }
       S.view = 'home';
+      S.navTab = 'home';
       await loadHome();
     } catch (err) {
       console.warn('Pi 인증 실패', err);
@@ -600,6 +602,7 @@
       unbusy();
     }
     S.view = 'home';
+    S.navTab = 'home';
     await loadHome();
     render();
   }
@@ -611,6 +614,7 @@
     S.listings = [];
     S.memorial = null;
     S.memorialId = null;
+    S.navTab = 'home';
     try { window.sessionStorage.removeItem(TOKEN_KEY); } catch (e) {}
     S.view = 'welcome';
     render();
@@ -1019,7 +1023,10 @@
     el.tabbar.hidden = S.view === 'welcome';
     Array.prototype.forEach.call(el.tabbar.querySelectorAll('.tab'), function (btn) {
       var tab = btn.getAttribute('data-tab');
-      var current = (tab === 'home' && S.view === 'home') || (tab === 'garden' && S.view === 'memorial') || (tab === 'settings' && S.view === 'settings');
+      // 추모관 상세에서는 항상 '내 정원'이 활성화되고, 홈에서는 마지막으로 누른 탭(navTab)을 유지합니다.
+      var current = S.view === 'memorial'
+        ? tab === 'garden'
+        : (S.view === 'home' ? tab === (S.navTab || 'home') : (S.view === 'settings' && tab === 'settings'));
       if (current) btn.setAttribute('aria-current', 'true'); else btn.removeAttribute('aria-current');
     });
     try { window.scrollTo(0, 0); } catch (e) { /* ignore */ }
@@ -1082,6 +1089,7 @@
       S.seasonDraft = null;
       S.seasonal = await Data.listSeasonal(id);
       S.view = 'memorial';
+      S.navTab = 'garden';
       S.lastTheme = S.memorial.theme;
       document.body.dataset.theme = S.memorial.theme;
       setHash('#/m/' + id);
@@ -1091,6 +1099,32 @@
       unbusy();
       render();
     }
+  }
+
+  async function goGarden() {
+    closeModal();
+    S.navTab = 'garden';
+    // 열어 둔 추모관이 있으면 그 추모관 상세 화면으로 돌아갑니다.
+    if (S.memorial && S.memorial.id) {
+      S.view = 'memorial';
+      setHash('#/m/' + S.memorial.id);
+      render();
+      return;
+    }
+    // 목록을 아직 불러오지 못했으면 불러옵니다.
+    if (!S.listings || !S.listings.length) {
+      S.view = 'home';
+      render();
+      await loadHome();
+    }
+    // 추모관이 있으면 첫 번째 추모관으로 바로 들어갑니다.
+    if (S.listings && S.listings.length) {
+      await openMemorial(S.listings[0].id);
+      return;
+    }
+    // 추모관이 하나도 없으면 홈 빈 안내를 보여 주되 '내 정원' 탭을 활성으로 둡니다.
+    S.view = 'home';
+    render();
   }
 
   /* ───────────────── 모달 ───────────────── */
@@ -2362,6 +2396,7 @@
     S.memorialId = null;
     Data.setPremium(false);
     S.view = 'home';
+    S.navTab = 'home';
     closeModal();
     await loadHome();
     render();
@@ -2376,9 +2411,9 @@
       var action = trigger.getAttribute('data-action');
       var id = trigger.getAttribute('data-id');
       switch (action) {
-        case 'go-home': closeModal(); S.view = 'home'; S.memorial = null; setHash(null); loadHome().then(render); break;
-        case 'go-garden': closeModal(); S.view = 'home'; loadHome().then(render); break;
-        case 'go-settings': closeModal(); S.view = S.user ? 'settings' : 'welcome'; render(); break;
+        case 'go-home': closeModal(); S.view = 'home'; S.navTab = 'home'; S.memorial = null; setHash(null); loadHome().then(render); break;
+        case 'go-garden': goGarden(); break;
+        case 'go-settings': closeModal(); S.navTab = 'settings'; S.view = S.user ? 'settings' : 'welcome'; render(); break;
         case 'open-lang': languageSheet(); break;
         case 'open-privacy': privacySheet(); break;
         case 'privacy-lang': {
@@ -2543,7 +2578,7 @@
           confirmSheet(t('mem.deleteConfirm'), function () {
             Data.deleteMemorial(S.memorial.id).then(function () {
               closeModal();
-              S.memorial = null; S.memorialId = null; S.view = 'home';
+              S.memorial = null; S.memorialId = null; S.view = 'home'; S.navTab = 'home';
               setHash(null);
               toast(t('mem.deleted'));
               return loadHome();
@@ -2687,6 +2722,7 @@
 
     if (S.user) {
       S.view = 'home';
+      S.navTab = 'home';
       await loadHome();
       var match = location.hash.match(/#\/m\/([\w-]+)/);
       if (match) { await openMemorial(match[1]); return; }

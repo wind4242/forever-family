@@ -202,6 +202,18 @@ async function main() {
   await waitFor(() => ui.query('[data-action="sample"]') || ui.query('[data-action="create-open"]'), '홈 화면');
   check('데모 로그인 → 홈', window.PFM.state.mode === 'local', 'mode=' + window.PFM.state.mode);
 
+  /* ── 하단 탭바 활성 음영(aria-current): 추모관 0개일 때 내 정원 ── */
+  const currentTab = () => ui.all('#tabbar .tab[aria-current="true"]').map((b) => b.getAttribute('data-tab')).join(',');
+  check('홈 화면(추모관 0개): 홈 탭 음영', currentTab() === 'home', currentTab());
+  ui.click('#tabbar [data-action="go-garden"]');
+  await waitFor(() => currentTab() === 'garden', '내 정원 탭 음영(추모관 0개)');
+  check('추모관 0개: 내 정원 탭 음영 · 홈 빈 안내 유지',
+    currentTab() === 'garden' && window.PFM.state.view === 'home' && Boolean(ui.query('[data-action="sample"]')),
+    currentTab() + ' / ' + window.PFM.state.view);
+  ui.click('#tabbar [data-action="go-home"]');
+  await waitFor(() => currentTab() === 'home', '홈 탭 음영 복귀');
+  check('홈 클릭 → 홈 탭 음영', currentTab() === 'home', currentTab());
+
   /* ── 개인정보처리방침: 앱 하단 바로가기 → 모달 (모든 언어) ── */
   check('앱 하단에 개인정보처리방침 바로가기',
     Boolean(ui.query('#privacyBtn')) && ui.text('#privacyBtn').includes('개인정보처리방침'), ui.text('#privacyBtn'));
@@ -243,6 +255,16 @@ async function main() {
   ui.click('[data-action="sample"]');
   await waitFor(() => ui.query('[data-action="tab"][data-tab="seasonal"]'), '추모관 상세(예시)', 12000);
   check('예시 추모관 · 사진 3장', window.PFM.state.memories.length === 3, window.PFM.state.memories.length + '장');
+  check('추모관 상세: 내 정원 탭 음영', currentTab() === 'garden', currentTab());
+
+  /* 홈을 거쳐 내 정원을 누르면 첫 번째 추모관 상세로 바로 이동 */
+  ui.click('#tabbar [data-action="go-home"]');
+  await waitFor(() => currentTab() === 'home' && ui.query('[data-action="create-open"]'), '상세 → 홈');
+  ui.click('#tabbar [data-action="go-garden"]');
+  await waitFor(() => ui.query('[data-action="tab"][data-tab="seasonal"]'), '내 정원 → 첫 추모관');
+  check('홈에서 내 정원 클릭 → 첫 추모관 상세 · 내 정원 탭 음영',
+    window.PFM.state.view === 'memorial' && currentTab() === 'garden',
+    window.PFM.state.view + ' / ' + currentTab());
 
   /* 계절 탭 */
   ui.click('[data-action="tab"][data-tab="seasonal"]');
