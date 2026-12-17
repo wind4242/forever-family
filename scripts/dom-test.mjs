@@ -59,6 +59,7 @@ async function boot(html, storage, lang, options = {}) {
     pretendToBeVisual: true,
     virtualConsole: vc,
     beforeParse(window) {
+      if (options.onWindow) options.onWindow(window);
       if (options.fetchShim) window.fetch = options.fetchShim;
       try { if (lang) window.localStorage.setItem('pfm.lang', lang); } catch (e) { /* ignore */ }
       if (storage) {
@@ -130,6 +131,17 @@ async function main() {
     });
   });
   check('계절·취미·플레이어 문구 5개 언어 완비', missing.length === 0, missing.slice(0, 6).join(', '));
+
+  const backupKeys = ['settings.backup', 'settings.autoSave', 'settings.autoSaveOn', 'settings.autoSaveDesc',
+    'settings.saveDevice', 'settings.loadBackup', 'settings.backupCount', 'create.autoSaveNote',
+    'mem.autoSaveNote', 'mem.saveDevice', 'backup.working', 'backup.saved', 'backup.empty', 'backup.reading',
+    'backup.invalid', 'backup.importConfirm', 'backup.importAction', 'backup.importing', 'backup.importDone',
+    'backup.importEmpty', 'backup.autoRestored', 'backup.failed'];
+  const backupMissing = [];
+  langs.forEach((lang) => backupKeys.forEach((key) => {
+    if (I18N.STRINGS[lang][key] == null || !String(I18N.STRINGS[lang][key]).trim()) backupMissing.push(lang + ':' + key);
+  }));
+  check('기기 저장·백업·복원 문구 5개 언어 완비', backupMissing.length === 0, backupMissing.slice(0, 6).join(', '));
 
   /* ── AI 영상 제작 사이트 정의 ── */
   const aiSites = I18N.AI_SITES || [];
@@ -563,6 +575,47 @@ async function main() {
   const errs = app.jsdomErrors.concat(reborn.jsdomErrors);
   check('스크립트 오류 없음', errs.length === 0, errs.slice(0, 2).join(' | '));
 
+  /* ── 기기 자동 저장 안내 · 「내 기기에 저장」 / 「백업 불러오기」 (로컬 모드) ── */
+  ui2.click('[data-action="go-settings"]');
+  await waitFor(() => ui2.query('[data-backup-group]'), '설정: 기기 백업 그룹');
+  check('설정에 기기 자동 저장 켜짐 표시', Boolean(ui2.query('[data-backup-group] [data-autosave-on]')) &&
+    ui2.text('[data-backup-group] [data-autosave-on]').includes('켜짐'), ui2.text('[data-backup-group] [data-autosave-on]'));
+  check('설정에 기기 백업 설명 · 저장 · 불러오기 버튼',
+    ui2.text('[data-backup-group]').includes('자동으로 저장') &&
+    ui2.text('[data-backup-group] [data-action="save-device"]').includes('내 기기에 저장') &&
+    ui2.text('[data-backup-group] [data-action="load-backup"]').includes('백업 불러오기'),
+    ui2.text('[data-backup-group]').slice(0, 90));
+  check('백업 파일 선택 입력(숨김, JSON)',
+    Boolean(ui2.query('#backup-file-input')) && ui2.query('#backup-file-input').type === 'file' &&
+    ui2.query('#backup-file-input').accept.includes('json'));
+  ui2.click('[data-backup-group] [data-action="save-device"]');
+  await waitFor(() => ui2.text('#toast').includes('내 기기에 저장했습니다'), '기기 저장 완료 토스트', 8000);
+  const savedMirror = reborn.window.PFM.mirror();
+  check('「내 기기에 저장」 → 기기 미러에 추모관·추억 보관',
+    savedMirror.memorials.length >= 2 && savedMirror.memories.length >= 1,
+    `memorials=${savedMirror.memorials.length} memories=${savedMirror.memories.length}`);
+  check('저장 완료 토스트에 추모관·추억 개수', /추모관 \d+곳 · 추억 \d+개/.test(ui2.text('#toast')), ui2.text('#toast'));
+  const savedRaw = reborn.window.localStorage.getItem('pfm.local.v1') || '';
+  check('백업이 기기 저장소(localStorage)에 남음', savedRaw.includes('"mirror"') && savedRaw.includes('"savedAt"'));
+
+  ui2.click('[data-action="go-home"]');
+  await waitFor(() => ui2.query('[data-action="create-open"]'), '홈(백업 확인)');
+  ui2.click('[data-action="create-open"]');
+  await waitFor(() => ui2.query('[data-autosave-note]'), '추모관 만들기 자동 저장 안내');
+  check('추모관 생성 화면에 기기 자동 저장 안내', ui2.text('[data-autosave-note]').includes('자동 저장'),
+    ui2.text('[data-autosave-note]'));
+  ui2.click('[data-action="go-home"]');
+  await waitFor(() => ui2.query('[data-action="open-memorial"]'), '홈 목록');
+  ui2.click(ui2.query('[data-action="open-memorial"]'));
+  await waitFor(() => ui2.query('[data-action="mem-settings"]'), '추모관 상세');
+  ui2.click('[data-action="mem-settings"]');
+  await waitFor(() => ui2.query('.sheet [data-autosave-note]'), '추모관 설정 시트');
+  check('추모관 설정(수정) 화면에 기기 자동 저장 안내',
+    ui2.text('.sheet [data-autosave-note]').includes('자동 저장') &&
+    Boolean(ui2.query('.sheet [data-action="save-device"]')), ui2.text('.sheet [data-autosave-note]'));
+  ui2.click('.sheet [data-action="close-modal"]');
+  await sleep(40);
+
   /* ── 서버 모드: Express API 와 실제로 연결되는지 (jsdom + fetch shim) ── */
   const dataDir = await mkdtemp(path.join(tmpdir(), 'pfm-dom-'));
   const port = 4100 + Math.floor(Math.random() * 800);
@@ -575,6 +628,36 @@ async function main() {
   let serverLog = '';
   server.stdout.on('data', (d) => { serverLog += d.toString(); });
   server.stderr.on('data', (d) => { serverLog += d.toString(); });
+  let activeServer = server;
+  const freshDirs = [dataDir];
+  /** 서버 초기화 시뮬레이션: 서버를 끄고 빈 디스크로 다시 띄웁니다. */
+  async function restartEmptyServer() {
+    await new Promise((resolve) => {
+      let done = false;
+      const finish = () => { if (!done) { done = true; resolve(); } };
+      if (!activeServer || activeServer.exitCode !== null) return finish();
+      activeServer.once('exit', finish);
+      try { activeServer.kill('SIGTERM'); } catch (e) { finish(); }
+      setTimeout(finish, 3000);
+    });
+    await sleep(300);
+    const dir = await mkdtemp(path.join(tmpdir(), 'pfm-dom-reset-'));
+    freshDirs.push(dir);
+    const proc = spawn(process.execPath, ['server.js'], {
+      cwd: root,
+      env: { ...process.env, PORT: String(port), HOST: '127.0.0.1', DATA_DIR: dir, PI_API_KEY: '', PI_DEMO_ALLOW: 'true' },
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    proc.stdout.on('data', (d) => { serverLog += d.toString(); });
+    proc.stderr.on('data', (d) => { serverLog += d.toString(); });
+    activeServer = proc;
+    const t0 = Date.now();
+    while (Date.now() - t0 < 15000) {
+      try { if ((await fetch(`${base}/api/health`)).ok) return; } catch (e) { /* wait */ }
+      await sleep(200);
+    }
+    throw new Error('빈 서버 재시작 시간 초과');
+  }
   try {
     const started = Date.now();
     while (Date.now() - started < 15000) {
@@ -597,13 +680,47 @@ async function main() {
       await fetch(`${base}/api/memories`, { method: 'POST', headers: { 'X-Demo-Uid': demoUid }, body: form });
     }
 
-    const shim = (input, init) => {
+    let activeWindow = null;
+    const jsdomFileToNodeBlob = (value) => new Promise((resolve, reject) => {
+      const reader = new activeWindow.FileReader();
+      reader.onload = () => resolve(new Blob([new Uint8Array(reader.result)], { type: value.type || 'application/octet-stream' }));
+      reader.onerror = () => reject(reader.error || new Error('read failed'));
+      reader.readAsArrayBuffer(value);
+    });
+    const convertFormData = async (body) => {
+      const fd = new FormData();
+      for (const [key, value] of Array.from(body.entries())) {
+        if (value && typeof value === 'object' && typeof value.type === 'string' && typeof value.size === 'number') {
+          fd.append(key, await jsdomFileToNodeBlob(value), value.name || 'file');
+        } else {
+          fd.append(key, value);
+        }
+      }
+      return fd;
+    };
+    const shim = async (input, init) => {
       const rest = Object.assign({}, init || {});
       delete rest.signal; // jsdom AbortSignal 은 Node fetch 가 받지 않음
       const url = typeof input === 'string' ? new URL(input, base).toString() : input;
-      return fetch(url, rest);
+      if (rest.body && typeof rest.body.entries === 'function' && typeof rest.body.getAll === 'function' && !(rest.body instanceof FormData)) {
+        rest.body = await convertFormData(rest.body); // jsdom FormData → Node FormData
+      }
+      const res = await fetch(url, rest);
+      const ct = res.headers.get('content-type') || '';
+      if (ct && !/json/i.test(ct)) {
+        // jsdom 의 FileReader 는 jsdom Blob 만 읽을 수 있으므로 파일 응답을 jsdom Blob 으로 바꿔 줍니다.
+        const buf = await res.arrayBuffer();
+        return {
+          ok: res.ok, status: res.status, headers: res.headers,
+          blob: async () => new activeWindow.Blob([new Uint8Array(buf)], { type: ct }),
+          arrayBuffer: async () => buf,
+          text: async () => Buffer.from(buf).toString('utf8'),
+        };
+      }
+      return res;
     };
-    const serverApp = await boot(html, { 'pfm.uid': demoUid }, 'ko', { fetchShim: shim });
+    const onWin = (w) => { activeWindow = w; };
+    const serverApp = await boot(html, { 'pfm.uid': demoUid }, 'ko', { fetchShim: shim, onWindow: onWin });
     const ui3 = makeUi(serverApp.window, serverApp.document);
     await waitFor(() => serverApp.window.PFM && serverApp.window.PFM.state.mode === 'server', '서버 모드 감지', 10000);
     check('서버 모드 자동 감지', serverApp.window.PFM.state.mode === 'server', serverApp.window.PFM.state.mode);
@@ -676,13 +793,192 @@ async function main() {
     await waitFor(() => !ui3.query('.s-card'), '서버 삭제 반영');
     const apiAfter = await (await fetch(`${base}/api/memorials/${memorialId}/seasonal-activities`, { headers })).json();
     check('서버에서도 계절 기록 삭제', apiAfter.activities.length === 0);
-    check('서버 모드 스크립트 오류 없음', serverApp.jsdomErrors.length === 0, serverApp.jsdomErrors.slice(0, 2).join(' | '));
+
+    /* ── 서버 모드: 기기 자동 미러 + 「내 기기에 저장」 ── */
+    const sdata = serverApp.window.PFM;
+    const extraSvg = '<svg xmlns="http://www.w3.org/2000/svg" width="320" height="240"><rect width="320" height="240" fill="#cfe0d0"/><text x="20" y="200" font-size="24">restore</text></svg>';
+    const addedMem = await sdata.Data.uploadMemory(memorialId,
+      new serverApp.window.File([extraSvg], 'restore.svg', { type: 'image/svg+xml' }),
+      { caption: '복원용 사진', takenAt: '2026-02-01', place: '화성 우정읍', tags: '복원,테스트' });
+    await sdata.Data.tribute(memorialId, 'flower');
+    await sdata.Data.tribute(memorialId, 'flower');
+    await sdata.Data.tribute(memorialId, 'candle');
+    await sdata.Data.addGuest(memorialId, { name: '복원 손님', message: '기기에 남은 추억을 다시 봅니다.' });
+    await sdata.Data.createSeasonal(memorialId, {
+      season: 'spring', activityId: 'walk', activityLabel: '봄 산책', title: '복원 추억 동영상',
+      note: '', useAll: true, memoryIds: [], mode: 'real', durationSec: 60, music: 'warm',
+    });
+    const mirBefore = sdata.mirror();
+    check('서버 모드에서도 기기에 자동 미러링',
+      mirBefore.memorials.length === 1 && mirBefore.memories.length === 3 && mirBefore.seasonalActivities.length === 1,
+      `memorials=${mirBefore.memorials.length} memories=${mirBefore.memories.length} activities=${mirBefore.seasonalActivities.length}`);
+    check('미러에 헌화·방명록 저장',
+      mirBefore.memorials[0].tributes.flower === 2 && mirBefore.memorials[0].tributes.candle === 1 &&
+      mirBefore.memorials[0].guests.some((g) => g.message.includes('다시 봅니다')),
+      JSON.stringify(mirBefore.memorials[0].tributes) + ' guests=' + mirBefore.memorials[0].guests.length);
+    check('미러에 업로드 사진 파일(dataUrl) 백업',
+      mirBefore.memories.some((m) => m.id === addedMem.id && /^data:image\/svg\+xml/.test(m.dataUrl || '')),
+      mirBefore.memories.map((m) => (m.dataUrl ? 'data' : 'none')).join(','));
+
+    ui3.click('[data-action="go-settings"]');
+    await waitFor(() => ui3.query('[data-backup-group]'), '서버 설정: 기기 백업');
+    check('서버 설정 화면: 기기 자동 저장 켜짐 표시',
+      ui3.text('[data-backup-group] [data-autosave-on]').includes('켜짐') &&
+      ui3.text('[data-backup-group] [data-backup-count]').includes('추모관 1곳') &&
+      ui3.text('[data-backup-group] [data-backup-count]').includes('추억 3개'),
+      ui3.text('[data-backup-group] [data-backup-count]'));
+    ui3.click('[data-backup-group] [data-action="save-device"]');
+    await waitFor(() => ui3.text('#toast').includes('내 기기에 저장했습니다'), '서버 모드 내 기기에 저장', 12000);
+    const savedToast = ui3.text('#toast');
+    check('서버 모드 「내 기기에 저장」 완료 토스트',
+      savedToast.includes('추모관 1곳') && savedToast.includes('추억 3개'), savedToast);
+    const fullBackup = await sdata.Backup.collect();
+    check('내보낼 백업에 추모관·추억·미디어·추억 동영상 포함',
+      fullBackup.kind === 'pfm-backup' && fullBackup.memorials.length === 1 && fullBackup.memories.length === 3 &&
+      Object.keys(fullBackup.media || {}).length === 3 && fullBackup.seasonalActivities.length === 1,
+      `media=${Object.keys(fullBackup.media || {}).length} acts=${fullBackup.seasonalActivities.length}`);
+    check('백업 데이터에 헌화·방명록 포함',
+      fullBackup.memorials[0].tributes.flower === 2 &&
+      fullBackup.memorials[0].guests.some((g) => g.message.includes('다시 봅니다')));
+
+    const storageWithMirror = {};
+    for (let i = 0; i < serverApp.window.localStorage.length; i++) {
+      const key = serverApp.window.localStorage.key(i);
+      storageWithMirror[key] = serverApp.window.localStorage.getItem(key);
+    }
+    check('서버 모드에서도 기기 저장소에 미러 보관',
+      Boolean(storageWithMirror['pfm.local.v1']) && storageWithMirror['pfm.local.v1'].includes('"mirror"') &&
+      storageWithMirror['pfm.local.v1'].includes('복원용 사진'),
+      Object.keys(storageWithMirror).join(','));
+
+    /* ── 서버 초기화 시뮬레이션 1: 서버를 빈 디스크로 재시작 → 기기 백업 자동 복원 ── */
+    await restartEmptyServer();
+    const wipedList = await (await fetch(`${base}/api/memorials?scope=mine`, { headers })).json();
+    check('서버 초기화 시뮬레이션: 서버 목록이 비었음', wipedList.memorials.length === 0, 'memorials=' + wipedList.memorials.length);
+
+    const revived = await boot(html, storageWithMirror, 'ko', { fetchShim: shim, onWindow: onWin });
+    const ui4 = makeUi(revived.window, revived.document);
+    await waitFor(() => revived.window.PFM && revived.window.PFM.state.mode === 'server', '복원앱: 서버 모드', 10000);
+    await waitFor(() => revived.window.PFM.state.listings.length === 1 && ui4.query('[data-action="open-memorial"]'), '복원앱: 자동 복원 목록', 20000);
+    const restoredListing = revived.window.PFM.state.listings[0];
+    check('서버 초기화 후 기기 백업에서 자동 복원',
+      restoredListing.title === '서버 추모관' && restoredListing.memoryCount === 3,
+      restoredListing.title + ' / memories=' + restoredListing.memoryCount);
+    check('자동 복원 안내 토스트', ui4.text('#toast').includes('복원'), ui4.text('#toast'));
+    const restoredId = restoredListing.id;
+    const restoredMems = await (await fetch(`${base}/api/memories?memorialId=${restoredId}`, { headers })).json();
+    const restoredPhoto = restoredMems.memories.filter((m) => m.caption === '복원용 사진')[0];
+    check('복원된 추억 3장이 서버에 다시 업로드됨',
+      restoredMems.memories.length === 3 && Boolean(restoredPhoto) && /^\/uploads\//.test(restoredPhoto.url),
+      restoredMems.memories.length + '장 / ' + (restoredPhoto ? restoredPhoto.caption + ' ' + restoredPhoto.url : 'none'));
+    const restoredFileRes = await fetch(`${base}${restoredPhoto.url}`);
+    check('복원된 사진 파일 실제 서빙', restoredFileRes.status === 200, 'HTTP ' + restoredFileRes.status);
+    const restoredActs = await (await fetch(`${base}/api/memorials/${restoredId}/seasonal-activities`, { headers })).json();
+    check('복원된 추억 동영상(계절 기록)',
+      restoredActs.activities.length === 1 && restoredActs.activities[0].title === '복원 추억 동영상' &&
+      restoredActs.activities[0].scenes.length === 3,
+      restoredActs.activities.length ? restoredActs.activities[0].title + ' scenes=' + restoredActs.activities[0].scenes.length : 'none');
+    const restoredDetail = await (await fetch(`${base}/api/memorials/${restoredId}`, { headers })).json();
+    check('복원된 헌화·방명록',
+      restoredDetail.memorial.tributes.flower === 2 && restoredDetail.memorial.tributes.candle === 1 &&
+      restoredDetail.guestbook.some((g) => g.message.includes('다시 봅니다')),
+      JSON.stringify(restoredDetail.memorial.tributes) + ' guests=' + restoredDetail.guestbook.length);
+
+    ui4.click('[data-action="open-memorial"]');
+    await waitFor(() => ui4.query('[data-action="tab"][data-tab="seasonal"]'), '복원된 추모관 열기');
+    await waitFor(() => ui4.query('.timeline img'), '복원된 사진 표시');
+    check('복원된 추모관 화면: 추억 3개 + 사진 + 기기에 저장 버튼',
+      revived.window.PFM.state.memories.length === 3 && ui4.text('.timeline .cap').includes('복원용 사진') &&
+      Boolean(ui4.query('.hero-actions [data-action="save-device"]')),
+      revived.window.PFM.state.memories.length + '개 / ' + ui4.text('.timeline .cap'));
+    ui4.click('[data-action="mem-settings"]');
+    await waitFor(() => ui4.query('.sheet [data-autosave-note]'), '복원된 추모관 설정 시트');
+    check('추모관 수정 화면에 자동 저장 안내',
+      ui4.text('.sheet [data-autosave-note]').includes('자동 저장') &&
+      Boolean(ui4.query('.sheet [data-action="save-device"]')), ui4.text('.sheet [data-autosave-note]'));
+    ui4.click('.sheet [data-action="close-modal"]');
+    await sleep(40);
+
+    /* ── 「백업 불러오기」: 빈 서버 + 백업 없는 새 기기에서 백업 파일로 복원 ── */
+    await restartEmptyServer();
+    const importApp = await boot(html, { 'pfm.uid': demoUid }, 'ko', { fetchShim: shim, onWindow: onWin });
+    const ui5 = makeUi(importApp.window, importApp.document);
+    await waitFor(() => importApp.window.PFM && importApp.window.PFM.state.mode === 'server', '가져오기: 서버 모드', 10000);
+    await waitFor(() => ui5.query('[data-action="create-open"]'), '가져오기: 빈 홈');
+    check('백업 없는 새 기기: 서버 초기화 후 빈 상태', importApp.window.PFM.state.listings.length === 0);
+    ui5.click('[data-action="go-settings"]');
+    await waitFor(() => ui5.query('#backup-file-input'), '가져오기: 설정 화면');
+    const fileInput = ui5.query('#backup-file-input');
+    const backupFile = new importApp.window.File([JSON.stringify(fullBackup)], 'forever-family-backup.json', { type: 'application/json' });
+    Object.defineProperty(fileInput, 'files', { value: [backupFile], configurable: true });
+    fileInput.dispatchEvent(new importApp.window.Event('change', { bubbles: true }));
+    await waitFor(() => ui5.query('[data-action="confirm-yes"]'), '가져오기 확인 시트', 10000);
+    check('백업 불러오기 확인 문구(추모관·추억 개수)',
+      ui5.text('.sheet').includes('추모관 1곳') && ui5.text('.sheet').includes('추억 3개'), ui5.text('.sheet').slice(0, 90));
+    ui5.click('[data-action="confirm-yes"]');
+    await waitFor(() => ui5.text('#toast').includes('백업을 불러왔습니다'), '백업 가져오기 완료', 20000);
+    check('「백업 불러오기」 완료 토스트',
+      ui5.text('#toast').includes('추모관 1곳') && ui5.text('#toast').includes('추억 3개'), ui5.text('#toast'));
+    const importedList = await (await fetch(`${base}/api/memorials?scope=mine`, { headers })).json();
+    const importedId = importedList.memorials[0] && importedList.memorials[0].id;
+    const importedMems = await (await fetch(`${base}/api/memories?memorialId=${importedId}`, { headers })).json();
+    const importedActs = await (await fetch(`${base}/api/memorials/${importedId}/seasonal-activities`, { headers })).json();
+    check('백업에서 서버로 추모관·추억 3장·추억 동영상 복원',
+      importedList.memorials.length === 1 && importedMems.memories.length === 3 &&
+      importedMems.memories.some((m) => m.caption === '복원용 사진') && importedActs.activities.length === 1,
+      `memorials=${importedList.memorials.length} memories=${importedMems.memories.length} acts=${importedActs.activities.length}`);
+    const impMirror = importApp.window.PFM.mirror();
+    check('백업 불러오기 후 기기 미러에도 저장',
+      impMirror.memorials.length === 1 && impMirror.memories.length === 3 && impMirror.seasonalActivities.length === 1,
+      `memorials=${impMirror.memorials.length} memories=${impMirror.memories.length} acts=${impMirror.seasonalActivities.length}`);
+    check('백업 불러오기 후 설정에 저장 개수 표시',
+      ui5.text('[data-backup-group] [data-backup-count]').includes('추모관 1곳') &&
+      ui5.text('[data-backup-group] [data-backup-count]').includes('추억 3개'),
+      ui5.text('[data-backup-group] [data-backup-count]'));
+
+    /* ── 명시적 삭제: 기기 미러에서도 지워져 다시 살아나지 않음 ── */
+    ui5.click('[data-action="go-home"]');
+    await waitFor(() => ui5.query('[data-action="open-memorial"]'), '가져온 추모관 목록');
+    ui5.click('[data-action="open-memorial"]');
+    await waitFor(() => ui5.query('[data-action="mem-settings"]'), '가져온 추모관 열기');
+    ui5.click('[data-action="mem-settings"]');
+    await waitFor(() => ui5.query('.sheet [data-action="delete-memorial"]'), '추모관 설정 시트');
+    ui5.click('.sheet [data-action="delete-memorial"]');
+    await waitFor(() => ui5.query('[data-action="confirm-yes"]'), '삭제 확인');
+    ui5.click('[data-action="confirm-yes"]');
+    await waitFor(() => ui5.query('[data-action="create-open"]'), '삭제 후 빈 홈', 12000);
+    const afterDeleteMirror = importApp.window.PFM.mirror();
+    check('추모관 삭제 시 기기 미러에서도 삭제',
+      importApp.window.PFM.state.listings.length === 0 &&
+      afterDeleteMirror.memorials.length === 0 && afterDeleteMirror.memories.length === 0 && afterDeleteMirror.seasonalActivities.length === 0,
+      `listings=${importApp.window.PFM.state.listings.length} mirror=${afterDeleteMirror.memorials.length}/${afterDeleteMirror.memories.length}/${afterDeleteMirror.seasonalActivities.length}`);
+    const afterDeleteServer = await (await fetch(`${base}/api/memorials?scope=mine`, { headers })).json();
+    check('추모관 삭제가 서버에도 반영', afterDeleteServer.memorials.length === 0);
+
+    const storageAfterDelete = {};
+    for (let i = 0; i < importApp.window.localStorage.length; i++) {
+      const key = importApp.window.localStorage.key(i);
+      storageAfterDelete[key] = importApp.window.localStorage.getItem(key);
+    }
+    await restartEmptyServer();
+    const deletedBoot = await boot(html, storageAfterDelete, 'ko', { fetchShim: shim, onWindow: onWin });
+    const ui6 = makeUi(deletedBoot.window, deletedBoot.document);
+    await waitFor(() => deletedBoot.window.PFM && deletedBoot.window.PFM.state.mode === 'server', '삭제 후: 서버 모드', 10000);
+    await waitFor(() => ui6.query('[data-action="create-open"]'), '삭제 후: 빈 홈', 10000);
+    await sleep(600);
+    check('삭제한 추모관은 기기 백업에서 다시 살아나지 않음',
+      deletedBoot.window.PFM.state.listings.length === 0 && deletedBoot.window.PFM.mirror().memorials.length === 0 &&
+      ui6.query('[data-action="open-memorial"]') === null,
+      `listings=${deletedBoot.window.PFM.state.listings.length} mirror=${deletedBoot.window.PFM.mirror().memorials.length}`);
+
+    const allServerErrs = [].concat(serverApp.jsdomErrors, revived.jsdomErrors, importApp.jsdomErrors, deletedBoot.jsdomErrors);
+    check('서버 모드 스크립트 오류 없음', allServerErrs.length === 0, allServerErrs.slice(0, 2).join(' | '));
   } catch (err) {
     check('서버 모드 흐름 완료', false, err.message + (serverLog ? ' / ' + serverLog.slice(-300) : ''));
   } finally {
-    server.kill('SIGTERM');
+    try { activeServer.kill('SIGTERM'); } catch (e) { /* ignore */ }
     await sleep(300);
-    await rm(dataDir, { recursive: true, force: true }).catch(() => {});
+    for (const dir of freshDirs) await rm(dir, { recursive: true, force: true }).catch(() => {});
   }
 
   const failed = results.filter((r) => !r.ok);

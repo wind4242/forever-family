@@ -100,7 +100,11 @@
       return this.db;
     },
     write: function () {
-      try { window.localStorage.setItem(LS_KEY, JSON.stringify(this.db)); } catch (e) { console.warn('localStorage', e); }
+      try {
+        // 읽기 전에 먼저 write 가 불려도 기기에 있던 백업을 지우지 않도록 읽어 둡니다.
+        if (!this.db) this.read();
+        window.localStorage.setItem(LS_KEY, JSON.stringify(this.db));
+      } catch (e) { console.warn('localStorage', e); }
     },
     reset: function () {
       this.db = { memorials: [], memories: [], seasonalActivities: [], users: {} };
@@ -182,6 +186,232 @@
       }
     }
     return list;
+  }
+
+  /* ───────────────── 기기 미러(자동 백업) ───────────────── */
+  var BACKUP_KIND = 'pfm-backup';
+  var BACKUP_VERSION = 1;
+  var TRIBUTE_TYPES = ['flower', 'candle', 'incense', 'star'];
+  var restoreState = { busy: false, promise: null, map: {} };
+
+  function cloneJson(value) { return JSON.parse(JSON.stringify(value)); }
+
+  function emptyMirror() {
+    return { version: BACKUP_VERSION, savedAt: null, pendingRestore: false, memorials: [], memories: [], seasonalActivities: [] };
+  }
+  /** 기기 미러 — 서버 모드에서도 추모관·추억·헌화·방명록·추억 동영상을 기기에 함께 보관합니다. */
+  function mirrorStore() {
+    var db = Local.read();
+    if (!db.mirror || typeof db.mirror !== 'object') db.mirror = emptyMirror();
+    var mir = db.mirror;
+    if (!Array.isArray(mir.memorials)) mir.memorials = [];
+    if (!Array.isArray(mir.memories)) mir.memories = [];
+    if (!Array.isArray(mir.seasonalActivities)) mir.seasonalActivities = [];
+    if (!mir.version) mir.version = BACKUP_VERSION;
+    return mir;
+  }
+  function mirrorTouch() {
+    var mir = mirrorStore();
+    mir.savedAt = new Date().toISOString();
+    return mir;
+  }
+
+  /** 추모관 하나를 백업용 전체 기록으로 정리합니다. (guests 는 시간순) */
+  function memorialBackupRecord(m, guests) {
+    var g = Array.isArray(guests) ? guests.slice() : (Array.isArray(m.guests) ? m.guests.slice() : []);
+    return {
+      id: m.id,
+      ownerUid: m.ownerUid || (S.user && S.user.uid) || null,
+      title: m.title || m.honoreeName || '',
+      honoreeName: m.honoreeName || m.title || '',
+      relation: m.relation || '',
+      birthDate: m.birthDate || '',
+      deathDate: m.deathDate || '',
+      epigraph: m.epigraph || '',
+      culture: m.culture || 'ko',
+      theme: m.theme || 'kr-hanji',
+      visibility: m.visibility || 'private',
+      subjectType: m.subjectType === 'pet' ? 'pet' : 'person',
+      tributes: Object.assign({ flower: 0, candle: 0, incense: 0, star: 0 }, m.tributes || {}),
+      guests: g,
+      createdAt: m.createdAt || new Date().toISOString(),
+      updatedAt: m.updatedAt || m.createdAt || new Date().toISOString()
+    };
+  }
+
+  /** 서버 목록 요약을 기기 미러에 합칩니다. (기존 방명록·헌화는 유지) */
+  function mirrorUpsertMemorial(memorial, guestbookChronological) {
+    if (!memorial || !memorial.id) return null;
+    var mir = mirrorStore();
+    var prev = mir.memorials.filter(function (x) { return x.id === memorial.id; })[0] || null;
+    var merged = {
+      id: memorial.id,
+      ownerUid: memorial.ownerUid || (prev && prev.ownerUid) || (S.user && S.user.uid) || null,
+      title: memorial.title || (prev && prev.title) || memorial.honoreeName || '',
+      honoreeName: memorial.honoreeName || (prev && prev.honoreeName) || memorial.title || '',
+      relation: memorial.relation !== undefined ? memorial.relation : ((prev && prev.relation) || ''),
+      birthDate: memorial.birthDate !== undefined ? memorial.birthDate : ((prev && prev.birthDate) || ''),
+      deathDate: memorial.deathDate !== undefined ? memorial.deathDate : ((prev && prev.deathDate) || ''),
+      epigraph: memorial.epigraph !== undefined ? memorial.epigraph : ((prev && prev.epigraph) || ''),
+      culture: memorial.culture || (prev && prev.culture) || 'ko',
+      theme: memorial.theme || (prev && prev.theme) || 'kr-hanji',
+      visibility: memorial.visibility || (prev && prev.visibility) || 'private',
+      subjectType: (memorial.subjectType || (prev && prev.subjectType)) === 'pet' ? 'pet' : 'person',
+      tributes: Object.assign({ flower: 0, candle: 0, incense: 0, star: 0 }, (prev && prev.tributes) || {}, memorial.tributes || {}),
+      guests: Array.isArray(guestbookChronological) ? guestbookChronological.slice() : ((prev && prev.guests) || []).slice(),
+      createdAt: memorial.createdAt || (prev && prev.createdAt) || new Date().toISOString(),
+      updatedAt: memorial.updatedAt || (prev && prev.updatedAt) || new Date().toISOString()
+    };
+    if (prev) mir.memorials[mir.memorials.indexOf(prev)] = merged;
+    else mir.memorials.push(merged);
+    mirrorTouch();
+    return merged;
+  }
+
+  function memoryForMirror(m, prev, memorialId) {
+    var rec = Object.assign({}, prev || {}, {
+      id: m.id,
+      memorialId: m.memorialId || memorialId || (prev && prev.memorialId) || null,
+      ownerUid: m.ownerUid || (S.user && S.user.uid) || (prev && prev.ownerUid) || null,
+      kind: (m.kind || (prev && prev.kind)) === 'video' ? 'video' : 'photo',
+      filename: m.filename || (prev && prev.filename) || m.id,
+      mime: m.mime || (prev && prev.mime) || '',
+      size: m.size != null ? m.size : ((prev && prev.size) || 0),
+      caption: m.caption !== undefined ? m.caption : ((prev && prev.caption) || ''),
+      takenAt: m.takenAt !== undefined ? m.takenAt : ((prev && prev.takenAt) || ''),
+      place: m.place !== undefined ? m.place : ((prev && prev.place) || ''),
+      tags: Array.isArray(m.tags) ? m.tags.slice() : ((prev && prev.tags) || []),
+      createdAt: m.createdAt || (prev && prev.createdAt) || new Date().toISOString(),
+      serverUrl: (m.url && m.url.indexOf('idb:') !== 0 && m.url.indexOf('data:') !== 0) ? m.url : ((prev && prev.serverUrl) || null),
+      url: 'idb:' + m.id
+    });
+    if (m.dataUrl) rec.dataUrl = m.dataUrl;
+    else if (prev && prev.dataUrl) rec.dataUrl = prev.dataUrl;
+    return rec;
+  }
+
+  /** 추모관 하나의 추억 목록을 서버 기준으로 미러에 저장합니다. */
+  function mirrorSaveMemories(memorialId, list) {
+    var mir = mirrorStore();
+    var prevById = {};
+    mir.memories.filter(function (x) { return x.memorialId === memorialId; }).forEach(function (x) { prevById[x.id] = x; });
+    var keep = [];
+    (list || []).forEach(function (m) {
+      if (m && m.id) keep.push(memoryForMirror(Object.assign({ memorialId: memorialId }, m), prevById[m.id], memorialId));
+    });
+    mir.memories = mir.memories.filter(function (x) { return x.memorialId !== memorialId; }).concat(keep);
+    mirrorTouch();
+    Local.write();
+  }
+
+  function mirrorUpsertMemory(memorialId, rec) {
+    if (!rec || !rec.id) return null;
+    var mir = mirrorStore();
+    var prev = mir.memories.filter(function (x) { return x.id === rec.id; })[0] || null;
+    var next = memoryForMirror(Object.assign({}, prev || {}, rec), prev, memorialId || rec.memorialId);
+    if (prev) mir.memories[mir.memories.indexOf(prev)] = next;
+    else mir.memories.push(next);
+    mirrorTouch();
+    Local.write();
+    return next;
+  }
+
+  function mirrorRemoveMemory(id) {
+    var mir = mirrorStore();
+    var before = mir.memories.length;
+    mir.memories = mir.memories.filter(function (x) { return x.id !== id; });
+    if (mir.memories.length !== before) { mirrorTouch(); Local.write(); }
+  }
+
+  function mirrorSaveActivities(memorialId, list) {
+    var mir = mirrorStore();
+    var keep = (list || []).filter(function (a) { return a && a.id; }).map(function (a) {
+      var rec = cloneJson(a);
+      rec.memorialId = memorialId;
+      return rec;
+    });
+    mir.seasonalActivities = mir.seasonalActivities.filter(function (a) { return a.memorialId !== memorialId; }).concat(keep);
+    mirrorTouch();
+    Local.write();
+  }
+
+  function mirrorUpsertActivity(memorialId, activity) {
+    if (!activity || !activity.id) return;
+    var mir = mirrorStore();
+    var prev = mir.seasonalActivities.filter(function (x) { return x.id === activity.id; })[0] || null;
+    var rec = cloneJson(activity);
+    rec.memorialId = activity.memorialId || (prev && prev.memorialId) || memorialId;
+    if (prev) mir.seasonalActivities[mir.seasonalActivities.indexOf(prev)] = rec;
+    else mir.seasonalActivities.push(rec);
+    mirrorTouch();
+    Local.write();
+  }
+
+  function mirrorRemoveActivity(activityId) {
+    var mir = mirrorStore();
+    var before = mir.seasonalActivities.length;
+    mir.seasonalActivities = mir.seasonalActivities.filter(function (x) { return x.id !== activityId; });
+    if (mir.seasonalActivities.length !== before) { mirrorTouch(); Local.write(); }
+  }
+
+  /** 추모관과 그 안의 추억·추억 동영상·미디어 파일을 기기 미러에서 함께 지웁니다. */
+  function mirrorRemoveMemorial(id) {
+    var mir = mirrorStore();
+    var drop = mir.memories.filter(function (x) { return x.memorialId === id; }).map(function (x) { return x.id; });
+    mir.memorials = mir.memorials.filter(function (x) { return x.id !== id; });
+    mir.memories = mir.memories.filter(function (x) { return x.memorialId !== id; });
+    mir.seasonalActivities = mir.seasonalActivities.filter(function (x) { return x.memorialId !== id; });
+    mirrorTouch();
+    Local.write();
+    return drop;
+  }
+
+  /** 서버에서 불러온 사진 중 기기에 없는 파일을 조용히 내려받아 백업해 둡니다. */
+  function cacheServerBlobs(list) {
+    if (S.mode !== 'server' || typeof fetch !== 'function') return;
+    (list || []).forEach(function (m) {
+      if (!m || !m.id || !m.url || m.url.indexOf('/uploads/') !== 0) return;
+      if (Number(m.size || 0) > 30 * 1024 * 1024) return;
+      idbGet(m.id).then(function (existing) {
+        if (existing) return null;
+        return fetch(m.url)
+          .then(function (res) { return res && res.ok ? res.blob() : null; })
+          .then(function (blob) { return blob && blob.size ? idbPut(m.id, blob) : null; });
+      }).catch(function () { /* IndexedDB 미지원 등은 무시 */ });
+    });
+  }
+
+  function dataUrlToBlob(dataUrl) {
+    var text = String(dataUrl || '');
+    var comma = text.indexOf(',');
+    if (comma < 0) throw new Error('invalid data url');
+    var meta = text.slice(0, comma);
+    var body = text.slice(comma + 1);
+    var mime = (meta.match(/data:([^;]+)/) || [])[1] || 'application/octet-stream';
+    var binary;
+    if (/;base64/i.test(meta)) binary = window.atob(body);
+    else binary = decodeURIComponent(body);
+    var bytes = new Uint8Array(binary.length);
+    for (var i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i) & 0xff;
+    return new Blob([bytes], { type: mime });
+  }
+
+  async function blobForBackupMemory(m, mediaMap) {
+    if (!m) return null;
+    try { var fromIdb = await idbGet(m.id); if (fromIdb) return fromIdb; } catch (e) { /* ignore */ }
+    var media = mediaMap && mediaMap[m.id];
+    if (media && media.dataUrl) { try { return dataUrlToBlob(media.dataUrl); } catch (e) { /* ignore */ } }
+    if (m.dataUrl) { try { return dataUrlToBlob(m.dataUrl); } catch (e) { /* ignore */ } }
+    var urls = [];
+    if (m.serverUrl) urls.push(m.serverUrl);
+    if (m.url && m.url.indexOf('/uploads/') === 0) urls.push(m.url);
+    for (var i = 0; i < urls.length; i++) {
+      try {
+        var res = await fetch(urls[i]);
+        if (res && res.ok) { var blob = await res.blob(); if (blob && blob.size) return blob; }
+      } catch (e) { /* ignore */ }
+    }
+    return null;
   }
 
   /* ───────────────── HTTP ───────────────── */
@@ -269,6 +499,10 @@
         var d = await http('GET', '/api/memorials?scope=' + encodeURIComponent(scope || 'mine'));
         list = d.memorials || [];
         if (d.viewer && d.viewer.uid && S.user) S.user.uid = d.viewer.uid;
+        if (!scope || scope === 'mine') {
+          list.forEach(function (m) { mirrorUpsertMemorial(m); });
+          Local.write();
+        }
       } else {
         var db = Local.read();
         var mine = db.memorials.filter(function (m) { return m.ownerUid === S.user.uid; });
@@ -285,6 +519,10 @@
     getMemorial: async function (id) {
       if (S.mode === 'server') {
         var d = await http('GET', '/api/memorials/' + encodeURIComponent(id));
+        if (d.memorial) {
+          mirrorUpsertMemorial(d.memorial, (d.guestbook || []).slice().reverse());
+          Local.write();
+        }
         return { memorial: d.memorial, guestbook: d.guestbook || [] };
       }
       var db = Local.read();
@@ -297,6 +535,7 @@
     createMemorial: async function (payload) {
       if (S.mode === 'server') {
         var d = await http('POST', '/api/memorials', payload);
+        if (d.memorial) { mirrorUpsertMemorial(d.memorial, []); Local.write(); }
         return d.memorial;
       }
       var db = Local.read();
@@ -321,6 +560,7 @@
     updateMemorial: async function (id, patch) {
       if (S.mode === 'server') {
         var d = await http('PATCH', '/api/memorials/' + encodeURIComponent(id), patch);
+        if (d.memorial) { mirrorUpsertMemorial(d.memorial); Local.write(); }
         return d.memorial;
       }
       var db = Local.read();
@@ -333,7 +573,13 @@
     },
 
     deleteMemorial: async function (id) {
-      if (S.mode === 'server') { await http('DELETE', '/api/memorials/' + encodeURIComponent(id)); return; }
+      if (S.mode === 'server') {
+        await http('DELETE', '/api/memorials/' + encodeURIComponent(id));
+        // 사용자가 명시적으로 삭제한 추모관은 기기 미러에서도 함께 지워 다시 살아나지 않게 합니다.
+        var dropped = mirrorRemoveMemorial(id);
+        for (var di = 0; di < dropped.length; di++) { await idbDel(dropped[di]).catch(function () {}); }
+        return;
+      }
       var db = Local.read();
       var ids = db.memories.filter(function (m) { return m.memorialId === id; }).map(function (m) { return m.id; });
       for (var i = 0; i < ids.length; i++) { await idbDel(ids[i]).catch(function () {}); }
@@ -347,6 +593,8 @@
       if (S.mode === 'server') {
         var d = await http('GET', '/api/memories?memorialId=' + encodeURIComponent(memorialId));
         list = d.memories || [];
+        mirrorSaveMemories(memorialId, list);
+        cacheServerBlobs(list);
       } else {
         list = Local.read().memories.filter(function (m) { return m.memorialId === memorialId; });
       }
@@ -365,7 +613,14 @@
         form.append('place', meta.place || '');
         form.append('tags', meta.tags || '');
         var d = await http('POST', '/api/memories', form, true);
-        return d.memory;
+        var uploaded = d.memory;
+        if (uploaded) {
+          var mirrorRec = Object.assign({}, uploaded);
+          try { await idbPut(uploaded.id, file); }
+          catch (e) { try { mirrorRec.dataUrl = await readAsDataUrl(file); } catch (e2) { /* ignore */ } }
+          mirrorUpsertMemory(memorialId, mirrorRec);
+        }
+        return uploaded;
       }
       var id = uid('mmr');
       var record = {
@@ -395,7 +650,12 @@
     },
 
     deleteMemory: async function (memory) {
-      if (S.mode === 'server') { await http('DELETE', '/api/memories/' + encodeURIComponent(memory.id)); return; }
+      if (S.mode === 'server') {
+        await http('DELETE', '/api/memories/' + encodeURIComponent(memory.id));
+        mirrorRemoveMemory(memory.id);
+        await idbDel(memory.id).catch(function () {});
+        return;
+      }
       await idbDel(memory.id).catch(function () {});
       delete mediaUrls[memory.id];
       var db = Local.read();
@@ -406,6 +666,9 @@
     tribute: async function (id, type) {
       if (S.mode === 'server') {
         var d = await http('POST', '/api/memorials/' + encodeURIComponent(id) + '/tributes', { type: type });
+        var mir = mirrorStore();
+        var mm = mir.memorials.filter(function (x) { return x.id === id; })[0];
+        if (mm) { mm.tributes = Object.assign({}, mm.tributes, d.tributes); mirrorTouch(); Local.write(); }
         return d.tributes;
       }
       var db = Local.read();
@@ -421,6 +684,9 @@
     addGuest: async function (id, payload) {
       if (S.mode === 'server') {
         var d = await http('POST', '/api/memorials/' + encodeURIComponent(id) + '/guestbook', payload);
+        var mir = mirrorStore();
+        var mm = mir.memorials.filter(function (x) { return x.id === id; })[0];
+        if (mm && d.entry) { mm.guests = (mm.guests || []).concat([d.entry]); mirrorTouch(); Local.write(); }
         return d.entry;
       }
       var db = Local.read();
@@ -440,6 +706,7 @@
     listSeasonal: async function (memorialId) {
       if (S.mode === 'server') {
         var d = await http('GET', '/api/memorials/' + encodeURIComponent(memorialId) + '/seasonal-activities');
+        mirrorSaveActivities(memorialId, d.activities || []);
         return (d.activities || []).sort(seasonalSort);
       }
       var db = Local.read();
@@ -453,6 +720,7 @@
     createSeasonal: async function (memorialId, payload) {
       if (S.mode === 'server') {
         var d = await http('POST', '/api/memorials/' + encodeURIComponent(memorialId) + '/seasonal-activities', payload);
+        mirrorUpsertActivity(memorialId, d.activity);
         return d.activity;
       }
       var db = Local.read();
@@ -480,6 +748,7 @@
     updateSeasonal: async function (memorialId, activityId, patch) {
       if (S.mode === 'server') {
         var d = await http('PATCH', '/api/memorials/' + encodeURIComponent(memorialId) + '/seasonal-activities/' + encodeURIComponent(activityId), patch);
+        mirrorUpsertActivity(memorialId, d.activity);
         return d.activity;
       }
       var db = Local.read();
@@ -494,6 +763,7 @@
     deleteSeasonal: async function (memorialId, activityId) {
       if (S.mode === 'server') {
         await http('DELETE', '/api/memorials/' + encodeURIComponent(memorialId) + '/seasonal-activities/' + encodeURIComponent(activityId));
+        mirrorRemoveActivity(activityId);
         return;
       }
       var db = Local.read();
@@ -523,6 +793,430 @@
       return { mode: 'local', exportedAt: new Date().toISOString(), data: Local.read() };
     }
   };
+
+  /* ───────────────── 명시적 기기 저장 · 백업 불러오기 ───────────────── */
+  function backupMemoryMeta(m) {
+    return {
+      id: m.id, memorialId: m.memorialId, ownerUid: m.ownerUid || null,
+      kind: m.kind === 'video' ? 'video' : 'photo',
+      filename: m.filename || m.id, mime: m.mime || '', size: Number(m.size || 0),
+      caption: m.caption || '', takenAt: m.takenAt || '', place: m.place || '',
+      tags: Array.isArray(m.tags) ? m.tags.slice() : [], culture: m.culture || '',
+      createdAt: m.createdAt || new Date().toISOString()
+    };
+  }
+
+  async function backupMediaFor(memory) {
+    try {
+      var blob = null;
+      try { blob = await idbGet(memory.id); } catch (e) { blob = null; }
+      if (!blob && memory.dataUrl) { try { blob = dataUrlToBlob(memory.dataUrl); } catch (e) { blob = null; } }
+      if (!blob) {
+        var mirRec = mirrorStore().memories.filter(function (x) { return x.id === memory.id; })[0];
+        if (mirRec && mirRec.dataUrl) { try { blob = dataUrlToBlob(mirRec.dataUrl); } catch (e) { blob = null; } }
+      }
+      if (!blob && S.mode === 'server' && memory.url && memory.url.indexOf('/uploads/') === 0) {
+        try { var res = await fetch(memory.url); if (res && res.ok) blob = await res.blob(); } catch (e) { /* ignore */ }
+      }
+      if (!blob || !blob.size) return null;
+      var dataUrl = await readAsDataUrl(blob);
+      return { mime: memory.mime || blob.type || 'application/octet-stream', filename: memory.filename || memory.id, dataUrl: dataUrl };
+    } catch (e) { return null; }
+  }
+
+  /** 현재 사용자의 모든 추모관·추억·미디어를 백업 JSON 구조로 모읍니다. */
+  async function collectBackupData() {
+    var out = {
+      app: 'FOREVER FAMILY', kind: BACKUP_KIND, version: BACKUP_VERSION,
+      exportedAt: new Date().toISOString(), lang: S.lang,
+      memorials: [], memories: [], seasonalActivities: [], media: {}
+    };
+    if (S.mode === 'server') {
+      var listings = await Data.listMemorials('mine');
+      for (var i = 0; i < listings.length; i++) {
+        var l = listings[i];
+        var d = await Data.getMemorial(l.id);
+        out.memorials.push(memorialBackupRecord(d.memorial, (d.guestbook || []).slice().reverse()));
+        var mems = await Data.listMemories(l.id);
+        for (var j = 0; j < mems.length; j++) {
+          out.memories.push(backupMemoryMeta(mems[j]));
+          var media = await backupMediaFor(mems[j]);
+          if (media) out.media[mems[j].id] = media;
+        }
+        var acts = await Data.listSeasonal(l.id);
+        (acts || []).forEach(function (a) { out.seasonalActivities.push(cloneJson(a)); });
+      }
+      return out;
+    }
+    var db = Local.read();
+    var mine = db.memorials.filter(function (m) { return S.user && m.ownerUid === S.user.uid; });
+    var ids = {};
+    mine.forEach(function (m) {
+      ids[m.id] = true;
+      out.memorials.push(memorialBackupRecord(m));
+    });
+    var localMems = db.memories.filter(function (m) { return ids[m.memorialId]; });
+    for (var k = 0; k < localMems.length; k++) {
+      out.memories.push(backupMemoryMeta(localMems[k]));
+      var localMedia = await backupMediaFor(localMems[k]);
+      if (localMedia) out.media[localMems[k].id] = localMedia;
+    }
+    db.seasonalActivities.filter(function (a) { return ids[a.memorialId]; }).forEach(function (a) {
+      out.seasonalActivities.push(cloneJson(a));
+    });
+    return out;
+  }
+
+  /** 설정 화면에 보여 줄, 이 기기에 저장된 백업 개수 */
+  function deviceBackupCounts() {
+    if (S.mode === 'server') {
+      var mir = mirrorStore();
+      return { memorials: mir.memorials.length, memories: mir.memories.length };
+    }
+    var db = Local.read();
+    var own = (db.memorials || []).filter(function (m) { return S.user && m.ownerUid === S.user.uid; });
+    var ids = {};
+    own.forEach(function (m) { ids[m.id] = true; });
+    return { memorials: own.length, memories: (db.memories || []).filter(function (m) { return ids[m.memorialId]; }).length };
+  }
+
+  /** 「내 기기에 저장」 — 현재 기록과 미디어를 기기(IndexedDB·Local)에 쓰고 백업 파일로 내보냅니다. */
+  async function saveDeviceBackup() {
+    if (!S.user) return;
+    busy(t('backup.working'));
+    try {
+      var backup = await collectBackupData();
+      if (!backup.memorials.length) { toast(t('backup.empty'), 2800); return; }
+      var mir = emptyMirror();
+      mir.savedAt = backup.exportedAt;
+      mir.memorials = backup.memorials.map(cloneJson);
+      mir.memories = backup.memories.map(function (m) {
+        var rec = cloneJson(m);
+        rec.serverUrl = null;
+        rec.url = 'idb:' + m.id;
+        if (backup.media[m.id] && backup.media[m.id].dataUrl) rec.dataUrl = backup.media[m.id].dataUrl;
+        return rec;
+      });
+      mir.seasonalActivities = backup.seasonalActivities.map(cloneJson);
+      Local.db.mirror = mir;
+      var mediaIds = Object.keys(backup.media || {});
+      for (var i = 0; i < mediaIds.length; i++) {
+        var entry = backup.media[mediaIds[i]];
+        var rec = mir.memories.filter(function (x) { return x.id === mediaIds[i]; })[0];
+        try {
+          await idbPut(mediaIds[i], dataUrlToBlob(entry.dataUrl));
+          if (rec) delete rec.dataUrl; // IndexedDB 에 저장되면 localStorage 에는 큰 base64 를 남기지 않습니다.
+        } catch (e) { /* IndexedDB 미지원 기기에서는 dataUrl 로 남깁니다 */ }
+      }
+      Local.write();
+      try {
+        downloadJson(backup, 'forever-family-backup-' + backup.exportedAt.slice(0, 10) + '.json');
+      } catch (e) { console.warn('backup download', e); }
+      toast(t('backup.saved', { memorials: backup.memorials.length, memories: backup.memories.length }), 3600);
+    } catch (err) {
+      toast(err.message || t('common.error'), 3200);
+    } finally { unbusy(); }
+  }
+
+  function readFileText(file) {
+    return new Promise(function (resolve, reject) {
+      var reader = new FileReader();
+      reader.onload = function () { resolve(String(reader.result || '')); };
+      reader.onerror = function () { reject(reader.error || new Error('read failed')); };
+      reader.readAsText(file);
+    });
+  }
+
+  function handleBackupFile(file) {
+    if (!file) return;
+    busy(t('backup.reading'));
+    readFileText(file).then(function (text) {
+      unbusy();
+      var backup = null;
+      try { backup = JSON.parse(text); } catch (e) { backup = null; }
+      if (!backup || backup.kind !== BACKUP_KIND || !Array.isArray(backup.memorials)) {
+        toast(t('backup.invalid'), 3200);
+        return;
+      }
+      if (!backup.memorials.length) { toast(t('backup.importEmpty'), 2800); return; }
+      confirmSheet(
+        t('backup.importConfirm', { memorials: backup.memorials.length, memories: (backup.memories || []).length }),
+        function () { importBackupObject(backup); },
+        t('backup.importAction')
+      );
+    }).catch(function () {
+      unbusy();
+      toast(t('backup.invalid'), 3200);
+    });
+  }
+
+  async function importBackupObject(backup) {
+    busy(t('backup.importing'));
+    try {
+      var snap = {
+        memorials: backup.memorials || [],
+        memories: backup.memories || [],
+        seasonalActivities: backup.seasonalActivities || []
+      };
+      var mediaMap = {};
+      Object.keys(backup.media || {}).forEach(function (id) { mediaMap[id] = backup.media[id]; });
+      var result;
+      if (S.mode === 'server') {
+        result = await restoreSnapshotLists(snap, mediaMap, { mirror: true });
+        await loadHome();
+      } else {
+        result = await importBackupLocal(snap, mediaMap);
+        await hydrateMedia(Local.read().memories);
+        await loadHome();
+      }
+      closeModal();
+      if (result.memorials) toast(t('backup.importDone', { memorials: result.memorials, memories: result.memories }), 3600);
+      else toast(t('backup.importEmpty'), 2800);
+      render();
+    } catch (err) {
+      toast(err.message || t('common.error'), 3200);
+    } finally { unbusy(); }
+  }
+
+  /** 로컬 모드: 백업 파일을 기기 저장소(추모관 목록)에 새 추모관으로 되살립니다. */
+  async function importBackupLocal(snap, mediaMap) {
+    var db = Local.read();
+    var now = new Date().toISOString();
+    var memMap = {};
+    var memIdMap = {};
+    var result = { memorials: 0, memories: 0, map: {} };
+    (snap.memorials || []).forEach(function (old) {
+      if (!old || !old.honoreeName) return;
+      var id = uid('mem');
+      memMap[old.id] = id;
+      result.map[old.id] = id;
+      var record = memorialBackupRecord(old);
+      record.id = id;
+      record.ownerUid = S.user.uid;
+      record.createdAt = old.createdAt || now;
+      record.updatedAt = now;
+      db.memorials.push(record);
+      result.memorials++;
+    });
+    var oldMems = snap.memories || [];
+    for (var i = 0; i < oldMems.length; i++) {
+      var old = oldMems[i];
+      var newMid = memMap[old.memorialId];
+      if (!newMid) continue;
+      var mid = uid('mmr');
+      memIdMap[old.id] = mid;
+      var rec = {
+        id: mid, memorialId: newMid, ownerUid: S.user.uid,
+        kind: old.kind === 'video' ? 'video' : 'photo',
+        filename: old.filename || (mid + (old.mime && old.mime.indexOf('video/') === 0 ? '.mp4' : '.jpg')),
+        mime: old.mime || 'application/octet-stream', size: Number(old.size || 0),
+        url: 'idb:' + mid,
+        caption: old.caption || '', takenAt: old.takenAt || '', place: old.place || '',
+        tags: Array.isArray(old.tags) ? old.tags.slice() : String(old.tags || '').split(/[,#]/).map(function (x) { return x.trim(); }).filter(Boolean),
+        createdAt: old.createdAt || now
+      };
+      var media = mediaMap && mediaMap[old.id];
+      var blob = null;
+      if (media && media.dataUrl) { try { blob = dataUrlToBlob(media.dataUrl); } catch (e) { blob = null; } }
+      if (blob) {
+        try {
+          await idbPut(mid, blob);
+          mediaUrls[mid] = URL.createObjectURL(blob);
+          rec.size = blob.size;
+        } catch (e) {
+          rec.dataUrl = media.dataUrl;
+          rec.url = media.dataUrl;
+          mediaUrls[mid] = media.dataUrl;
+        }
+      }
+      db.memories.push(rec);
+      result.memories++;
+    }
+    (snap.seasonalActivities || []).forEach(function (a) {
+      var target = memMap[a.memorialId];
+      if (!target) return;
+      db.seasonalActivities.push({
+        id: uid('sea'), memorialId: target, ownerUid: S.user.uid,
+        season: a.season, activityId: a.activityId || 'custom',
+        activityLabel: a.activityLabel || a.title || '', title: a.title || a.activityLabel || '',
+        note: a.note || '', mode: a.mode === 'ai' ? 'ai' : 'real',
+        durationSec: [60, 120, 300].indexOf(Number(a.durationSec)) >= 0 ? Number(a.durationSec) : 60,
+        music: ['warm', 'bright', 'grand'].indexOf(a.music) >= 0 ? a.music : 'warm',
+        useAll: Boolean(a.useAll),
+        memoryIds: (a.memoryIds || []).map(function (id) { return memIdMap[id]; }).filter(Boolean),
+        createdAt: a.createdAt || now, updatedAt: now
+      });
+    });
+    Local.write();
+    return result;
+  }
+
+  /* ───────────────── 서버 재동기화(기기 미러 → 서버 복원) ───────────────── */
+  async function restoreSnapshotLists(snap, mediaMap, opts) {
+    opts = opts || {};
+    var result = { memorials: 0, memories: 0, map: {}, lastId: null };
+    var list = snap.memorials || [];
+    for (var i = 0; i < list.length; i++) {
+      var one = await restoreOneMemorial(list[i], snap, mediaMap || {}, result, opts);
+      if (one) { result.memorials++; result.lastId = one.newId; }
+    }
+    return result;
+  }
+
+  async function restoreOneMemorial(old, snap, mediaMap, result, opts) {
+    opts = opts || {};
+    if (!old || !old.honoreeName) return null;
+    var oldMems = (snap.memories || []).filter(function (m) { return m.memorialId === old.id; });
+    var oldActs = (snap.seasonalActivities || []).filter(function (a) { return a.memorialId === old.id; });
+
+    var d = await http('POST', '/api/memorials', {
+      honoreeName: old.honoreeName,
+      title: old.title || '',
+      relation: old.relation || '',
+      birthDate: old.birthDate || '',
+      deathDate: old.deathDate || '',
+      epigraph: old.epigraph || '',
+      culture: old.culture || S.lang || 'ko',
+      theme: old.theme || 'kr-hanji',
+      visibility: old.visibility || 'private',
+      subjectType: old.subjectType === 'pet' ? 'pet' : 'person'
+    });
+    var created = d.memorial;
+    result.map[old.id] = created.id;
+
+    var createdMems = [];
+    var memIdMap = {};
+    for (var i = 0; i < oldMems.length; i++) {
+      var m = oldMems[i];
+      var blob = await blobForBackupMemory(m, mediaMap);
+      if (!blob) continue;
+      try {
+        var filename = m.filename || (m.id + (m.kind === 'video' ? '.mp4' : '.jpg'));
+        var mime = m.mime || blob.type || 'application/octet-stream';
+        var form = new FormData();
+        form.append('file', new File([blob], filename, { type: mime }));
+        form.append('memorialId', created.id);
+        form.append('caption', m.caption || '');
+        form.append('takenAt', m.takenAt || '');
+        form.append('place', m.place || '');
+        form.append('tags', Array.isArray(m.tags) ? m.tags.join(',') : (m.tags || ''));
+        var rd = await http('POST', '/api/memories', form, true);
+        var newMem = rd.memory;
+        memIdMap[m.id] = newMem.id;
+        var rec = Object.assign({}, newMem);
+        try { await idbPut(newMem.id, blob); }
+        catch (e) {
+          try {
+            rec.dataUrl = (mediaMap && mediaMap[m.id] && mediaMap[m.id].dataUrl) || m.dataUrl || await readAsDataUrl(blob);
+          } catch (e2) { /* ignore */ }
+        }
+        createdMems.push(rec);
+        result.memories++;
+      } catch (err) { console.warn('restore memory', err); }
+    }
+
+    var guestsNew = [];
+    var guests = Array.isArray(old.guests) ? old.guests : [];
+    for (var g = 0; g < guests.length; g++) {
+      if (!guests[g] || !guests[g].message) continue;
+      try {
+        var gd = await http('POST', '/api/memorials/' + encodeURIComponent(created.id) + '/guestbook', {
+          name: guests[g].name || '', message: guests[g].message
+        });
+        if (gd && gd.entry) guestsNew.push(gd.entry);
+      } catch (err) { console.warn('restore guest', err); }
+    }
+
+    var finalTributes = { flower: 0, candle: 0, incense: 0, star: 0 };
+    var tributes = old.tributes || {};
+    for (var t = 0; t < TRIBUTE_TYPES.length; t++) {
+      var type = TRIBUTE_TYPES[t];
+      var count = Math.min(Number(tributes[type] || 0), 100);
+      for (var k = 0; k < count; k++) {
+        try {
+          var td = await http('POST', '/api/memorials/' + encodeURIComponent(created.id) + '/tributes', { type: type });
+          if (td && td.tributes) finalTributes = Object.assign(finalTributes, td.tributes);
+          else finalTributes[type] = Number(finalTributes[type] || 0) + 1;
+        } catch (err) { break; }
+      }
+    }
+
+    var createdActs = [];
+    for (var a = 0; a < oldActs.length; a++) {
+      var act = oldActs[a];
+      if (!act || !act.season) continue;
+      var payload = {
+        season: act.season,
+        activityId: act.activityId || 'custom',
+        activityLabel: act.activityLabel || act.title || '',
+        title: act.title || act.activityLabel || '',
+        note: act.note || '',
+        mode: act.mode === 'ai' ? 'ai' : 'real',
+        durationSec: [60, 120, 300].indexOf(Number(act.durationSec)) >= 0 ? Number(act.durationSec) : 60,
+        music: ['warm', 'bright', 'grand'].indexOf(act.music) >= 0 ? act.music : 'warm',
+        useAll: Boolean(act.useAll),
+        memoryIds: (act.memoryIds || []).map(function (id) { return memIdMap[id]; }).filter(Boolean)
+      };
+      if (!payload.activityLabel) continue;
+      if (!payload.useAll && !payload.memoryIds.length) continue;
+      try {
+        var ad = await http('POST', '/api/memorials/' + encodeURIComponent(created.id) + '/seasonal-activities', payload);
+        if (ad && ad.activity) createdActs.push(ad.activity);
+      } catch (err) { console.warn('restore activity', err); }
+    }
+
+    if (opts.mirror !== false) {
+      var mir = mirrorStore();
+      var dropBlobIds = mir.memories.filter(function (x) { return x.memorialId === old.id; }).map(function (x) { return x.id; });
+      mir.memorials = mir.memorials.filter(function (x) { return x.id !== old.id; });
+      mir.memories = mir.memories.filter(function (x) { return x.memorialId !== old.id; });
+      mir.seasonalActivities = mir.seasonalActivities.filter(function (x) { return x.memorialId !== old.id; });
+      for (var b = 0; b < dropBlobIds.length; b++) { idbDel(dropBlobIds[b]).catch(function () {}); }
+      mirrorUpsertMemorial(Object.assign({}, created, { tributes: finalTributes }), guestsNew);
+      mirrorSaveMemories(created.id, createdMems);
+      mirrorSaveActivities(created.id, createdActs);
+      Local.write();
+    }
+    return { newId: created.id };
+  }
+
+  /** loadHome 시 서버 목록이 비어 있고 기기 미러에 추모관이 남아 있으면 자동 복원합니다. */
+  async function autoRestoreMirror() {
+    if (S.mode !== 'server' || !S.user) return 0;
+    if (restoreState.busy) return restoreState.promise;
+    var mir = mirrorStore();
+    if (!mir.memorials.length) { mir.pendingRestore = false; Local.write(); return 0; }
+    mir.pendingRestore = true;
+    Local.write();
+    var snap = {
+      memorials: cloneJson(mir.memorials),
+      memories: cloneJson(mir.memories),
+      seasonalActivities: cloneJson(mir.seasonalActivities)
+    };
+    restoreState.busy = true;
+    restoreState.promise = (async function () {
+      var result = { memorials: 0, memories: 0, map: {}, lastId: null };
+      try {
+        for (var i = 0; i < snap.memorials.length; i++) {
+          try {
+            var one = await restoreOneMemorial(snap.memorials[i], snap, {}, result, { mirror: true });
+            if (one) { result.memorials++; result.lastId = one.newId; }
+          } catch (err) { console.warn('auto restore', err); }
+        }
+      } finally {
+        restoreState.busy = false;
+        restoreState.map = result.map;
+        var m2 = mirrorStore();
+        var oldIds = {};
+        snap.memorials.forEach(function (x) { oldIds[x.id] = true; });
+        // 복원되지 못한 이전 항목이 남아 있으면 다음 접속 때 다시 시도합니다.
+        m2.pendingRestore = m2.memorials.filter(function (x) { return oldIds[x.id]; }).length > 0;
+        Local.write();
+      }
+      return result.memorials;
+    })();
+    return restoreState.promise;
+  }
 
   /* ───────────────── Pi SDK ───────────────── */
   function onIncompletePaymentFound(payment) {
@@ -823,6 +1517,7 @@
           '<small>' + esc(t('create.visFamilyDesc')) + '</small></span></button>' +
         '<div class="stack">' +
           '<button class="btn btn-primary" type="button" data-action="create-submit">' + esc(t('create.submit')) + '</button>' +
+          '<p class="autosave-note small muted center" data-autosave-note>💾 ' + esc(t('create.autoSaveNote')) + '</p>' +
         '</div>' +
       '</section>';
   }
@@ -933,6 +1628,7 @@
               '<button class="btn btn-small btn-primary" type="button" data-action="upload-open">＋ ' + esc(t('mem.add')) + '</button>' +
               (m.isOwner ? '<button class="btn btn-small" type="button" data-action="mem-settings">' + esc(t('mem.settings')) + '</button>' : '') +
               '<button class="btn btn-small btn-ghost" type="button" data-action="share">' + esc(t('mem.share')) + '</button>' +
+              (m.isOwner ? '<button class="btn btn-small btn-ghost" type="button" data-action="save-device">💾 ' + esc(t('mem.saveDevice')) + '</button>' : '') +
             '</div>' +
           '</div>' +
         '</div>' +
@@ -952,6 +1648,7 @@
     var langs = LANGS.map(function (l) {
       return '<button type="button" data-action="set-lang" data-lang="' + l.code + '" aria-pressed="' + (S.lang === l.code) + '">' + esc(l.label) + '</button>';
     }).join('');
+    var savedCounts = deviceBackupCounts();
 
     return '' +
       '<section class="fade-up">' +
@@ -978,6 +1675,21 @@
                 ? '<span class="badge premium">✨ ' + esc(t('settings.premiumOn')) + '</span>'
                 : '<button class="btn btn-small btn-primary" type="button" data-action="premium">' + esc(t('settings.upgrade', { price: S.config.premiumPricePi })) + '</button>') +
             '</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="settings-group" data-backup-group>' +
+          '<h3>' + esc(t('settings.backup')) + '</h3>' +
+          '<div class="card">' +
+            '<div class="row"><span class="lbl">💾 ' + esc(t('settings.autoSave')) + '</span>' +
+              '<span class="val"><span class="badge accent" data-autosave-on>✓ ' + esc(t('settings.autoSaveOn')) + '</span></span></div>' +
+            '<p class="small muted" style="padding:0 4px 12px;margin:0;line-height:1.55">' + esc(t('settings.autoSaveDesc')) + '</p>' +
+            '<div class="row" data-backup-count style="border-top:1px solid var(--line)"><span class="lbl">' +
+              esc(t('settings.backupCount', savedCounts)) + '</span></div>' +
+            '<button class="row" type="button" data-action="save-device">' +
+              '<span class="lbl">💾 ' + esc(t('settings.saveDevice')) + '</span><span class="val">⤓</span></button>' +
+            '<button class="row" type="button" data-action="load-backup">' +
+              '<span class="lbl">📂 ' + esc(t('settings.loadBackup')) + '</span><span class="val">⤒</span></button>' +
+            '<input id="backup-file-input" type="file" accept="application/json,.json" hidden />' +
           '</div>' +
         '</div>' +
         '<div class="settings-group">' +
@@ -1042,8 +1754,20 @@
       if (S.mode === 'local') {
         // 로컬 모드에서는 파일(IndexedDB)을 먼저 읽어 표지 이미지 URL 을 준비합니다.
         await hydrateMedia(Local.read().memories);
+        S.listings = await Data.listMemorials('mine');
+      } else {
+        S.listings = await Data.listMemorials('mine');
+        // 서버 무료 플랜은 재시작·재배포 시 디스크가 초기화됩니다.
+        // 서버 목록이 비었는데 기기에 백업이 남아 있으면 자동으로 화면과 서버에 복원합니다.
+        var mir = mirrorStore();
+        if (S.user && ((!S.listings.length && mir.memorials.length) || mir.pendingRestore)) {
+          var restored = await autoRestoreMirror();
+          if (restored) {
+            S.listings = await Data.listMemorials('mine');
+            toast(t('backup.autoRestored', { n: restored }), 3800);
+          }
+        }
       }
-      S.listings = await Data.listMemorials('mine');
       pickTodayMemory();
     } catch (err) {
       console.warn(err);
@@ -1079,7 +1803,18 @@
   async function openMemorial(id) {
     busy();
     try {
-      var d = await Data.getMemorial(id);
+      var d;
+      try {
+        d = await Data.getMemorial(id);
+      } catch (firstErr) {
+        // 서버가 초기화된 뒤 예전 주소(#/m/...)로 들어온 경우: 기기 백업에서 복원하고 새 주소로 다시 엽니다.
+        if (S.mode === 'server' && mirrorStore().memorials.length) {
+          var restored = await autoRestoreMirror();
+          var mapped = restoreState.map && restoreState.map[id];
+          if (restored && mapped) { d = await Data.getMemorial(mapped); id = mapped; }
+          else throw firstErr;
+        } else throw firstErr;
+      }
       S.memorial = d.memorial;
       S.guestbook = d.guestbook || [];
       S.memories = await Data.listMemories(id);
@@ -1301,7 +2036,9 @@
         '<button class="vis-opt" type="button" data-action="set-vis" data-vis="family" aria-pressed="' + (m.visibility === 'family') + '">' +
           '<span class="dot"></span><span><strong>' + esc(t('create.visFamily')) + '</strong>' +
           '<small>' + esc(t('create.visFamilyDesc')) + '</small></span></button>' +
+        '<p class="autosave-note small muted" data-autosave-note>💾 ' + esc(t('mem.autoSaveNote')) + '</p>' +
         '<div class="stack">' +
+          '<button class="btn btn-primary" type="button" data-action="save-device">💾 ' + esc(t('settings.saveDevice')) + '</button>' +
           '<button class="btn btn-danger" type="button" data-action="delete-memorial">' + esc(t('common.delete')) + '</button>' +
           '<button class="btn btn-ghost" type="button" data-action="close-modal">' + esc(t('common.close')) + '</button>' +
         '</div>' +
@@ -2609,11 +3346,24 @@
             downloadJson(data, 'pi-family-memorial-' + new Date().toISOString().slice(0, 10) + '.json');
           }).catch(function (err) { toast(err.message, 3000); });
           break;
+        case 'save-device': saveDeviceBackup(); break;
+        case 'load-backup': {
+          var backupInput = document.getElementById('backup-file-input');
+          if (backupInput) { backupInput.value = ''; backupInput.click(); }
+          break;
+        }
         case 'reset':
           confirmSheet(t('settings.resetConfirm'), resetDemo, t('common.delete'));
           break;
         case 'another-memory': pickTodayMemory(); render(); break;
         default: break;
+      }
+    });
+
+    document.addEventListener('change', function (e) {
+      if (e.target && e.target.id === 'backup-file-input') {
+        var file = e.target.files && e.target.files[0];
+        if (file) handleBackupFile(file);
       }
     });
 
@@ -2725,7 +3475,11 @@
       S.navTab = 'home';
       await loadHome();
       var match = location.hash.match(/#\/m\/([\w-]+)/);
-      if (match) { await openMemorial(match[1]); return; }
+      if (match) {
+        var targetId = (restoreState.map && restoreState.map[match[1]]) || match[1];
+        await openMemorial(targetId);
+        return;
+      }
     } else {
       S.view = 'welcome';
     }
@@ -2736,5 +3490,10 @@
   else boot();
 
   // 디버그/테스트용
-  window.PFM = { state: S, Data: Data, Local: Local, Player: Player, openPlayer: openPlayer, closePlayer: closePlayer };
+  window.PFM = {
+    state: S, Data: Data, Local: Local, Player: Player, openPlayer: openPlayer, closePlayer: closePlayer,
+    mirror: mirrorStore,
+    Backup: { save: saveDeviceBackup, collect: collectBackupData, importObject: importBackupObject, importFile: handleBackupFile, restore: autoRestoreMirror },
+    restoreState: restoreState
+  };
 })();
