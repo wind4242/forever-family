@@ -3150,7 +3150,7 @@
     });
   }
 
-  /** 「프롬프트+주소 보내기」 — 공유 시트, 미지원이면 둘을 한 번에 복사. */
+  /** 「공유」 — 공유 시트로 프롬프트+주소를 보내고, 미지원이면 둘을 한 번에 복사. */
   function sharePromptAndSite(url, name) {
     var text = hubPromptText();
     var payload = text ? text + '\n\n' + url : url;
