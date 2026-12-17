@@ -1,6 +1,6 @@
 /* ============================================================
    Pi Family Memorial — 프론트엔드
-   - Pi SDK v2.0: Pi.init / Pi.authenticate / Pi.createPayment
+   - Pi SDK v2.0: Pi.init / Pi.authenticate (로그인 전용 · 결제 없음 · 모든 기능 무료)
    - 서버 API 모드 + 서버 없이도 동작하는 로컬(IndexedDB) 데모 모드
    ============================================================ */
 (function () {
@@ -1608,13 +1608,11 @@
         (data.subjectType === 'pet') + '"><span class="dot"></span><span><strong>🐾 ' +
         esc(t('subject.pet')) + '</strong><small>' + esc(t('create.petRelationPh')) + '</small></span></button>';
     var themeOpts = THEMES.map(function (th) {
-      var locked = th.premium && !S.premium;
       return '' +
         '<button class="theme-opt" type="button" data-action="pick-theme" data-theme="' + esc(th.id) + '"' +
           ' aria-pressed="' + (data.theme === th.id) + '">' +
           '<span class="sw" style="background:' + themeSwatchStyle(th.id) + '"></span>' +
           '<span class="nm">' + esc(themeName(th.id)) + '</span>' +
-          (locked ? '<span class="lock">🔒</span>' : (th.premium ? '<span class="lock">✨</span>' : '')) +
         '</button>';
     }).join('');
 
@@ -1802,15 +1800,11 @@
             (S.user ? '<div class="row"><span class="lbl"></span><button class="btn btn-small btn-ghost" type="button" data-action="logout">' + esc(t('settings.logout')) + '</button></div>' : '') +
           '</div>' +
         '</div>' +
-        '<div class="settings-group">' +
-          '<h3>' + esc(t('settings.premium')) + '</h3>' +
+        '<div class="settings-group" data-free-group>' +
+          '<h3>' + esc(t('settings.freeTitle')) + '</h3>' +
           '<div class="card">' +
-            '<p class="small muted">' + esc(t('settings.premiumDesc')) + '</p>' +
-            '<div style="margin-top:10px">' +
-              (S.premium
-                ? '<span class="badge premium">✨ ' + esc(t('settings.premiumOn')) + '</span>'
-                : '<button class="btn btn-small btn-primary" type="button" data-action="premium">' + esc(t('settings.upgrade', { price: S.config.premiumPricePi })) + '</button>') +
-            '</div>' +
+            '<div class="row"><span class="badge accent" data-free-badge>🎁 ' + esc(t('settings.freeBadge')) + '</span></div>' +
+            '<p class="small muted" style="padding:0 4px 12px;margin:0;line-height:1.55">' + esc(t('settings.freeDesc')) + '</p>' +
           '</div>' +
         '</div>' +
         '<div class="settings-group" data-backup-group>' +
@@ -2152,12 +2146,10 @@
     var m = S.memorial;
     if (!m) return;
     var themeOpts = THEMES.map(function (th) {
-      var locked = th.premium && !S.premium;
       return '<button class="theme-opt" type="button" data-action="set-theme" data-theme="' + esc(th.id) + '"' +
         ' aria-pressed="' + (m.theme === th.id) + '">' +
         '<span class="sw" style="background:' + themeSwatchStyle(th.id) + '"></span>' +
-        '<span class="nm">' + esc(themeName(th.id)) + '</span>' +
-        (locked ? '<span class="lock">🔒</span>' : '') + '</button>';
+        '<span class="nm">' + esc(themeName(th.id)) + '</span></button>';
     }).join('');
     openSheet('' +
       '<div class="sheet">' +
@@ -3456,54 +3448,6 @@
     }
   }
 
-  async function payPremium() {
-    var price = Number(S.config.premiumPricePi || 1);
-    if (!window.Pi || !S.user || S.user.demo || S.mode !== 'server') {
-      confirmSheet(t('pay.demoNote'), function () {
-        Data.setPremium(true);
-        closeModal();
-        toast(t('pay.completed'), 3000);
-        render();
-      }, t('pay.demoConfirm'));
-      return;
-    }
-    busy(t('pay.opening'));
-    try {
-      await new Promise(function (resolve, reject) {
-        window.Pi.createPayment({
-          amount: price,
-          memo: t('pay.title') + ' · Pi Family Memorial',
-          metadata: { kind: 'premium', uid: S.user.uid }
-        }, {
-          onReadyForServerApproval: function (paymentId) {
-            http('POST', '/api/pi/approve', { paymentId: paymentId })
-              .then(function () { toast(t('pay.approved')); })
-              .catch(function (err) { console.warn(err); });
-          },
-          onReadyForServerCompletion: function (paymentId, txid) {
-            http('POST', '/api/pi/complete', { paymentId: paymentId, txid: txid })
-              .then(function (res) {
-                Data.setPremium(Boolean(res.premium));
-                toast(t('pay.completed'), 3400);
-                resolve();
-                render();
-              })
-              .catch(function (err) { reject(err); });
-          },
-          onCancel: function () {
-            toast(t('pay.cancelled'));
-            reject(new Error(t('pay.cancelled')));
-          },
-          onError: function (err) { reject(err || new Error(t('common.error'))); }
-        });
-      });
-    } catch (err) {
-      if (err && err.message && err.message !== t('pay.cancelled')) toast(err.message, 3200);
-    } finally {
-      unbusy();
-    }
-  }
-
   function downloadJson(obj, filename) {
     var blob = new Blob([JSON.stringify(obj, null, 2)], { type: 'application/json' });
     var url = URL.createObjectURL(blob);
@@ -3684,12 +3628,6 @@
         case 'open-memorial': closeModal(); openMemorial(id); break;
         case 'pick-theme': {
           var themeId = trigger.getAttribute('data-theme');
-          var meta = themeMeta(themeId);
-          if (meta.premium && !S.premium) {
-            toast(t('settings.premium') + ' · ' + t('settings.upgrade', { price: S.config.premiumPricePi }), 2400);
-            payPremium();
-            return;
-          }
           createHtml._data = createHtml._data || { visibility: 'private' };
           createHtml._data.theme = themeId;
           // 입력값 보존을 위해 현재 값 저장
@@ -3801,8 +3739,6 @@
         case 'mem-settings': memorialSettingsSheet(); break;
         case 'set-theme': {
           var tid = trigger.getAttribute('data-theme');
-          var tm = themeMeta(tid);
-          if (tm.premium && !S.premium) { toast(t('settings.premium'), 2200); return; }
           Data.updateMemorial(S.memorial.id, { theme: tid }).then(function (m) {
             S.memorial.theme = m.theme;
             S.lastTheme = m.theme;
@@ -3850,7 +3786,6 @@
           if (fn) fn();
           break;
         }
-        case 'premium': payPremium(); break;
         case 'export':
           Data.exportAll().then(function (data) {
             downloadJson(data, 'pi-family-memorial-' + new Date().toISOString().slice(0, 10) + '.json');

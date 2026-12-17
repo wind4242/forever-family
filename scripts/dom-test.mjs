@@ -109,6 +109,8 @@ async function main() {
   check('좁은 화면(380px 이하) 스페인어 계절 칩 크기 보정',
     /@media \(max-width: 380px\)[\s\S]{0,600}html\[lang="es"\] \.ai-prompt \.prompt-picks \.prompt-seasons \.chip/.test(html),
     'styles.css');
+  check('단일 번들에 Pi 결제 요청·유료 버튼 없음',
+    !html.includes('createPayment') && !/data-action=\"premium\"/.test(html), 'app.js');
 
   /* ── i18n 준비 상태 (5개 언어) ── */
   const { window: w0 } = await boot(html, null, 'ko');
@@ -117,6 +119,24 @@ async function main() {
 
   const langs = Object.keys(I18N.STRINGS);
   check('5개 언어 유지', langs.length === 5 && ['ko', 'en', 'ja', 'zh', 'es'].every((l) => langs.includes(l)), langs.join(','));
+
+  /* ── 무료 개방 정책: 6개 테마 모두 무료 · 유료 잠금 문구 없음 ── */
+  const themeDefs = I18N.THEMES || [];
+  check('테마 6종 정의 · 모두 무료(premium=false)',
+    themeDefs.length === 6 && themeDefs.every((th) => th.premium === false),
+    themeDefs.map((th) => th.id + ':' + th.premium).join(','));
+  const freeKeys = ['settings.freeTitle', 'settings.freeBadge', 'settings.freeDesc'];
+  const freeMissing = [];
+  langs.forEach((lang) => freeKeys.forEach((key) => {
+    if (!I18N.STRINGS[lang][key] || !String(I18N.STRINGS[lang][key]).trim()) freeMissing.push(lang + ':' + key);
+  }));
+  check('무료 개방 안내 문구 5개 언어 완비', freeMissing.length === 0, freeMissing.slice(0, 5).join(', ') || 'ok');
+  const lockedKeys = ['settings.premium', 'settings.premiumDesc', 'settings.upgrade', 'settings.premiumOn',
+    'pay.title', 'pay.opening', 'pay.approved', 'pay.completed', 'pay.cancelled',
+    'pay.demoTitle', 'pay.demoNote', 'pay.demoConfirm'];
+  check('유료 결제 문구 키 제거',
+    langs.every((lang) => lockedKeys.every((key) => !(key in I18N.STRINGS[lang]))),
+    langs.filter((lang) => lockedKeys.some((key) => key in I18N.STRINGS[lang])).join(',') || 'ok');
 
   const seasonIds = I18N.SEASONS.map((s) => s.id);
   check('계절 4종 정의', seasonIds.join(',') === 'spring,summer,autumn,winter', seasonIds.join(','));
@@ -913,6 +933,24 @@ async function main() {
   /* ── 기기 자동 저장 안내 · 「내 기기에 저장」 / 「백업 불러오기」 (로컬 모드) ── */
   ui2.click('[data-action="go-settings"]');
   await waitFor(() => ui2.query('[data-backup-group]'), '설정: 기기 백업 그룹');
+
+  /* ── 무료 개방: 설정 화면에 유료 결제 버튼 없이 5개 언어 무료 안내 ── */
+  check('설정 화면에 유료 결제 버튼 없음', ui2.query('[data-action="premium"]') === null);
+  check('설정 화면에 무료 개방 배지(한국어)', Boolean(ui2.query('[data-free-group] [data-free-badge]')) &&
+    ui2.text('[data-free-group] [data-free-badge]').includes('모든 테마와 기능 무료') &&
+    ui2.text('[data-free-group]').includes('6개 테마') && ui2.text('[data-free-group]').includes('Pi 결제 없이'),
+    ui2.text('[data-free-group]').slice(0, 90));
+  const freeBadgeWords = { en: 'every theme and feature is free', ja: '無料', zh: '免费', es: 'gratis' };
+  for (const lang of Object.keys(freeBadgeWords)) {
+    ui2.click('[data-action="set-lang"][data-lang="' + lang + '"]');
+    const badgeText = await waitFor(() => {
+      const el = ui2.query('[data-free-group] [data-free-badge]');
+      return el && el.textContent.toLowerCase().includes(freeBadgeWords[lang]) ? el.textContent.trim() : null;
+    }, lang + ' 무료 배지');
+    check(lang + ' 무료 개방 배지 표시', Boolean(badgeText), badgeText);
+  }
+  ui2.click('[data-action="set-lang"][data-lang="ko"]');
+  await waitFor(() => ui2.text('[data-free-group] [data-free-badge]').includes('무료'), '한국어 배지 복귀');
   check('설정에 기기 자동 저장 켜짐 표시', Boolean(ui2.query('[data-backup-group] [data-autosave-on]')) &&
     ui2.text('[data-backup-group] [data-autosave-on]').includes('켜짐'), ui2.text('[data-backup-group] [data-autosave-on]'));
   check('설정에 기기 백업 설명 · 저장 · 불러오기 버튼',
@@ -939,6 +977,19 @@ async function main() {
   await waitFor(() => ui2.query('[data-autosave-note]'), '추모관 만들기 자동 저장 안내');
   check('추모관 생성 화면에 기기 자동 저장 안내', ui2.text('[data-autosave-note]').includes('자동 저장'),
     ui2.text('[data-autosave-note]'));
+
+  /* ── 무료 개방: 추모관 만들기에서 6개 테마 모두 잠금 없이 선택 ── */
+  const pickTheme = ui2.all('[data-action="pick-theme"]');
+  check('추모관 만들기: 테마 6종 모두 표시', pickTheme.length === 6 &&
+    ['kr-hanji', 'west-rose', 'jp-sakura', 'cn-lantern', 'lat-marigold', 'global-starlight']
+      .every((id) => ui2.query('[data-action="pick-theme"][data-theme="' + id + '"]')), pickTheme.length + '개');
+  check('추모관 만들기: 테마에 🔒 잠금 없음', !ui2.text('.theme-grid').includes('🔒'), ui2.text('.theme-grid').slice(0, 80));
+  ui2.click('[data-action="pick-theme"][data-theme="jp-sakura"]');
+  await waitFor(() => ui2.query('[data-action="pick-theme"][data-theme="jp-sakura"][aria-pressed="true"]'),
+    '이전 유료 테마 선택');
+  check('이전 유료 테마(일본 벚꽃)를 결제 없이 선택',
+    ui2.query('[data-action="premium"]') === null && ui2.query('[data-action="confirm-yes"]') === null &&
+    ui2.query('.sheet [data-action="premium"]') === null, 'aria-pressed=true');
   ui2.click('[data-action="go-home"]');
   await waitFor(() => ui2.query('[data-action="open-memorial"]'), '홈 목록');
   ui2.click(ui2.query('[data-action="open-memorial"]'));
@@ -948,6 +999,19 @@ async function main() {
   check('추모관 설정(수정) 화면에 기기 자동 저장 안내',
     ui2.text('.sheet [data-autosave-note]').includes('자동 저장') &&
     Boolean(ui2.query('.sheet [data-action="save-device"]')), ui2.text('.sheet [data-autosave-note]'));
+
+  /* ── 무료 개방: 추모관 설정에서도 이전 유료 테마를 결제 없이 변경 ── */
+  const setThemeBtns = ui2.all('.sheet [data-action="set-theme"]');
+  check('추모관 설정: 테마 6종 모두 잠금 없음',
+    setThemeBtns.length === 6 && !ui2.text('.sheet .theme-grid').includes('🔒'), setThemeBtns.length + '개');
+  ui2.click('.sheet [data-action="set-theme"][data-theme="lat-marigold"]');
+  await waitFor(() => !ui2.query('.sheet'), '테마 변경 후 시트 닫힘');
+  const marigoldSaved = reborn.window.PFM.Local.read().memorials.filter((m) => m.theme === 'lat-marigold');
+  check('이전 유료 테마(라틴 마리골드)로 무료 변경', marigoldSaved.length >= 1 &&
+    reborn.window.document.body.dataset.theme === 'lat-marigold',
+    'theme=' + reborn.window.document.body.dataset.theme + ' saved=' + marigoldSaved.length);
+  ui2.click('[data-action="mem-settings"]');
+  await waitFor(() => ui2.query('.sheet [data-action="close-modal"]'), '테마 변경 후 추모관 설정 다시 열기');
   ui2.click('.sheet [data-action="close-modal"]');
   await sleep(40);
 

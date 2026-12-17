@@ -220,7 +220,6 @@ p { margin: 0; }
   padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--ink-soft);
 }
 .badge.accent { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 35%, transparent); }
-.badge.premium { color: var(--accent-2); border-color: color-mix(in srgb, var(--accent-2) 40%, transparent); }
 
 .empty {
   text-align: center; padding: 34px 18px; border: 1px dashed var(--line);
@@ -366,7 +365,6 @@ textarea { resize: vertical; min-height: 90px; line-height: 1.65; }
 }
 .theme-opt .nm { font-size: 12.5px; line-height: 1.35; }
 .theme-opt[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent); }
-.theme-opt .lock { position: absolute; top: 8px; right: 8px; font-size: 11px; }
 
 /* 공개 범위 */
 .vis-opt {

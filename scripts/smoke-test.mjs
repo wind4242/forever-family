@@ -432,6 +432,30 @@ async function main() {
     const me = await meRes.json();
     check('/api/pi/me', meRes.ok && me.uid === DEMO && me.demo === true);
 
+    /* ── 무료 개방: 이전 유료 테마도 결제 없이 생성 ── */
+    const freeHeaders = {
+      'Content-Type': 'application/json',
+      'X-Demo-Uid': 'demo_free_' + Math.random().toString(36).slice(2, 8),
+    };
+    const freeThemes = ['jp-sakura', 'cn-lantern', 'lat-marigold'];
+    const freeMade = [];
+    for (const theme of freeThemes) {
+      const res = await fetch(`${BASE}/api/memorials`, {
+        method: 'POST', headers: freeHeaders,
+        body: JSON.stringify({ honoreeName: '무료 테마', theme, visibility: 'private' }),
+      });
+      const body = await res.json();
+      if (res.status === 201 && body.memorial && body.memorial.theme === theme) freeMade.push({ theme, id: body.memorial.id });
+    }
+    check('무료 개방: 이전 유료 테마 3종 모두 결제 없이 생성', freeMade.length === freeThemes.length,
+      freeMade.map((x) => x.theme).join(',') || 'none');
+    const freeMe = await (await fetch(`${BASE}/api/pi/me`, { headers: freeHeaders })).json();
+    check('무료 개방: 프리미엄 없는 사용자도 테마 사용', freeMe.premium === false, 'premium=' + freeMe.premium);
+    for (const made of freeMade) {
+      const cleanup = await fetch(`${BASE}/api/memorials/${made.id}`, { method: 'DELETE', headers: freeHeaders });
+      if (!cleanup.ok) check('무료 테마 추모관 정리', false, made.id);
+    }
+
     /* ── 설정값: 개인정보처리방침 URL · AI 영상 사이트 ── */
     const cfg = await (await fetch(`${BASE}/api/config`)).json();
     check('/api/config 에 개인정보처리방침 URL',
@@ -446,6 +470,9 @@ async function main() {
       (cfg.aiSites || []).map((s) => s.url).join(',') ===
       'https://www.canva.com,https://app.pixverse.ai,https://www.vidu.com',
       (cfg.aiSites || []).map((s) => s.name).join(' · '));
+    check('/api/config 테마 6종 유지(기존 API 호환)',
+      Array.isArray(cfg.themes) && cfg.themes.length === 6 && typeof cfg.premiumPricePi === 'number',
+      (cfg.themes || []).join(','));
     const healthPrivacy = await (await fetch(`${BASE}/api/health`)).json();
     check('/api/health 에도 방침 버전 노출', healthPrivacy.privacy && healthPrivacy.privacy.version === '2026-12-16');
     check('/api/health 에 약관 버전 노출', healthPrivacy.terms && healthPrivacy.terms.version === '2026-12-16');

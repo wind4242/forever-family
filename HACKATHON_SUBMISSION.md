@@ -31,7 +31,7 @@
 | 5 | **PiNet 연동** | ⚠️ 코드는 준비됨(로그인 없이 둘러보기 가능) | Ecosystem Directory 등록 + PiNet 서브도메인 신청 (4장) |
 | 6 | **개인정보처리방침** | ✅ 앱 하단·설정 모달 + **`GET /privacy`** (5개 언어) | 배포 후 URL을 제출 폼에 기입 (3장) |
 | 7 | 3분 이내 공개 데모 영상 | ❌ 없음 | 6장 스토리보드로 촬영 → YouTube 공개 |
-| 8 | Pi SDK v2.0 · Pi 인증/결제 | ✅ 구현 (서버 검증 포함) | 배포 후 `PI_API_KEY` 설정 |
+| 8 | Pi SDK v2.0 · Pi 인증 | ✅ 구현 (서버 검증 포함) | 결제는 사용하지 않음(모든 테마·기능 무료), 배포 후 `PI_API_KEY` 설정 |
 | 9 | 팀원 목록 | — | 팀원 전원 Hackathon 탭에서 등록했는지 확인 |
 
 ---
@@ -74,8 +74,9 @@ they have lost, and who want to keep revisiting the small, ordinary times they s
 
 How Pi is part of the experience: Pioneers sign in with Pi (Pi SDK v2.0, verified on the
 server), so there is no new username or password and every memorial belongs to a real,
-identity-verified person. Premium themes and the unlimited archive are unlocked with a Pi
-payment that is approved on the server; every payment is recorded on the Pi blockchain.
+identity-verified person. Every theme — Korean Hanji, Western Rose, Japanese Sakura, Chinese
+Lantern, Latin Marigold and Global Starlight — and every feature is free: there is no Pi
+payment and no locked theme. The settings screen says so in all five languages.
 ```
 
 **Category / keywords (폼에 항목이 있으면)**
@@ -134,7 +135,7 @@ PiNet 은 Pi 앱을 Pi Browser 밖(Chrome·Safari 등)에서도 열 수 있게 �
 ### PiNet 사용자가 막히지 않게 하는 조건 (이 앱의 현재 동작)
 - PiNet 방문자는 Pi 계정이 없어도 앱을 **볼 수 있어야** 합니다(첫 화면에서 곧바로 `Pi.authenticate` 를 호출하면 PiNet 사용 불가).
 - 이 앱은 첫 화면에 **「Pi 계정으로 시작하기」** 와 **「데모로 둘러보기」** 두 버튼이 있고, `Pi.authenticate` 는 **버튼을 눌렀을 때만** 실행됩니다. 예시 추모관·계절 영상·시청 플레이어까지 로그인 없이 둘러볼 수 있어 이 조건을 만족합니다.
-- Pi 로그인·결제가 필요한 지점(내 추모관 저장, 업로드, 프리미엄)에서만 Pi Browser 와 Pi 계정이 필요합니다.
+- Pi 로그인이 필요한 지점(내 추모관 저장, 업로드)에서만 Pi Browser 와 Pi 계정이 필요합니다. 테마와 기능은 모두 무료이며 결제 단계가 없습니다.
 
 ---
 
@@ -148,18 +149,18 @@ npm start                 # https 로 서비스하려면 리버스 프록시(Ngi
 
 | 변수 | 제출(심사) 시 권장값 | 설명 |
 |---|---|---|
-| `PI_API_KEY` | **개발자 포털의 Server API Key** | 결제 approve/complete 서버 검증에만 사용. 브라우저로 내려가지 않음 |
+| `PI_API_KEY` | **개발자 포털의 Server API Key** | Pi 로그인 토큰 검증(`/v2/me`)에 사용. 결제 API는 기존 호환용. 브라우저로 내려가지 않음 |
 | `PI_SANDBOX` | `false` (Mainnet 앱) | `true` 면 Testnet/Test-Pi |
 | `PI_DEMO_ALLOW` | `false` | 실서비스에서 데모 헤더 차단 |
 | `DATA_DIR` | 영구 볼륨 경로 (예: `/var/data`) | 재배포 시 데이터 유실 방지 |
 | `PRIVACY_CONTACT` | 본인 이메일 | `/privacy` 문의처 |
 | `PRIVACY_CONTROLLER` | `FOREVER FAMILY` | `/privacy` 운영자 표기 |
 | `MAX_UPLOAD_MB` | `100` | 파일 1개 최대 용량 |
-| `PREMIUM_PRICE_PI` | `1` | 프리미엄 결제 금액(Pi) |
+| `PREMIUM_PRICE_PI` | `1` | 기존 결제 API 응답용 금액(앱은 결제하지 않음 — 모든 테마·기능 무료) |
 
 - 앱 URL(HTTPS)을 Pi 개발자 포털의 **App URL** 로 등록하고, 같은 주소를 해커톤 제출 폼의 앱 URL로 넣습니다.
 - Pi SDK 는 `https://sdk.minepi.com/pi-sdk.js` (v2.0), 인증은 `Pi.authenticate(['username','payments'], ...)` → 서버가 `GET https://api.minepi.com/v2/me` 로 재검증합니다.
-- 결제는 `Pi.createPayment` → 서버 `POST /v2/payments/{id}/approve` → `POST /v2/payments/{id}/complete` 순서로만 프리미엄을 부여합니다.
+- 결제는 쓰지 않습니다. 서버의 `/api/pi/approve`·`/api/pi/complete` 는 기존 호환용으로만 남아 있으며, 앱 화면에는 결제 버튼이 없습니다.
 
 ---
 
@@ -173,6 +174,9 @@ npm start                 # https 로 서비스하려면 리버스 프록시(Ngi
 - [ ] 어떤 문제·필요를 해결하는지
 - [ ] **Pi 가 경험의 일부인 방식** (Pi 로그인, Pi 결제가 화면에 보이게)
 
+> 참고: 이 앱은 2026-12-17부터 6개 테마와 모든 기능을 **무료로 개방**해 결제 화면을 두지 않습니다.
+> Pi 통합은 **Pi 로그인과 서버 검증**으로 보여 줍니다(설정 화면 무료 이용 배지).
+
 ### 추천 스토리보드 (2:50 ~ 3:00)
 
 | 시간 | 화면 | 내레이션(요지) |
@@ -184,7 +188,7 @@ npm start                 # https 로 서비스하려면 리버스 프록시(Ngi
 | 1:40–2:15 | **동영상** 탭 → **추억 동영상 만들기** 시트에서 계절·취미 선택 → **추천 프롬프트 복사** → **AI 영상 사이트 3곳**·내 사이트 저장 → **시청 플레이어**(계절 파티클, 배경음악, AI 창작 배지) | 함께했던 취미를 계절 영상으로 다시 봅니다. 길이 1·2·5분, 음악 3종, AI 상상 장면은 항상 배지로 구분합니다. 외부 AI 사이트에 붙여넣을 프롬프트를 한 번에 복사하고, 자주 쓰는 사이트는 기기에 저장합니다. |
 | 2:15–2:35 | **AI 영상 만들기** 카드 → Canva 열기 → (만든 영상) 업로드 → 방금 만든 계절 영상에 함께 담김 | 외부 AI 사이트에서 만든 영상도 한 번에 담깁니다. 새 창이 막히면 '주소 복사'로 이어서 할 수 있습니다. |
 | 2:35–2:50 | **앱 하단 「개인정보처리방침」** → 모달(언어 전환) | 가족의 기록은 가족만 봅니다. 방침은 앱 안에서 5개 언어로 바로 볼 수 있습니다. |
-| 2:50–3:00 | **프리미엄 결제(Pi)** 화면 → 완료 → Pi Browser의 PiNet 주소 표시 | 결제는 Pi로, 승인과 검증은 서버에서 이뤄집니다. Pi Browser 밖에서는 PiNet 주소로도 열립니다. |
+| 2:50–3:00 | **설정 → 무료 이용 배지**(모든 테마·기능 무료) → Pi Browser의 PiNet 주소 표시 | 6개 테마와 모든 기능이 무료라 결제 없이 바로 쓸 수 있습니다. Pi 로그인과 데이터 검증은 서버에서 이뤄집니다. Pi Browser 밖에서는 PiNet 주소로도 열립니다. |
 
 **촬영 팁**
 - Pi Browser 에서 실제 화면으로 촬영하세요(Testnet 이면 상단 검정·노랑 줄무늬가 함께 보입니다).
@@ -208,7 +212,7 @@ npm start                 # https 로 서비스하려면 리버스 프록시(Ngi
 ```bash
 cd pi-family-memorial
 npm install
-npm test                # 문법 검사 + 서버 API 61개 + 화면(jsdom) 98개 = 159개 항목
+npm test                # 문법 검사 + 서버 API 77개 + 화면(jsdom) 213개 = 290개 항목
 npm run build:single    # pi-app-studio-single.html 최신화 (public/ 수정 후 필수)
 curl -s http://localhost:3000/privacy | head -5     # 방침 페이지 확인
 ```
@@ -217,7 +221,7 @@ curl -s http://localhost:3000/privacy | head -5     # 방침 페이지 확인
 - [ ] `.env` 에 `PI_API_KEY`·`PRIVACY_CONTACT` 를 넣었는가 (키는 저장소에 커밋하지 않기)
 - [ ] `/privacy` 가 배포 도메인에서 열리는가 (`?lang=ko`, `?lang=en` 둘 다)
 - [ ] Pi Browser 에서 Pi 로그인 → 추모관 생성 → 사진 업로드 → 계절 영상 시청이 되는가
-- [ ] Pi 결제(Test-Pi 또는 실제 Pi)가 approve → complete 까지 완료되는가
+- [ ] 설정 화면에 무료 이용 배지가 5개 언어로 보이고, 테마 6종에 잠금(🔒)·결제 버튼이 없는가
 - [ ] PiNet 주소가 발급되어 Pi Browser 밖에서 열리는가
 - [ ] 데모 영상이 3분 이내·공개 상태인가
 - [ ] 팀원 전원이 Hackathon 탭에 등록했는가
@@ -228,7 +232,7 @@ curl -s http://localhost:3000/privacy | head -5     # 방침 페이지 확인
 
 | 항목 | 상태 |
 |---|---|
-| Pi Browser 안에서의 실제 로그인·결제(Test-Pi/Mainnet) | **미확인** — Pi Browser·실계정이 필요한 단계 |
+| Pi Browser 안에서의 실제 로그인(Test-Pi/Mainnet) | **미확인** — Pi Browser·실계정이 필요한 단계 (앱은 결제를 쓰지 않음) |
 | PiNet 서브도메인 발급, Ecosystem Directory 등록 | **미확인** — Developer Portal 계정 작업 |
 | 외부 서버 배포·HTTPS | **미확인** — 이 저장소에는 배포 설정이 없습니다 |
 | 로고의 Pi 트레이드마크 적합성 | **미확인** — 가이드 대조는 사람이 판단해야 합니다 |

@@ -233,7 +233,6 @@ p { margin: 0; }
   padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--ink-soft);
 }
 .badge.accent { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 35%, transparent); }
-.badge.premium { color: var(--accent-2); border-color: color-mix(in srgb, var(--accent-2) 40%, transparent); }
 
 .empty {
   text-align: center; padding: 34px 18px; border: 1px dashed var(--line);
@@ -379,7 +378,6 @@ textarea { resize: vertical; min-height: 90px; line-height: 1.65; }
 }
 .theme-opt .nm { font-size: 12.5px; line-height: 1.35; }
 .theme-opt[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent); }
-.theme-opt .lock { position: absolute; top: 8px; right: 8px; font-size: 11px; }
 
 /* 공개 범위 */
 .vis-opt {
@@ -981,10 +979,9 @@ html[lang="zh"] .ai-prompt .prompt-seasons .chip { font-size: 11.5px; }
       'settings.loggedAs': '@{name} 님으로 로그인됨',
       'settings.demo': '데모 사용자로 체험 중',
       'settings.logout': '로그아웃',
-      'settings.premium': '프리미엄 정원',
-      'settings.premiumDesc': '프리미엄 테마 3종과 무제한 추억 보관함을 엽니다.',
-      'settings.upgrade': '{price} Pi로 열기',
-      'settings.premiumOn': '프리미엄 사용 중',
+      'settings.freeTitle': '무료 이용',
+      'settings.freeBadge': '모든 테마와 기능 무료',
+      'settings.freeDesc': '한국 한지·서양 로즈·일본 벚꽃·중국 연등·라틴 마리골드·글로벌 별빛 6개 테마와 모든 기능을 Pi 결제 없이 무료로 이용할 수 있어요.',
       'settings.data': '데이터',
       'settings.export': '내 기록 내려받기 (JSON)',
       'settings.reset': '이 기기의 데모 데이터 지우기',
@@ -1017,16 +1014,8 @@ html[lang="zh"] .ai-prompt .prompt-seasons .chip { font-size: 11.5px; }
       'backup.importEmpty': '불러올 추모관이 없습니다.',
       'backup.autoRestored': '서버가 비어 있어 기기에 저장돼 있던 추모관 {n}곳을 복원했습니다.',
       'backup.failed': '복원하지 못했습니다. 잠시 후 다시 시도해 주세요.',
-      'pay.title': '프리미엄 정원',
-      'pay.opening': 'Pi 지갑을 여는 중…',
-      'pay.approved': '결제를 승인했습니다.',
-      'pay.completed': '결제가 완료되었습니다. 프리미엄 정원이 열렸습니다.',
-      'pay.cancelled': '결제를 취소했습니다.',
-      'pay.incomplete': '미완료 결제를 정리했습니다.',
-      'pay.needPi': 'Pi 결제는 Pi Browser 안에서만 열립니다.',
-      'pay.demoTitle': '데모 결제',
-      'pay.demoNote': '지금은 데모 모드라 실제 Pi가 결제되지 않습니다. 프리미엄 기능을 미리 켜 둘까요?',
-      'pay.demoConfirm': '미리 켜 보기',
+      'pay.incomplete': '이전에 남은 미완료 결제를 정리했습니다.',
+      'pay.needPi': 'Pi 로그인은 Pi Browser 안에서만 열립니다.',
       'theme.kr-hanji': '국화 · 한지 정원',
       'theme.west-rose': '촛불 · 로즈 가든',
       'theme.jp-sakura': '선향 · 사쿠라',
@@ -1330,10 +1319,9 @@ html[lang="zh"] .ai-prompt .prompt-seasons .chip { font-size: 11.5px; }
       'settings.loggedAs': 'Signed in as @{name}',
       'settings.demo': 'Exploring as a demo user',
       'settings.logout': 'Sign out',
-      'settings.premium': 'Premium garden',
-      'settings.premiumDesc': 'Unlocks three premium themes and unlimited memory storage.',
-      'settings.upgrade': 'Unlock for {price} Pi',
-      'settings.premiumOn': 'Premium is active',
+      'settings.freeTitle': 'Free to use',
+      'settings.freeBadge': 'Every theme and feature is free',
+      'settings.freeDesc': 'All six themes — Korean Hanji, Western Rose, Japanese Sakura, Chinese Lantern, Latin Marigold and Global Starlight — and every feature are free, with no Pi payment.',
       'settings.data': 'Data',
       'settings.export': 'Download my records (JSON)',
       'settings.reset': 'Clear demo data on this device',
@@ -1366,16 +1354,8 @@ html[lang="zh"] .ai-prompt .prompt-seasons .chip { font-size: 11.5px; }
       'backup.importEmpty': 'There are no memorials to import.',
       'backup.autoRestored': 'The server was empty, so {n} memorials saved on this device were restored.',
       'backup.failed': 'Could not restore. Please try again in a moment.',
-      'pay.title': 'Premium garden',
-      'pay.opening': 'Opening the Pi wallet…',
-      'pay.approved': 'Payment approved.',
-      'pay.completed': 'Payment complete. The premium garden is open.',
-      'pay.cancelled': 'Payment cancelled.',
-      'pay.incomplete': 'An unfinished payment was cleared.',
-      'pay.needPi': 'Pi payments open only inside Pi Browser.',
-      'pay.demoTitle': 'Demo payment',
-      'pay.demoNote': 'You are in demo mode, so no real Pi is charged. Turn on premium features to try them?',
-      'pay.demoConfirm': 'Turn it on',
+      'pay.incomplete': 'An unfinished payment from before was cleared.',
+      'pay.needPi': 'Pi sign-in opens only inside Pi Browser.',
       'theme.kr-hanji': 'Chrysanthemum · Hanji garden',
       'theme.west-rose': 'Candlelight · Rose garden',
       'theme.jp-sakura': 'Incense · Sakura',
@@ -1679,10 +1659,9 @@ html[lang="zh"] .ai-prompt .prompt-seasons .chip { font-size: 11.5px; }
       'settings.loggedAs': '@{name} でログイン中',
       'settings.demo': 'デモユーザーとして利用中',
       'settings.logout': 'ログアウト',
-      'settings.premium': 'プレミアムガーデン',
-      'settings.premiumDesc': 'プレミアムテーマ3種と無制限の思い出保管庫が開きます。',
-      'settings.upgrade': '{price} Pi で開く',
-      'settings.premiumOn': 'プレミアム利用中',
+      'settings.freeTitle': '無料で利用',
+      'settings.freeBadge': 'すべてのテーマと機能が無料',
+      'settings.freeDesc': '韓国の韓紙からグローバルの星光まで、6つのテーマとすべての機能を Pi 決済なしで無料で利用できます。',
       'settings.data': 'データ',
       'settings.export': '記録をダウンロード（JSON）',
       'settings.reset': 'この端末のデモデータを消す',
@@ -1715,16 +1694,8 @@ html[lang="zh"] .ai-prompt .prompt-seasons .chip { font-size: 11.5px; }
       'backup.importEmpty': '読み込む追悼空間がありません。',
       'backup.autoRestored': 'サーバーが空だったため、端末に保存されていた追悼空間 {n}件を復元しました。',
       'backup.failed': '復元できませんでした。しばらくしてからもう一度お試しください。',
-      'pay.title': 'プレミアムガーデン',
-      'pay.opening': 'Pi ウォレットを開いています…',
-      'pay.approved': '支払いを承認しました。',
-      'pay.completed': '支払いが完了しました。プレミアムガーデンが開きました。',
-      'pay.cancelled': '支払いをキャンセルしました。',
-      'pay.incomplete': '未完了の支払いを整理しました。',
-      'pay.needPi': 'Pi の支払いは Pi Browser 内でのみ開きます。',
-      'pay.demoTitle': 'デモ支払い',
-      'pay.demoNote': 'デモモードのため実際の Pi は決済されません。プレミアム機能を先に有効にしますか。',
-      'pay.demoConfirm': '有効にする',
+      'pay.incomplete': '以前の未完了の支払いを整理しました。',
+      'pay.needPi': 'Pi ログインは Pi Browser 内でのみ行えます。',
       'theme.kr-hanji': '菊・韓紙の庭',
       'theme.west-rose': 'ろうそく・薔薇の庭',
       'theme.jp-sakura': 'お香・桜',
@@ -2028,10 +1999,9 @@ html[lang="zh"] .ai-prompt .prompt-seasons .chip { font-size: 11.5px; }
       'settings.loggedAs': '已登录 @{name}',
       'settings.demo': '正在以演示用户使用',
       'settings.logout': '退出登录',
-      'settings.premium': '高级花园',
-      'settings.premiumDesc': '解锁 3 种高级主题和无限回忆存储。',
-      'settings.upgrade': '以 {price} Pi 解锁',
-      'settings.premiumOn': '高级版使用中',
+      'settings.freeTitle': '免费使用',
+      'settings.freeBadge': '所有主题与功能免费',
+      'settings.freeDesc': '从韩国韩纸到全球星光，6 种主题和全部功能都无需 Pi 支付，可免费使用。',
       'settings.data': '数据',
       'settings.export': '下载我的记录（JSON）',
       'settings.reset': '清除本设备的演示数据',
@@ -2064,16 +2034,8 @@ html[lang="zh"] .ai-prompt .prompt-seasons .chip { font-size: 11.5px; }
       'backup.importEmpty': '没有可导入的纪念空间。',
       'backup.autoRestored': '服务器为空，已从本设备保存的备份中恢复 {n} 个纪念空间。',
       'backup.failed': '恢复失败。请稍后再试。',
-      'pay.title': '高级花园',
-      'pay.opening': '正在打开 Pi 钱包…',
-      'pay.approved': '支付已批准。',
-      'pay.completed': '支付完成，高级花园已开启。',
-      'pay.cancelled': '已取消支付。',
-      'pay.incomplete': '已处理未完成的支付。',
-      'pay.needPi': 'Pi 支付只能在 Pi Browser 中完成。',
-      'pay.demoTitle': '演示支付',
-      'pay.demoNote': '现在是演示模式，不会实际支付 Pi。要预先开启高级功能吗？',
-      'pay.demoConfirm': '开启',
+      'pay.incomplete': '已处理之前未完成的支付。',
+      'pay.needPi': 'Pi 登录只能在 Pi Browser 中完成。',
       'theme.kr-hanji': '菊花 · 韩纸花园',
       'theme.west-rose': '烛光 · 玫瑰花园',
       'theme.jp-sakura': '线香 · 樱花',
@@ -2377,10 +2339,9 @@ html[lang="zh"] .ai-prompt .prompt-seasons .chip { font-size: 11.5px; }
       'settings.loggedAs': 'Sesión de @{name}',
       'settings.demo': 'Explorando como usuario demo',
       'settings.logout': 'Cerrar sesión',
-      'settings.premium': 'Jardín premium',
-      'settings.premiumDesc': 'Desbloquea tres temas premium y almacenamiento sin límite.',
-      'settings.upgrade': 'Desbloquear por {price} Pi',
-      'settings.premiumOn': 'Premium activo',
+      'settings.freeTitle': 'Uso gratuito',
+      'settings.freeBadge': 'Todos los temas y funciones son gratis',
+      'settings.freeDesc': 'Los seis temas —Hanji coreano, Rosa occidental, Sakura japonés, Farol chino, Marigold latino y Luz estelar global— y todas las funciones son gratis, sin pago con Pi.',
       'settings.data': 'Datos',
       'settings.export': 'Descargar mis registros (JSON)',
       'settings.reset': 'Borrar los datos demo de este dispositivo',
@@ -2413,16 +2374,8 @@ html[lang="zh"] .ai-prompt .prompt-seasons .chip { font-size: 11.5px; }
       'backup.importEmpty': 'No hay memoriales para importar.',
       'backup.autoRestored': 'El servidor estaba vacío, así que se restauraron {n} memoriales guardados en este dispositivo.',
       'backup.failed': 'No se pudo restaurar. Inténtalo de nuevo en un momento.',
-      'pay.title': 'Jardín premium',
-      'pay.opening': 'Abriendo la cartera de Pi…',
-      'pay.approved': 'Pago aprobado.',
-      'pay.completed': 'Pago completado. El jardín premium está abierto.',
-      'pay.cancelled': 'Pago cancelado.',
-      'pay.incomplete': 'Se resolvió un pago pendiente.',
-      'pay.needPi': 'Los pagos con Pi solo se abren dentro de Pi Browser.',
-      'pay.demoTitle': 'Pago demo',
-      'pay.demoNote': 'Estás en modo demo, no se cobra Pi real. ¿Activar las funciones premium para probarlas?',
-      'pay.demoConfirm': 'Activarlo',
+      'pay.incomplete': 'Se resolvió un pago pendiente anterior.',
+      'pay.needPi': 'El inicio de sesión con Pi solo funciona dentro de Pi Browser.',
       'theme.kr-hanji': 'Crisantemo · Jardín de hanji',
       'theme.west-rose': 'Velas · Jardín de rosas',
       'theme.jp-sakura': 'Incienso · Sakura',
@@ -2633,13 +2586,13 @@ html[lang="zh"] .ai-prompt .prompt-seasons .chip { font-size: 11.5px; }
     }
   };
 
-  /* 테마 정의 — 문화권별 추모관 */
+  /* 테마 정의 — 문화권별 추모관 (2026-12-17부터 6개 테마 모두 무료 개방) */
   var THEMES = [
     { id: 'kr-hanji', culture: 'ko', icon: '🌼', premium: false, rites: ['flower', 'incense', 'candle', 'star'] },
     { id: 'west-rose', culture: 'en', icon: '🕯️', premium: false, rites: ['candle', 'flower', 'star', 'incense'] },
-    { id: 'jp-sakura', culture: 'ja', icon: '🌸', premium: true, rites: ['incense', 'flower', 'candle', 'star'] },
-    { id: 'cn-lantern', culture: 'zh', icon: '🏮', premium: true, rites: ['incense', 'candle', 'flower', 'star'] },
-    { id: 'lat-marigold', culture: 'es', icon: '🌺', premium: true, rites: ['candle', 'flower', 'star', 'incense'] },
+    { id: 'jp-sakura', culture: 'ja', icon: '🌸', premium: false, rites: ['incense', 'flower', 'candle', 'star'] },
+    { id: 'cn-lantern', culture: 'zh', icon: '🏮', premium: false, rites: ['incense', 'candle', 'flower', 'star'] },
+    { id: 'lat-marigold', culture: 'es', icon: '🌺', premium: false, rites: ['candle', 'flower', 'star', 'incense'] },
     { id: 'global-starlight', culture: 'en', icon: '✨', premium: false, rites: ['star', 'candle', 'flower', 'incense'] }
   ];
 
@@ -3425,7 +3378,7 @@ html[lang="zh"] .ai-prompt .prompt-seasons .chip { font-size: 11.5px; }
   <script>
 /* ============================================================
    Pi Family Memorial — 프론트엔드
-   - Pi SDK v2.0: Pi.init / Pi.authenticate / Pi.createPayment
+   - Pi SDK v2.0: Pi.init / Pi.authenticate (로그인 전용 · 결제 없음 · 모든 기능 무료)
    - 서버 API 모드 + 서버 없이도 동작하는 로컬(IndexedDB) 데모 모드
    ============================================================ */
 (function () {
@@ -5033,13 +4986,11 @@ html[lang="zh"] .ai-prompt .prompt-seasons .chip { font-size: 11.5px; }
         (data.subjectType === 'pet') + '"><span class="dot"></span><span><strong>🐾 ' +
         esc(t('subject.pet')) + '</strong><small>' + esc(t('create.petRelationPh')) + '</small></span></button>';
     var themeOpts = THEMES.map(function (th) {
-      var locked = th.premium && !S.premium;
       return '' +
         '<button class="theme-opt" type="button" data-action="pick-theme" data-theme="' + esc(th.id) + '"' +
           ' aria-pressed="' + (data.theme === th.id) + '">' +
           '<span class="sw" style="background:' + themeSwatchStyle(th.id) + '"></span>' +
           '<span class="nm">' + esc(themeName(th.id)) + '</span>' +
-          (locked ? '<span class="lock">🔒</span>' : (th.premium ? '<span class="lock">✨</span>' : '')) +
         '</button>';
     }).join('');
 
@@ -5227,15 +5178,11 @@ html[lang="zh"] .ai-prompt .prompt-seasons .chip { font-size: 11.5px; }
             (S.user ? '<div class="row"><span class="lbl"></span><button class="btn btn-small btn-ghost" type="button" data-action="logout">' + esc(t('settings.logout')) + '</button></div>' : '') +
           '</div>' +
         '</div>' +
-        '<div class="settings-group">' +
-          '<h3>' + esc(t('settings.premium')) + '</h3>' +
+        '<div class="settings-group" data-free-group>' +
+          '<h3>' + esc(t('settings.freeTitle')) + '</h3>' +
           '<div class="card">' +
-            '<p class="small muted">' + esc(t('settings.premiumDesc')) + '</p>' +
-            '<div style="margin-top:10px">' +
-              (S.premium
-                ? '<span class="badge premium">✨ ' + esc(t('settings.premiumOn')) + '</span>'
-                : '<button class="btn btn-small btn-primary" type="button" data-action="premium">' + esc(t('settings.upgrade', { price: S.config.premiumPricePi })) + '</button>') +
-            '</div>' +
+            '<div class="row"><span class="badge accent" data-free-badge>🎁 ' + esc(t('settings.freeBadge')) + '</span></div>' +
+            '<p class="small muted" style="padding:0 4px 12px;margin:0;line-height:1.55">' + esc(t('settings.freeDesc')) + '</p>' +
           '</div>' +
         '</div>' +
         '<div class="settings-group" data-backup-group>' +
@@ -5577,12 +5524,10 @@ html[lang="zh"] .ai-prompt .prompt-seasons .chip { font-size: 11.5px; }
     var m = S.memorial;
     if (!m) return;
     var themeOpts = THEMES.map(function (th) {
-      var locked = th.premium && !S.premium;
       return '<button class="theme-opt" type="button" data-action="set-theme" data-theme="' + esc(th.id) + '"' +
         ' aria-pressed="' + (m.theme === th.id) + '">' +
         '<span class="sw" style="background:' + themeSwatchStyle(th.id) + '"></span>' +
-        '<span class="nm">' + esc(themeName(th.id)) + '</span>' +
-        (locked ? '<span class="lock">🔒</span>' : '') + '</button>';
+        '<span class="nm">' + esc(themeName(th.id)) + '</span></button>';
     }).join('');
     openSheet('' +
       '<div class="sheet">' +
@@ -6881,54 +6826,6 @@ html[lang="zh"] .ai-prompt .prompt-seasons .chip { font-size: 11.5px; }
     }
   }
 
-  async function payPremium() {
-    var price = Number(S.config.premiumPricePi || 1);
-    if (!window.Pi || !S.user || S.user.demo || S.mode !== 'server') {
-      confirmSheet(t('pay.demoNote'), function () {
-        Data.setPremium(true);
-        closeModal();
-        toast(t('pay.completed'), 3000);
-        render();
-      }, t('pay.demoConfirm'));
-      return;
-    }
-    busy(t('pay.opening'));
-    try {
-      await new Promise(function (resolve, reject) {
-        window.Pi.createPayment({
-          amount: price,
-          memo: t('pay.title') + ' · Pi Family Memorial',
-          metadata: { kind: 'premium', uid: S.user.uid }
-        }, {
-          onReadyForServerApproval: function (paymentId) {
-            http('POST', '/api/pi/approve', { paymentId: paymentId })
-              .then(function () { toast(t('pay.approved')); })
-              .catch(function (err) { console.warn(err); });
-          },
-          onReadyForServerCompletion: function (paymentId, txid) {
-            http('POST', '/api/pi/complete', { paymentId: paymentId, txid: txid })
-              .then(function (res) {
-                Data.setPremium(Boolean(res.premium));
-                toast(t('pay.completed'), 3400);
-                resolve();
-                render();
-              })
-              .catch(function (err) { reject(err); });
-          },
-          onCancel: function () {
-            toast(t('pay.cancelled'));
-            reject(new Error(t('pay.cancelled')));
-          },
-          onError: function (err) { reject(err || new Error(t('common.error'))); }
-        });
-      });
-    } catch (err) {
-      if (err && err.message && err.message !== t('pay.cancelled')) toast(err.message, 3200);
-    } finally {
-      unbusy();
-    }
-  }
-
   function downloadJson(obj, filename) {
     var blob = new Blob([JSON.stringify(obj, null, 2)], { type: 'application/json' });
     var url = URL.createObjectURL(blob);
@@ -7109,12 +7006,6 @@ html[lang="zh"] .ai-prompt .prompt-seasons .chip { font-size: 11.5px; }
         case 'open-memorial': closeModal(); openMemorial(id); break;
         case 'pick-theme': {
           var themeId = trigger.getAttribute('data-theme');
-          var meta = themeMeta(themeId);
-          if (meta.premium && !S.premium) {
-            toast(t('settings.premium') + ' · ' + t('settings.upgrade', { price: S.config.premiumPricePi }), 2400);
-            payPremium();
-            return;
-          }
           createHtml._data = createHtml._data || { visibility: 'private' };
           createHtml._data.theme = themeId;
           // 입력값 보존을 위해 현재 값 저장
@@ -7226,8 +7117,6 @@ html[lang="zh"] .ai-prompt .prompt-seasons .chip { font-size: 11.5px; }
         case 'mem-settings': memorialSettingsSheet(); break;
         case 'set-theme': {
           var tid = trigger.getAttribute('data-theme');
-          var tm = themeMeta(tid);
-          if (tm.premium && !S.premium) { toast(t('settings.premium'), 2200); return; }
           Data.updateMemorial(S.memorial.id, { theme: tid }).then(function (m) {
             S.memorial.theme = m.theme;
             S.lastTheme = m.theme;
@@ -7275,7 +7164,6 @@ html[lang="zh"] .ai-prompt .prompt-seasons .chip { font-size: 11.5px; }
           if (fn) fn();
           break;
         }
-        case 'premium': payPremium(); break;
         case 'export':
           Data.exportAll().then(function (data) {
             downloadJson(data, 'pi-family-memorial-' + new Date().toISOString().slice(0, 10) + '.json');

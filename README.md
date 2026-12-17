@@ -38,7 +38,7 @@ pi-family-memorial/
 │   ├── index.html
 │   ├── styles.css               # 문화권 테마 · 모바일 우선 UI
 │   ├── i18n.js                  # 5개 언어 문자열 + 테마·계절 + AI 사이트 + 개인정보처리방침
-│   └── app.js                   # 화면·업로드·Pi 인증/결제·로컬 폴백·방침 모달
+│   └── app.js                   # 화면·업로드·Pi 인증·로컬 폴백·방침 모달
 ├── pi-app-studio-single.html    # Pi App Studio 업로드용 단일 파일 번들 (자동 생성)
 ├── scripts/
 │   ├── build-single.mjs         # 단일 번들 생성기 (npm run build:single)
@@ -84,12 +84,12 @@ npm run dom       # 브라우저 화면(단일 번들)만 확인 — 개발 의�
 | 변수 | 기본값 | 설명 |
 |---|---|---|
 | `PORT` | `3000` | 서버 포트 |
-| `PI_API_KEY` | (없음) | Pi 개발자 포털의 **Server API Key**. 없으면 결제만 비활성(503) |
+| `PI_API_KEY` | (없음) | Pi 개발자 포털의 **Server API Key**. 없으면 Pi 로그인 검증·결제 API 비활성(503) |
 | `PI_SANDBOX` | `true` | `true`=Testnet/Test-Pi, `false`=Mainnet/실제 Pi |
 | `PI_DEMO_ALLOW` | `true` | 일반 브라우저에서 데모 사용자로 API 사용 허용. **실서비스에서는 `false`** |
 | `MAX_UPLOAD_MB` | `100` | 파일 1개 최대 용량 |
 | `DATA_DIR` | `./data` | 데이터 저장 위치 (배포 시 영구 볼륨 경로 권장) |
-| `PREMIUM_PRICE_PI` | `1` | 프리미엄(테마·무제한 보관함) 결제 금액 (Pi) |
+| `PREMIUM_PRICE_PI` | `1` | 기존 결제 API 응답용 금액. 앱은 결제하지 않으며 **모든 테마·기능 무료** |
 | `PRIVACY_CONTACT` | (없음) | `/privacy` 문의처(이메일 등). 없으면 "Pi 개발자 콘솔에 등록된 앱 담당자"로 표시 |
 | `PRIVACY_CONTROLLER` | `FOREVER FAMILY` | `/privacy` 에 표시되는 운영자 이름 |
 
@@ -99,7 +99,7 @@ npm run dom       # 브라우저 화면(단일 번들)만 확인 — 개발 의�
 
 ## 3. Pi 개발자 포털(`develop.pi`) 앱 등록
 
-Pi 앱은 **Pi Browser 안에서** 열려야 Pi 로그인·결제가 동작합니다.
+Pi 앱은 **Pi Browser 안에서** 열려야 Pi 로그인이 동작합니다.
 
 1. Pi Browser(또는 Pi Desktop 앱)에서 `pi://develop.pinet.com` → **Pi Developer Portal** 접속
    (웹 주소: `https://develop.pi` / `https://developers.minepi.com`)
@@ -111,15 +111,14 @@ Pi 앱은 **Pi Browser 안에서** 열려야 Pi 로그인·결제가 동작합�
 3. 앱 상세 → **Checklist** 를 순서대로 진행
    - 호스팅 설정 → 앱 지갑(Wallet) 연결 → **Code Your App** → 나머지 항목
 4. **API Key** 를 복사해 `.env` 의 `PI_API_KEY` 에 넣고 서버를 재시작합니다.
-   - Testnet 앱 → Test-Pi 결제, Mainnet 앱 → 실제 Pi 결제
+   - Testnet 앱 → Testnet 환경, Mainnet 앱 → 실제 환경 (이 앱은 결제 기능을 쓰지 않습니다)
 5. 등록한 **App URL** 을 Pi Browser 주소창에 입력해 접속하면 Pi 계정 인증 창이 뜹니다.
    (Testnet 앱은 화면 상단에 검정·노랑 줄무늬가 표시됩니다.)
 
 > 흐름 참고: Pi 측 문서는 `sdk.minepi.com/pi-sdk.js` 로드 → `Pi.init({version:'2.0', sandbox})` →
-> `Pi.authenticate(['username','payments'], onIncompletePaymentFound)` →
-> `Pi.createPayment(...)` → 서버에서 `POST /v2/payments/{paymentId}/approve` →
-> `POST /v2/payments/{paymentId}/complete` (body `{ "txid": "..." }`) 순서입니다.
-> 사용자 검증은 `GET https://api.minepi.com/v2/me` 에 `Authorization: Bearer <accessToken>`.
+> `Pi.authenticate(['username','payments'], onIncompletePaymentFound)` → 사용자 검증은
+> `GET https://api.minepi.com/v2/me` 에 `Authorization: Bearer <accessToken>`.
+> 이 앱은 **결제를 쓰지 않습니다**(6개 테마·모든 기능 무료). 서버의 결제 승인/완료 API는 기존 호환용으로만 남아 있습니다.
 
 ---
 
@@ -136,8 +135,8 @@ Pi App Studio 는 코드 **다운로드/업로드** 기능을 지원합니다(20
 `pi-app-studio-single.html` 은 CSS·JS·다국어·테마가 **모두 한 파일에 인라인**된 버전입니다.
 백엔드가 없으므로 그 안에서는 자동으로 **로컬 저장 모드(IndexedDB)** 로 동작하고,
 Pi 로그인은 Pi Browser 안에서 그대로 동작합니다.
-결제(프리미엄)만 서버가 필요하므로, 실제 결제를 붙이려면 3번의 서버 배포 후
-`public/index.html` 버전을 앱 URL로 등록하는 구성을 권장합니다.
+앱은 6개 테마와 모든 기능을 **무료로 개방**해 결제가 필요 없습니다. 서버는 추모관 저장·사진 업로드·방명록에
+쓰이므로, 서버 저장까지 쓰려면 3번의 서버 배포 후 `public/index.html` 버전을 앱 URL로 등록하는 구성을 권장합니다.
 
 > 단일 파일을 수정할 때는 `public/` 원본을 고친 뒤 `npm run build:single` 로 다시 만드세요.
 > (직접 고치면 다음 생성 때 덮어써집니다.)
@@ -148,7 +147,7 @@ Pi 로그인은 Pi Browser 안에서 그대로 동작합니다.
 
 ### 5-1. 시작
 - **Pi 계정으로 시작하기** → Pi Browser 안에서 `Pi.authenticate` 실행, `accessToken` 을 서버에서 `/v2/me` 로 재검증
-- **데모로 둘러보기** → 일반 브라우저에서도 모든 기능 체험 (Pi 결제만 데모 처리)
+- **데모로 둘러보기** → 일반 브라우저에서도 모든 기능 체험 (Pi 로그인 없이 바로 시작)
 
 ### 5-2. 추모관 만들기
 - **대상 유형**: 사람(가족) / 반려동물 — 반려동물을 고르면 이름·관계 안내와 계절 프리셋이 반려동물용으로 바뀝니다.
@@ -213,7 +212,7 @@ Pi 로그인은 Pi Browser 안에서 그대로 동작합니다.
 ### 5-7. 설정
 - 5개 언어 전환 (언어 선택은 기기에 저장)
 - 계정 상태, 저장 방식(서버 / 이 기기) 표시
-- **프리미엄 정원**: `Pi.createPayment` 로 프리미엄 테마 3종 + 무제한 보관함 해제
+- **모두 무료**: 한국 한지·서양 로즈·일본 벚꽃·중국 연등·라틴 마리골드·글로벌 별빛 **6개 테마와 모든 기능을 Pi 결제 없이** 이용 — 설정 화면에 5개 언어 무료 개방 안내 배지를 표시하고, 유료 결제 버튼은 없습니다
 - **내 기록 내려받기(JSON)**, 이 기기의 데모 데이터 지우기
 - **개인정보처리방침** 바로가기(정보 영역)
 
@@ -232,11 +231,11 @@ Pi 로그인은 Pi Browser 안에서 그대로 동작합니다.
 | Method | 경로 | 인증 | 설명 |
 |---|---|---|---|
 | GET | `/api/health` | — | 서버 상태, sandbox 여부, 데모 인증 허용 여부 |
-| GET | `/api/config` | — | 프론트 설정값(테마·가격·업로드 한도) |
+| GET | `/api/config` | — | 프론트 설정값(테마·업로드 한도, 가격은 호환용) |
 | POST | `/api/auth/verify` | body `accessToken` | Pi `/v2/me` 로 토큰 검증 후 사용자 등록 |
-| GET | `/api/pi/me` | Bearer / X-Demo-Uid | 내 Pi 사용자 정보(+프리미엄 여부) |
-| POST | `/api/pi/approve` | Bearer / X-Demo-Uid | `POST /v2/payments/{id}/approve` (Server Key) |
-| POST | `/api/pi/complete` | Bearer / X-Demo-Uid | `POST /v2/payments/{id}/complete` `{txid}` → 프리미엄 부여 |
+| GET | `/api/pi/me` | Bearer / X-Demo-Uid | 내 Pi 사용자 정보(기존 `premium` 필드도 그대로 반환) |
+| POST | `/api/pi/approve` | Bearer / X-Demo-Uid | 기존 결제 API 호환용 — 앱은 결제를 호출하지 않음 |
+| POST | `/api/pi/complete` | Bearer / X-Demo-Uid | 기존 결제 API 호환용 — 과거 결제 검증 시에만 premium 기록 |
 | GET | `/api/memorials?scope=mine\|public` | 선택 | 추모관 목록 |
 | POST | `/api/memorials` | 필요 | 추모관 생성 |
 | GET | `/api/memorials/:id` | 선택 | 상세 + 방명록 (비공개는 403) |
@@ -286,7 +285,7 @@ data/
 
 - **테마 추가**: `public/i18n.js` 의 `THEMES` 에 항목 추가 → `public/styles.css` 에 `body[data-theme="새id"] { --bg … }` 변수 세트 추가 → `app.js` 의 `themeSwatchStyle()` 에 미리보기 그라데이션 추가
 - **언어 추가**: `public/i18n.js` 의 `LANGS` 와 `STRINGS` 에 같은 키 세트 추가
-- **결제 금액**: `.env` 의 `PREMIUM_PRICE_PI`
+- **결제 금액**: `.env` 의 `PREMIUM_PRICE_PI` (기존 API 호환용 — 앱은 결제하지 않음)
 - **추모 의식 추가**: `server.js` 의 `TRIBUTE_TYPES` + `app.js` 의 `icons`/`riteButtonsHtml`
 - **계절·취미 프리셋 추가**: `public/i18n.js` 의 `ACTIVITIES`(사람 공용 활동 id) 와 `SEASONS[].petPresets`(반려동물) 추가
   + 같은 파일 `STRINGS` 의 `act.<id>` / `actpet.<계절>.<id>` 문구 추가 (5개 언어 모두)
@@ -330,16 +329,17 @@ data/
 
 `npm test` (= `node --check` 문법 검사 + `scripts/smoke-test.mjs` + `scripts/dom-test.mjs`):
 ```
-서버 API 스모크 — 61개 항목 전부 성공
+서버 API 스모크 — 77개 항목 전부 성공
   계절 영상: 생성/목록/단건/수정/삭제, 인증·타인·없는 계절·장면 없음·길이 오류 차단,
             전체 장면 자동 포함, 장면 선택(타인 id 무시), 비공개 열람 차단,
             제작 방식(AI)·길이·음악 저장, 추억 삭제 시 장면 정리, 추모관 삭제 시 함께 삭제,
-            상세 seasonalCount · /api/health counts 반영, 대상 유형(person → pet)
+            상세 seasonalCount · /api/health counts 반영, 대상 유형(person → pet),
+            무료 개방(이전 유료 테마 3종 결제 없이 생성) · 기존 /api/config 결제 응답 호환
   개인정보처리방침: GET /privacy(영문 기본) · ?lang=ko · ?lang=ja · Accept-Language 자동 선택 ·
             알 수 없는 언어 → 영문, HTML·nosniff·Vary 헤더, index.html 로 대체되지 않음,
             방침 핵심 3요소(수집·목적·미판매)·uid/username 명시, 앱 하단 바로가기 존재,
             /api/config·/api/health 의 privacy 메타, AI 영상 사이트 3곳
-브라우저 화면(jsdom) — 192개 항목 전부 성공
+브라우저 화면(jsdom) — 213개 항목 전부 성공
   로컬 모드(단일 번들): 웰컴 → 데모 로그인 → **하단 개인정보처리방침 모달(KO→EN→JA→KO, 10개 항목)** →
   설정 정보 영역 바로가기 → 예시 추모관 → **주요 버튼 터치 요약 말풍선(문구 5개 언어·위/아래 배치·
   꼬리 중앙 정렬·화면 밖 클램핑·다른 버튼으로 이동·2.6초 자동 숨김·시트 열면 정리·탭/필터 동작 유지)**
@@ -357,11 +357,11 @@ data/
 - 단일 번들(`pi-app-studio-single.html`, 로컬 저장 모드)은 위 흐름을 jsdom 에서 실제 클릭으로 확인했습니다.
 - 서버 모드(`public/index.html` + Express)는 jsdom 의 `fetch` 를 실제 서버로 연결해 같은 흐름으로 확인했고,
   저장된 계절 기록을 API 로 다시 읽어 서버 쪽 값(계절·길이·음악·장면 수)까지 대조했습니다.
-- 서버 API 61개는 실제 Express 서버를 임시 데이터 폴더로 띄워 검증합니다.
-- 5개 언어(`ko`,`en`,`ja`,`zh`,`es`)의 **키 세트가 모두 동일**한지(337개 키)와, 개인정보처리방침 10개 항목이
-  5개 언어 모두 채워졌는지 테스트에서 검사합니다.
+- 서버 API 77개는 실제 Express 서버를 임시 데이터 폴더로 띄워 검증합니다.
+- 5개 언어(`ko`,`en`,`ja`,`zh`,`es`)의 **키 세트가 모두 동일**한지(333개 키)와, 개인정보처리방침 10개 항목이
+  5개 언어 모두 채워졌는지, 무료 개방 안내 문구가 5개 언어에 있는지 테스트에서 검사합니다.
 
-> Pi Browser · 실제 Pi 결제(Test-Pi/Mainnet)는 이 환경에서 실행할 수 없어 **미검증**입니다.
+> Pi Browser · 실제 Pi 로그인은 이 환경에서 실행할 수 없어 **미검증**입니다(앱은 결제 기능을 쓰지 않습니다).
 > WebM 저장(MediaRecorder)도 헤드리스 환경에는 없어 버튼이 숨겨지는지만 확인했고, 실제 녹화는 **미검증**입니다.
 > 외부 AI 영상 생성 서비스는 호출하지 않으므로, AI 상상 모드의 장면은 앱이 절차적으로 그린 이미지입니다.
 > Canva·PixVerse·Vidu 는 **링크와 주소 복사만** 제공하며, 실제 영상 생성은 그 사이트에서 이용자가 합니다(**미확인**).
