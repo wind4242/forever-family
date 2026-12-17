@@ -4191,7 +4191,7 @@
     var W = Math.round((rect.width || 0) * dpr);
     var H = Math.round((rect.height || 0) * dpr);
     if (W < 80 || H < 80) { W = 720; H = 1280; }
-    if (W > 1600) { H = Math.round(H * 1600 / W); W = 1600; }
+    if (W > 1280) { H = Math.round(H * 1280 / W); W = 1280; }
     canvas.width = W;
     canvas.height = H;
   }
@@ -4599,8 +4599,15 @@
     var canvas = document.createElement('canvas');
     canvas.width = W;
     canvas.height = H;
-    var g = canvas.getContext ? canvas.getContext('2d') : null;
+    canvas.className = 'pl-export-canvas';
+    /* 화면 밖 캔버스를 GPU 로 계속 그리면 시간이 지나며 캡처가 멈추는 경우가 있어,
+       CPU 래스터(willReadFrequently)로 그린 캔버스를 문서에 붙여 두고 녹화합니다. */
+    var g = null;
+    try { g = canvas.getContext ? canvas.getContext('2d', { alpha: false, willReadFrequently: true }) : null; } catch (e) { g = null; }
+    if (!g) { try { g = canvas.getContext ? canvas.getContext('2d') : null; } catch (e2) { g = null; } }
     if (!g) { toast(t('player.saveUnsupported'), 4200); return; }
+    try { document.body.appendChild(canvas); } catch (e) { /* 문서에 못 붙여도 계속 */ }
+    Player.exportCanvas = canvas;
     var mime = pickRecorderMime();
     var ext = recExtension(mime);
     var stream = null;
@@ -4689,10 +4696,21 @@
       try { Player.recorder.stop(); } catch (e) { finishRecording([], '', ''); }
     }
   }
+  function dropExportCanvas() {
+    var canvas = Player.exportCanvas;
+    Player.exportCanvas = null;
+    if (!canvas) return;
+    try {
+      canvas.width = 1;
+      canvas.height = 1;
+      if (canvas.parentNode) canvas.parentNode.removeChild(canvas);
+    } catch (e) { /* ignore */ }
+  }
   function finishRecording(chunks, mime, fileName) {
     Player.recording = false;
     Player.exporting = false;
     Player.recorder = null;
+    dropExportCanvas();
     if (Player.exportTimer) {
       try { window.clearInterval(Player.exportTimer); } catch (e) { /* ignore */ }
       Player.exportTimer = null;
@@ -4738,6 +4756,7 @@
       try { window.cancelAnimationFrame(Player.exportRaf); } catch (e) { /* ignore */ }
       Player.exportRaf = null;
     }
+    dropExportCanvas();
     if (Player.raf) {
       try { window.cancelAnimationFrame(Player.raf); } catch (e) { /* ignore */ }
       Player.raf = null;
