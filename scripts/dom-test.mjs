@@ -162,7 +162,7 @@ async function main() {
     'seasonal.watch', 'seasonal.useAll', 'seasonal.noMemories',
     'ai.prompt.title', 'ai.prompt.badge', 'ai.prompt.desc', 'ai.prompt.langKo', 'ai.prompt.langEn', 'ai.prompt.aria',
     'ai.prompt.copy', 'ai.prompt.copied', 'ai.prompt.copyFailed', 'ai.prompt.generic', 'ai.prompt.season',
-    'ai.prompt.activity', 'ai.prompt.custom', 'ai.sites',
+    'ai.prompt.activity', 'ai.prompt.custom', 'ai.prompt.another', 'ai.prompt.anotherAria', 'ai.sites',
     'ai.custom.title', 'ai.custom.desc', 'ai.custom.name', 'ai.custom.url', 'ai.custom.save', 'ai.custom.saved',
     'ai.custom.deleted', 'ai.custom.badUrl', 'ai.custom.dup', 'ai.custom.full', 'ai.custom.listTitle',
     'tip.promptCopy', 'tip.promptLang', 'tip.siteSave', 'tip.siteDelete'];
@@ -196,6 +196,78 @@ async function main() {
   check('공용 활동 한국어 라벨',
     sharedActs.map((id) => I18N.STRINGS.ko['act.' + id]).join(',') === '산책,낚시,등산,골프,수영',
     sharedActs.map((id) => I18N.STRINGS.ko['act.' + id]).join(' / '));
+
+  /* ── 계절 4 × 활동 5(+반려동물·직접 입력) 장면 은행 ──
+     같은 계절·활동이라도 세 가지 분위기의 다른 장면이 나와야 합니다. */
+  const prompts = w0.PFM.Prompts || {};
+  const bank = prompts.bank || {};
+  const seasonsKo = { spring: '봄', summer: '여름', autumn: '가을', winter: '겨울' };
+  const seasonIds4 = ['spring', 'summer', 'autumn', 'winter'];
+  const bankProblems = [];
+  seasonIds4.forEach((season) => {
+    sharedActs.forEach((act) => {
+      const list = (bank[season] || {})[act];
+      if (!Array.isArray(list) || list.length < 3) { bankProblems.push(season + '/' + act + ':count'); return; }
+      list.forEach((entry, i) => {
+        if (!entry || !String(entry.ko || '').trim() || !String(entry.en || '').trim()) bankProblems.push(season + '/' + act + '#' + i + ':empty');
+      });
+    });
+  });
+  check('계절 4 × 활동 5 = 20개 조합마다 장면 3가지 이상', bankProblems.length === 0, bankProblems.slice(0, 6).join(', ') || '20조합 × 3장면');
+
+  const comboProblems = [];
+  const distinctProblems = [];
+  seasonIds4.forEach((season) => {
+    sharedActs.forEach((act) => {
+      const label = I18N.STRINGS.ko['act.' + act];
+      const koTexts = [0, 1, 2].map((v) => prompts.build(season, act, '', 'ko', v));
+      const enTexts = [0, 1, 2].map((v) => prompts.build(season, act, '', 'en', v));
+      koTexts.forEach((text, v) => {
+        if (!text.includes(seasonsKo[season])) comboProblems.push(season + '/' + act + '#ko' + v + ':계절');
+        if (!text.includes(label)) comboProblems.push(season + '/' + act + '#ko' + v + ':활동');
+        if (text.length < 80) comboProblems.push(season + '/' + act + '#ko' + v + ':짧음');
+        const en = enTexts[v];
+        if (!new RegExp(season, 'i').test(en)) comboProblems.push(season + '/' + act + '#en' + v + ':계절');
+        if (!/no text/i.test(en) || !/watermark/i.test(en)) comboProblems.push(season + '/' + act + '#en' + v + ':no-text');
+        if (!/(camera|35mm|film|shot)/i.test(en)) comboProblems.push(season + '/' + act + '#en' + v + ':카메라·필름');
+        if (en.split(/\s+/).length < 30) comboProblems.push(season + '/' + act + '#en' + v + ':짧음');
+      });
+      if (new Set(koTexts).size !== 3 || new Set(enTexts).size !== 3) distinctProblems.push(season + '/' + act);
+    });
+  });
+  check('20개 조합 모두 계절·활동이 담긴 구체적 장면 생성', comboProblems.length === 0, comboProblems.slice(0, 6).join(', ') || 'ok');
+  check('같은 조합의 세 장면이 서로 다름(한국어·영어)', distinctProblems.length === 0, distinctProblems.slice(0, 6).join(', ') || 'ok');
+  check('영어 프롬프트에 카메라 무빙·35mm 필름·실사 지시·no text no watermark',
+    /slow lateral camera move/i.test(prompts.build('spring', 'walk', '', 'en', 0)) &&
+    /35mm film look/i.test(prompts.build('spring', 'walk', '', 'en', 0)) &&
+    /handheld camera/i.test(prompts.build('winter', 'fishing', '', 'en', 2)),
+    prompts.build('spring', 'walk', '', 'en', 0).slice(0, 90));
+  check('어색한 조합 없음 — 봄+수영에 벚꽃·나들이가 섞이지 않음',
+    !/벚꽃|꽃잎/.test(prompts.build('spring', 'swimming', '', 'ko', 0)) &&
+    /온수풀|수영/.test(prompts.build('spring', 'swimming', '', 'ko', 0)) &&
+    !/눈|얼음/.test(prompts.build('summer', 'swimming', '', 'ko', 0)),
+    prompts.build('spring', 'swimming', '', 'ko', 0).slice(0, 70));
+  check('겨울+낚시에 패딩·보온병·김 같은 겨울 묘사',
+    /패딩|목도리/.test(prompts.build('winter', 'fishing', '', 'ko', 0)) &&
+    /보온병/.test(prompts.build('winter', 'fishing', '', 'ko', 0)),
+    prompts.build('winter', 'fishing', '', 'ko', 0).slice(0, 70));
+  const customPromptKo = prompts.build('winter', 'custom', '손주와 눈사람 만들기', 'ko', 1);
+  const customPromptEn = prompts.build('winter', 'custom', '손주와 눈사람 만들기', 'en', 1);
+  check('직접 입력 활동도 계절에 맞는 세 가지 장면',
+    customPromptKo.includes('손주와 눈사람 만들기') && customPromptKo.includes('겨울') &&
+    customPromptEn.includes('손주와 눈사람 만들기') &&
+    new Set([0, 1, 2].map((v) => prompts.build('autumn', 'custom', '손녀와 그림 그리기', 'ko', v))).size === 3,
+    customPromptKo.slice(0, 60));
+  const petBank = prompts.petBank || {};
+  const petProblems = [];
+  seasonIds4.forEach((season) => {
+    const presets = (I18N.SEASONS.filter((s) => s.id === season)[0] || {}).petPresets || [];
+    presets.forEach((preset) => {
+      const list = (petBank[season] || {})[preset];
+      if (!Array.isArray(list) || list.length < 3) petProblems.push(season + '/' + preset + ':count');
+    });
+  });
+  check('반려동물 계절 프리셋 16개도 장면 3가지씩', petProblems.length === 0, petProblems.slice(0, 5).join(', ') || '16프리셋 × 3장면');
 
   /* ── 터치 요약 말풍선 문구(5개 언어) ── */
   const tipKeys = Object.keys(I18N.STRINGS.ko).filter((key) => key.indexOf('tip.') === 0);
@@ -562,10 +634,17 @@ async function main() {
     defaultPrompt.length > 40 && defaultPrompt.includes('김순자') && /(봄|여름|가을|겨울)/.test(defaultPrompt) &&
     defaultPrompt.includes('산책'),
     defaultPrompt.slice(0, 70));
-  check('프롬프트 언어 선택(한국어/영어) · 복사 버튼',
+  check('프롬프트 언어 선택(한국어/영어) · 🔄 다른 장면 · 복사 버튼',
     ui.all('[data-action="prompt-lang"][data-loc="hub"]').length === 2 &&
+    Boolean(ui.query('#aiHub [data-action="prompt-another"][data-loc="hub"]')) &&
     Boolean(ui.query('#aiHub [data-action="prompt-copy"][data-loc="hub"]')),
     ui.text('#aiHub .prompt-copy'));
+  check('「🔄 다른 장면」은 언어 버튼과 같은 줄에 있음',
+    (() => {
+      const row = ui.query('[data-prompt-card="hub"] .prompt-langs');
+      return Boolean(row) && Boolean(row.querySelector('[data-action="prompt-another"]')) &&
+        row.querySelectorAll('[data-action="prompt-lang"]').length === 2;
+    })(), 'prompt-langs');
   const promptActLabels = ui.all('[data-action="prompt-activity"][data-loc="hub"]').map((b) => b.textContent.trim());
   check('프롬프트 계절 4 · 활동 6(산책·낚시·등산·골프·수영·직접 입력)',
     ui.all('[data-action="prompt-season"][data-loc="hub"]').length === 4 &&
@@ -581,18 +660,34 @@ async function main() {
   ui.click('[data-action="prompt-season"][data-loc="hub"][data-season="summer"]');
   await waitFor(() => (promptArea() ? promptArea().value : '').includes('여름'), '여름 프롬프트');
   const summerPrompt = promptArea().value;
-  check('계절을 바꾸면 프롬프트가 그 계절 풍경으로 새로 생성됨(활동은 유지)',
-    summerPrompt.includes('여름 풍경') && summerPrompt.includes('산책'), summerPrompt.slice(0, 80));
+  check('계절을 바꾸면 프롬프트가 그 계절 장면으로 새로 생성됨(활동은 유지)',
+    summerPrompt.includes('여름') && summerPrompt.includes('산책') && !summerPrompt.includes('벚꽃'),
+    summerPrompt.slice(0, 80));
 
   ui.click('[data-action="prompt-activity"][data-loc="hub"][data-act="golf"]');
   await waitFor(() => (promptArea() ? promptArea().value : '').includes('골프'), '활동 반영');
   check('활동을 바꾸면 프롬프트도 바뀜', promptArea().value.includes('골프'), promptArea().value.slice(0, 60));
 
+  /* 🔄 다른 장면 — 같은 계절·활동 안에서 다른 분위기로 순환 */
+  const sceneTexts = [promptArea().value];
+  for (let i = 0; i < 2; i++) {
+    ui.click('#aiHub [data-action="prompt-another"][data-loc="hub"]');
+    await sleep(60);
+    sceneTexts.push(promptArea().value);
+  }
+  check('「🔄 다른 장면」을 누르면 같은 계절·활동에서 프롬프트가 바뀜',
+    new Set(sceneTexts).size === 3 && sceneTexts.every((v) => v.includes('여름') && v.includes('골프')),
+    sceneTexts.map((v) => v.slice(0, 22)).join(' | '));
+  ui.click('#aiHub [data-action="prompt-another"][data-loc="hub"]');
+  await waitFor(() => promptArea().value === sceneTexts[0], '장면 순환 복귀');
+  check('세 장면을 다 보면 처음 장면으로 돌아옴', promptArea().value === sceneTexts[0], promptArea().value.slice(0, 40));
+
   ui.click('[data-action="prompt-lang"][data-loc="hub"][data-lang="en"]');
-  await waitFor(() => /summer scene/i.test(promptArea() ? promptArea().value : ''), '영어 프롬프트');
+  await waitFor(() => /summer/i.test(promptArea() ? promptArea().value : ''), '영어 프롬프트');
   const enPrompt = promptArea().value;
   check('영어 프롬프트(영문 AI 사이트용) 제공',
-    /playing a round of golf/i.test(enPrompt) && /no text or subtitles/i.test(enPrompt), enPrompt.slice(0, 90));
+    /golf/i.test(enPrompt) && /summer/i.test(enPrompt) && /no text/i.test(enPrompt) && /watermark/i.test(enPrompt) &&
+    /(camera|shot|film)/i.test(enPrompt), enPrompt.slice(0, 90));
 
   const editable = promptArea();
   editable.value = '수정한 프롬프트: 여름 바다를 걷는 가족';
@@ -712,6 +807,15 @@ async function main() {
     JSON.parse(window.localStorage.getItem('pfm.aisites.v1') || '[]').length === 1,
     ui.text('#aiCustom .field-error'));
 
+  /* 직접 고친 프롬프트에서도 「다른 장면」은 새 장면을 보여 줌 */
+  const editedHubText = promptArea().value;
+  ui.click('#aiHub [data-action="prompt-another"][data-loc="hub"]');
+  await sleep(80);
+  check('직접 고친 프롬프트라도 「다른 장면」을 누르면 새 장면으로 바뀌',
+    promptArea().value !== editedHubText && window.PFM.state.aiPrompt.hub.edited === false &&
+    promptArea().value.length > 60,
+    promptArea().value.slice(0, 60));
+
   /* 계절 기록 만들기 */
   ui.click('[data-action="seasonal-new"]');
   await waitFor(() => ui.query('.season-opts'), '계절 선택 시트');
@@ -730,9 +834,12 @@ async function main() {
 
   const sheetPromptArea = ui.query('#ai-prompt-sheet');
   check('「추억 동영상 만들기」 시트에도 추천 프롬프트',
-    Boolean(sheetPromptArea) && sheetPromptArea.value.includes('여름 풍경') &&
+    Boolean(sheetPromptArea) && sheetPromptArea.value.includes('여름') &&
     sheetPromptArea.value.includes('산책'),
     sheetPromptArea ? sheetPromptArea.value.slice(0, 70) : 'none');
+  check('시트 프롬프트 카드에도 「🔄 다른 장면」 버튼',
+    Boolean(ui.query('.sheet [data-action="prompt-another"][data-loc="sheet"]')),
+    ui.text('.sheet [data-action="prompt-another"][data-loc="sheet"]'));
   copiedText = null;
   ui.click('.sheet [data-action="prompt-copy"][data-loc="sheet"]');
   await waitFor(() => copiedText, '시트 프롬프트 복사');
@@ -793,6 +900,7 @@ async function main() {
   keepsScroll('프롬프트 계절 · 가을', '[data-action="prompt-season"][data-loc="hub"][data-season="autumn"]', 1400);
   keepsScroll('프롬프트 활동 · 낚시', '[data-action="prompt-activity"][data-loc="hub"][data-act="fishing"]', 1400);
   keepsScroll('프롬프트 언어 · EN', '[data-action="prompt-lang"][data-loc="hub"][data-lang="en"]', 1400);
+  keepsScroll('프롬프트 다른 장면', '[data-action="prompt-another"][data-loc="hub"]', 1400);
   keepsScroll('헌화 · 촛불', '[data-action="rite"][data-type="candle"]', 520);
 
   /* 언어를 바꿔 화면 전체를 다시 그려도 스크롤은 그대로 */
@@ -817,6 +925,13 @@ async function main() {
   ui.click('[data-action="seasonal-season"][data-season="autumn"]');
   await waitFor(() => ui.query('[data-action="seasonal-activity"]'), '시트 다시 그리기');
   check('시트 안 칩을 눌러도 시트 스크롤 유지', ui.query('.sheet').scrollTop === 300,
+    'scrollTop=' + ui.query('.sheet').scrollTop);
+  ui.query('.sheet').scrollTop = 260;
+  const sheetSceneBefore = ui.query('#ai-prompt-sheet').value;
+  ui.click('.sheet [data-action="prompt-another"][data-loc="sheet"]');
+  await sleep(80);
+  check('시트의 「🔄 다른 장면」도 프롬프트를 바꾸고 시트 스크롤을 유지',
+    ui.query('#ai-prompt-sheet').value !== sheetSceneBefore && ui.query('.sheet').scrollTop === 260,
     'scrollTop=' + ui.query('.sheet').scrollTop);
   ui.click('.sheet [data-action="close-modal"]');
   await waitFor(() => !ui.query('.sheet'), '시트 닫기');

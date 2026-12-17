@@ -764,6 +764,12 @@ html[lang="ja"] .ai-prompt .prompt-seasons .chip,
 html[lang="zh"] .ai-prompt .prompt-seasons .chip { font-size: 11.5px; }
 .ai-prompt .prompt-langs { margin: 10px 0 0; gap: 6px; }
 .ai-prompt .prompt-langs .chip { font-size: 12px; }
+/* 「🔄 다른 장면」 — 언어 버튼 옆에서 같은 계절·활동의 다른 분위기로 */
+.ai-prompt .prompt-langs .prompt-another {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
+  color: var(--accent); font-weight: 600; white-space: nowrap;
+}
+.ai-prompt .prompt-langs .prompt-another:active { transform: scale(0.97); }
 .ai-prompt .prompt-text {
   margin-top: 8px; min-height: 118px; font-size: 12.5px; line-height: 1.6;
   background: var(--surface);

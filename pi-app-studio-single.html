@@ -777,6 +777,12 @@ html[lang="ja"] .ai-prompt .prompt-seasons .chip,
 html[lang="zh"] .ai-prompt .prompt-seasons .chip { font-size: 11.5px; }
 .ai-prompt .prompt-langs { margin: 10px 0 0; gap: 6px; }
 .ai-prompt .prompt-langs .chip { font-size: 12px; }
+/* 「🔄 다른 장면」 — 언어 버튼 옆에서 같은 계절·활동의 다른 분위기로 */
+.ai-prompt .prompt-langs .prompt-another {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
+  color: var(--accent); font-weight: 600; white-space: nowrap;
+}
+.ai-prompt .prompt-langs .prompt-another:active { transform: scale(0.97); }
 .ai-prompt .prompt-text {
   margin-top: 8px; min-height: 118px; font-size: 12.5px; line-height: 1.6;
   background: var(--surface);
@@ -1222,6 +1228,9 @@ html[lang="zh"] .ai-prompt .prompt-seasons .chip { font-size: 11.5px; }
       'ai.prompt.copy': '프롬프트 복사',
       'ai.prompt.copied': '복사됨!',
       'ai.prompt.copyFailed': '복사하지 못했어요. 프롬프트를 길게 눌러 복사해 주세요.',
+      'ai.prompt.another': '🔄 다른 장면',
+      'ai.prompt.anotherAria': '같은 계절과 활동에서 다른 장면 보기',
+      'tip.promptAnother': '같은 계절·활동에서 분위기가 다른 장면으로 바꿔요',
       'ai.custom.title': '내가 쓰는 AI 사이트 주소 저장',
       'ai.custom.desc': '자주 쓰는 AI 영상 사이트를 저장해 두면 여기서 바로 열고 주소를 복사할 수 있어요. 이 기기에 저장됩니다.',
       'ai.custom.name': '사이트 이름',
@@ -1570,6 +1579,9 @@ html[lang="zh"] .ai-prompt .prompt-seasons .chip { font-size: 11.5px; }
       'ai.prompt.copy': 'Copy prompt',
       'ai.prompt.copied': 'Copied!',
       'ai.prompt.copyFailed': 'Could not copy. Press and hold the prompt to copy it.',
+      'ai.prompt.another': '🔄 Another scene',
+      'ai.prompt.anotherAria': 'Show a different scene for the same season and activity',
+      'tip.promptAnother': 'Switch to a different mood for the same season and activity',
       'ai.custom.title': 'Save the AI sites you use',
       'ai.custom.desc': 'Save the AI video sites you use often, then open them here and copy their links. They are saved on this device.',
       'ai.custom.name': 'Site name',
@@ -1918,6 +1930,9 @@ html[lang="zh"] .ai-prompt .prompt-seasons .chip { font-size: 11.5px; }
       'ai.prompt.copy': 'プロンプトをコピー',
       'ai.prompt.copied': 'コピーしました！',
       'ai.prompt.copyFailed': 'コピーできませんでした。プロンプトを長押ししてコピーしてください。',
+      'ai.prompt.another': '🔄 別のシーン',
+      'ai.prompt.anotherAria': '同じ季節と活動で別のシーンを見る',
+      'tip.promptAnother': '同じ季節・活動で雰囲気の違うシーンに切り替えます',
       'ai.custom.title': 'よく使うAIサイトのアドレスを保存',
       'ai.custom.desc': 'よく使うAI動画サイトを保存すると、ここから開いてアドレスをコピーできます。この端末に保存されます。',
       'ai.custom.name': 'サイト名',
@@ -2266,6 +2281,9 @@ html[lang="zh"] .ai-prompt .prompt-seasons .chip { font-size: 11.5px; }
       'ai.prompt.copy': '复制提示词',
       'ai.prompt.copied': '已复制！',
       'ai.prompt.copyFailed': '无法复制。请长按提示词进行复制。',
+      'ai.prompt.another': '🔄 换个场景',
+      'ai.prompt.anotherAria': '在同一季节和活动中查看另一个场景',
+      'tip.promptAnother': '在同一季节和活动中换成另一种氛围的场景',
       'ai.custom.title': '保存我常用的AI网站地址',
       'ai.custom.desc': '把常用的AI视频网站保存下来，就能在这里直接打开并复制地址。保存在本设备。',
       'ai.custom.name': '网站名称',
@@ -2614,6 +2632,9 @@ html[lang="zh"] .ai-prompt .prompt-seasons .chip { font-size: 11.5px; }
       'ai.prompt.copy': 'Copiar prompt',
       'ai.prompt.copied': '¡Copiado!',
       'ai.prompt.copyFailed': 'No se pudo copiar. Mantén pulsado el prompt para copiarlo.',
+      'ai.prompt.another': '🔄 Otra escena',
+      'ai.prompt.anotherAria': 'Ver otra escena con la misma estación y actividad',
+      'tip.promptAnother': 'Cambia a otra escena con la misma estación y actividad',
       'ai.custom.title': 'Guardar los sitios de IA que uso',
       'ai.custom.desc': 'Guarda los sitios de video con IA que usas a menudo para abrirlos aquí y copiar su dirección. Se guardan en este dispositivo.',
       'ai.custom.name': 'Nombre del sitio',
@@ -3443,24 +3464,408 @@ html[lang="zh"] .ai-prompt .prompt-seasons .chip { font-size: 11.5px; }
   var AI_SITES = I18N.AI_SITES || [];
   var PRIVACY = I18N.PRIVACY || {};
 
-  /* AI 영상 추천 프롬프트 — 계절 장면 묘사(한국어·영어) */
-  var PROMPT_SCENES = {
+  /* ───────────────── AI 영상 추천 프롬프트 은행 ─────────────────
+     계절 4 × 활동 5(산책·낚시·등산·골프·수영) · 반려동물 프리셋 · 직접 입력마다
+     그 계절과 활동에 실제로 어울리는 장면을 세 가지 분위기로 나누어 둡니다.
+       ① 함께 나란히 있는 따뜻한 순간  ② 노을·자연광 속 감성 클로즈업
+       ③ 추억 사진이 살아 움직이는 듯한 시네마틱 컷
+     ko = 자연스러운 한국어 장면 묘사, en = Canva/PixVerse/Vidu 가 잘 알아듣는
+     구체적 시각 묘사(피사체 동작·빛·카메라). 기술 지시는 PROMPT_CLOSING 이 붙입니다. */
+  var PROMPT_BANK = {
     spring: {
-      ko: '벚꽃잎이 흩날리는 따뜻한 봄 풍경',
-      en: 'a warm spring scene with cherry blossom petals drifting in the breeze'
+      walk: [
+        { ko: '벚꽃이 막 피어난 4월의 공원 산책로를 나란히 천천히 걷는 산책. 바람에 흩날리는 꽃잎이 화면 앞을 스치고, 두 사람의 발걸음이 같은 속도로 맞춰진다.',
+          en: 'A gentle spring walk side by side on a park path lined with blooming cherry trees, petals drifting past the lens, footsteps falling into the same rhythm, soft morning sun through the branches.' },
+        { ko: '해질 무렵 개나리 담장 아래를 걷는 산책. 낮은 노을빛이 얼굴 옆을 스치고, 팔짱 낀 어깨 너머로 마을 풍경이 천천히 흘러간다.',
+          en: 'An early-evening walk along a forsythia hedge, low golden sunset light grazing their faces, a warm close-up on linked arms, quiet village scenery sliding past behind them.' },
+        { ko: '오래된 봄 사진이 살아 움직이는 듯한 장면 — 논두렁 길을 걷는 산책, 따뜻하게 바랜 색과 은은한 필름 그레인, 살짝 흔들리는 가정용 카메라 화면.',
+          en: 'An old spring photograph coming to life: a walk along a rice-field path, faded warm colors, subtle 16mm grain, slightly unsteady handheld footage as if filmed on a family camcorder.' }
+      ],
+      fishing: [
+        { ko: '봄볕이 잔잔한 저수지 가장자리, 작은 낚시 의자에 나란히 앉아 찌를 바라보는 낚시. 수면에 비친 하늘과 물풀 사이로 잉어가 한 번 튀어 오른다.',
+          en: 'Spring fishing on the calm edge of a reservoir, sitting side by side in low chairs watching a float, sky reflected on the water, a carp breaking the surface once, soft breezy afternoon light.' },
+        { ko: '민물 낚시의 조용한 순간 — 손끝으로 챔질을 준비하는 클로즈업, 초록 물빛과 새소리, 뒤편 버드나무 그늘.',
+          en: 'A quiet close-up of hands readying a rod for a strike on a freshwater bank, green-tinted water, willow shade behind, gentle breeze and birdsong atmosphere.' },
+        { ko: '봄날 오후 낚시터의 시네마틱 컷 — 낚싯대 끝이 미세하게 떨리고, 물안개가 낮게 깔린 수면 위로 햇살이 부서진다.',
+          en: 'Cinematic spring pond shot: the rod tip trembling slightly, light scattering across a low mist on the water, warm hazy afternoon, shallow depth of field.' }
+      ],
+      hiking: [
+        { ko: '새싹이 돋은 야산 등산로, 가벼운 등산복 차림으로 나란히 오르는 등산. 나뭇가지 사이로 봄 햇살이 내려앉고, 숨이 조금 찬 듯 웃으며 잠시 쉬어 간다.',
+          en: 'A gentle spring hike up a low wooded hill in light outdoor jackets, sun falling through new leaves, pausing to catch their breath with a small laugh, a hand reaching out to help.' },
+        { ko: '능선에 오른 등산객의 뒷모습, 맞은편 골짜기에 남은 벚꽃과 멀리 보이는 마을. 바람에 옷자락이 흔들린다.',
+          en: 'Back view of hikers on a ridge, cherry blossoms lingering in the valley opposite, a village far below, jacket flapping in the wind, wide cinematic landscape.' },
+        { ko: '봄 등산의 추억이 살아 움직이는 장면 — 등산 지팡이를 짚고 나무계단을 오르는 모습, 은은한 필름 그레인과 흔들리는 카메라.',
+          en: 'A spring hiking memory alive again: climbing wooden steps with a walking stick, gentle film grain, handheld camera bobbing slightly with each step.' }
+      ],
+      golf: [
+        { ko: '연두색 잔디가 살아난 봄 골프장, 카트를 세워 두고 페어웨이를 나란히 걷는 골프. 클럽을 어깨에 걸친 채 이야기를 나누고, 바람에 흰 공이 살짝 흔들린다.',
+          en: 'Spring golf on a freshly greened course, walking the fairway side by side while the cart waits behind, clubs over the shoulder, a white ball rocking slightly in the breeze.' },
+        { ko: '골프 티샷을 준비하는 클로즈업 — 장갑 낀 손이 그립을 잡고, 눈은 페어웨이 끝을 향한다. 부드러운 오전 햇살과 얕은 심도.',
+          en: 'Close-up of a gloved hand settling on the grip before a tee shot, eyes fixed down the fairway, soft morning light, shallow depth of field.' },
+        { ko: '봄 골프 라운드의 시네마틱 컷 — 퍼팅 그린 위로 그림자가 길게 드리우고, 공이 홀을 향해 천천히 굴러간다. 잔디 위 이슬이 반짝인다.',
+          en: 'Cinematic spring putting green: long shadows across the grass, the ball rolling slowly toward the hole, dew glinting, low camera near the turf.' }
+      ],
+      swimming: [
+        { ko: '햇살이 들어오는 잔잔한 실내 온수풀에서 가볍게 물장구치며 쉬는 수영. 창밖 봄 햇살이 물결에 부서지고, 물소리만 들리는 조용한 오후.',
+          en: 'Swimming in a calm, sunlit indoor heated pool, resting at the edge and splashing lightly, spring light from tall windows broken across the rippling water, a quiet afternoon.' },
+        { ko: '수영을 마치고 물안경을 벗고 웃는 클로즈업, 젖은 머리카락과 물방울, 뒤로 흐릿한 레인. 물 위로 반사된 빛이 얼굴에 어른거린다.',
+          en: 'Close-up of a swimmer taking off goggles and smiling after a swim, wet hair and water droplets, blurred pool lanes behind, reflected light flickering across the face.' },
+        { ko: '봄 수영의 추억이 살아 움직이는 장면 — 천천히 자유형으로 나아가는 모습, 물속에서 본 화면과 물 밖 화면이 겹치고 은은한 필름 톤.',
+          en: 'A spring swimming memory in motion: a slow freestyle lap, underwater and above-water shots merging, soft film tones, gentle ripples and drifting bubbles.' }
+      ]
     },
     summer: {
-      ko: '눈부신 햇살과 짙푸른 초록이 가득한 여름 풍경',
-      en: 'a bright summer scene with sparkling sunlight and lush green scenery'
+      walk: [
+        { ko: '한낮의 무더위가 살짝 물러간 오후, 짙은 녹음이 우거진 가로수를 따라 걷는 산책. 아이스크림을 나눠 들고, 나뭇잎 사이로 내리쬐는 햇살이 어깨에 얼룩진다.',
+          en: 'A summer afternoon walk under heavy green street trees, sharing an ice cream, dappled sunlight through the leaves on their shoulders, heat haze softly shimmering.' },
+        { ko: '해 질 무렵 강변을 걷는 산책 — 부채 대신 손을 잡고, 멀리 도시의 불빛이 하나둘 켜진다. 노을이 물 위에 길게 늘어진다.',
+          en: 'An evening riverside walk at golden hour, holding hands instead of fans, city lights switching on one by one, long sunset reflection on the water, warm humid air.' },
+        { ko: '여름 산책의 추억이 살아 움직이는 장면 — 뙤약볕 아래 양산을 함께 쓰고 걷는 모습, 살짝 흔들리는 화면과 은은한 필름 그레인.',
+          en: 'A summer walk memory alive again: walking together under one parasol in bright sun, slightly bobbing handheld frame, gentle film grain, bright washed highlights.' }
+      ],
+      fishing: [
+        { ko: '초록 물빛이 짙은 저수지, 파라솔 그늘 아래에서 나란히 낚싯대를 드리우는 낚시. 매미 소리와 물수제비, 땀을 닦아 주는 손.',
+          en: 'Summer fishing under a parasol on a deep green reservoir, rods propped side by side, cicadas, ripples from a skipped stone, a hand wiping sweat from a brow.' },
+        { ko: '낚시 중 물가에 앉아 발을 담그고 있는 클로즈업 — 시원한 물줄기, 젖은 모래, 낚싯대는 옆에 세워 두었다. 강한 햇살과 물 반사광.',
+          en: 'Close-up of feet dangling into cool water during a fishing break, wet sand, the rod propped beside them, hard summer sunlight and bouncing reflections.' },
+        { ko: '여름 밤 낚시의 시네마틱 컷 — 작은 랜턴 불빛과 수면 위 별 반사, 낚싯대 끝에 달린 방울이 조용히 흔들린다.',
+          en: 'Cinematic summer night fishing: a small lantern glow, stars reflected on still water, a bell on the rod tip swaying quietly, deep blue hour tones.' }
+      ],
+      hiking: [
+        { ko: '초록이 짙은 계곡 등산로를 오르는 등산, 물소리가 들리는 바위에 잠시 앉아 발을 담근다. 땀에 젖은 등과 시원한 계곡물.',
+          en: 'A summer hike up a green valley trail, resting on a boulder with feet in the stream, sweat-soaked shirts and cool flowing water, lush undergrowth.' },
+        { ko: '등산 중 정상 부근 능선, 구름이 낮게 흘러가고 능선을 따라 걷는 두 사람의 실루엣. 쨍한 여름 하늘.',
+          en: 'Near the summit ridge mid-hike, low clouds drifting by, silhouettes walking along the ridge line against a hard blue summer sky, wind pulling at their hats.' },
+        { ko: '여름 등산의 추억이 살아 움직이는 장면 — 나무 그늘에 앉아 김밥을 나눠 먹는 모습, 부채질하는 손, 은은한 필름 그레인.',
+          en: 'A summer hiking memory in motion: sitting in tree shade sharing gimbap, a hand fanning, gentle film grain, warm bright highlights.' }
+      ],
+      golf: [
+        { ko: '짙은 녹색 페어웨이, 양산 모자를 눌러쓰고 카트를 타고 이동하는 여름 골프. 땀을 닦고 서로 웃으며 다음 홀을 향한다.',
+          en: 'Summer golf on a deep green fairway, wide-brim hats, riding a cart to the next hole, wiping sweat and laughing, strong sunlight and crisp shadows.' },
+        { ko: '골프 퍼팅 라인을 살피며 허리 숙여 그린을 읽는 클로즈업 — 잔디 위 그림자, 클럽 헤드의 작은 반짝임.',
+          en: 'Close-up reading a putt, bent low over the green, a sharp shadow on the grass, a glint on the club head, heat shimmer in the distance.' },
+        { ko: '여름 골프 라운드의 시네마틱 컷 — 클럽하우스 테라스에서 시원한 음료를 나눠 마시는 휴식, 나무 그늘과 긴 오후 햇살.',
+          en: 'Cinematic summer golf break: sharing cold drinks on the clubhouse terrace, tree shade and long late-afternoon light, relaxed laughter.' }
+      ],
+      swimming: [
+        { ko: '짙푸른 바닷물에 몸을 담그고 파도에 몸을 맡긴 수영. 물 밖으로 올라와 웃으며 머리를 털고, 젖은 어깨에 햇살이 부서진다.',
+          en: 'Swimming in deep blue sea water, floating with the waves, coming up laughing and shaking off wet hair, sun scattering across wet shoulders.' },
+        { ko: '수영하는 모습을 물속에서 본 시네마틱 컷 — 물결을 가르며 헤엄치고, 위에서 내려오는 빛줄기와 기포, 느린 슬로 모션.',
+          en: 'Underwater cinematic shot of a swimmer cutting through the water, light shafts from above and rising bubbles, slow motion, deep blue-green tones.' },
+        { ko: '여름 수영의 추억이 살아 움직이는 장면 — 얕은 물에서 물장구치며 노는 모습, 파도 소리, 은은한 필름 톤과 흔들리는 카메라.',
+          en: 'A summer swimming memory alive again: playing in the shallows and splashing, surf sound, soft film tones, handheld camera rocking gently.' }
+      ]
     },
     autumn: {
-      ko: '붉고 노랗게 물든 단풍이 가득한 가을 풍경',
-      en: 'an autumn scene filled with red and golden foliage'
+      walk: [
+        { ko: '단풍이 붉게 물든 산책로, 낙엽을 밟으며 나란히 걷는 산책. 발밑에서 바스락거리는 소리, 손에 든 커피잔에서 김이 피어오른다.',
+          en: 'An autumn walk on a maple-lined path, stepping through fallen leaves, crisp rustle underfoot, steam rising from a paper cup in hand, low golden sunlight.' },
+        { ko: '코스모스가 핀 논둑길을 걷는 산책, 바람에 꽃이 물결치고 파란 가을 하늘이 높다. 뒤에서 따라가는 카메라.',
+          en: 'A walk along a cosmos-lined field path, flowers rippling in the wind, a high clear autumn sky, camera following from behind at walking pace.' },
+        { ko: '가을 산책의 추억이 살아 움직이는 장면 — 은행잎이 흩날리는 길을 걷는 모습, 따뜻하게 바랜 색과 은은한 필름 그레인.',
+          en: 'An autumn walk memory alive again: walking a path of falling ginkgo leaves, faded warm colors, gentle grain, soft overcast light.' }
+      ],
+      fishing: [
+        { ko: '고요한 가을 저수지, 낚싯대를 드리우고 앉아 붉은 산을 바라보는 낚시. 수면에 단풍이 거꾸로 비치고, 보온병에서 김이 오른다.',
+          en: 'Quiet autumn fishing at a reservoir, rods out, looking at the red hills, foliage mirrored upside down on the still water, steam rising from a thermos.' },
+        { ko: '해 질 무렵 낚시 중, 낚싯대 끝에 물안개가 피어오르는 클로즈업. 손끝에 전해지는 미세한 떨림.',
+          en: 'Close-up of the rod tip at sunset, mist rising off the water, the faintest tremor reaching the hand, warm backlight, shallow depth of field.' },
+        { ko: '가을 낚시의 시네마틱 컷 — 낙엽이 물 위를 떠다니고, 두 사람의 실루엣이 노을에 길게 드리운다.',
+          en: 'Cinematic autumn fishing: leaves drifting on the water, two silhouettes stretched long in the sunset, slow camera push across the bank.' }
+      ],
+      hiking: [
+        { ko: '단풍이 절정인 산길을 오르는 등산, 붉고 노란 나무 사이로 길이 이어진다. 잠시 멈춰 숨을 고르며 능선 너머를 바라본다.',
+          en: 'Hiking a mountain trail at peak foliage, the path winding through red and yellow trees, pausing for breath to look beyond the ridge, crisp autumn air.' },
+        { ko: '가을 등산길, 억새가 흔들리는 능선을 걷는 클로즈업 — 손에 든 등산 지팡이와 흔들리는 억새, 황금빛 오후 햇살.',
+          en: 'Close-up walking a silver-grass ridge on an autumn hike, a walking stick in hand, grass swaying, golden late-afternoon light and drifting seeds.' },
+        { ko: '가을 등산의 추억이 살아 움직이는 장면 — 낙엽을 밟으며 내려오는 나무계단, 살짝 흔들리는 필름 그레인 카메라.',
+          en: 'An autumn hike memory in motion: coming down wooden steps through fallen leaves, slightly unsteady film-grain camera, muted warm tones.' }
+      ],
+      golf: [
+        { ko: '붉고 노란 단풍나무가 둘러싼 선선한 가을 페어웨이, 길게 드리운 오후 햇살 아래 나란히 걷는 골프. 클럽을 어깨에 걸치고 이야기를 나눈다.',
+          en: 'Autumn golf on a fairway ringed with red and yellow maples, walking side by side in long afternoon sunlight, clubs resting on shoulders, easy conversation.' },
+        { ko: '골프 티샷 순간의 시네마틱 컷 — 클럽이 공을 스치는 순간, 낙엽이 바람에 날리고 공이 하늘로 솟는다. 느린 슬로 모션.',
+          en: 'Cinematic tee shot in slow motion: the club sweeping through the ball, leaves lifting in the wind, the ball rising against a clear autumn sky.' },
+        { ko: '가을 골프 라운드의 추억이 살아 움직이는 장면 — 그린에서 서로 손을 내밀어 악수하는 모습, 따뜻하게 바랜 필름 톤.',
+          en: 'A memory of an autumn round alive again: shaking hands on the green, faded warm film tones, soft backlight through the trees.' }
+      ],
+      swimming: [
+        { ko: '선선한 가을 오후, 햇살이 들어오는 실내 수영장에서 천천히 수영. 물 밖으로 나와 타월을 두르고 창밖 단풍을 바라본다.',
+          en: 'Swimming slowly in a sunlit indoor pool on a cool autumn afternoon, climbing out, wrapping a towel, looking at the maples outside the window.' },
+        { ko: '수영장 물 위로 비친 붉은 단풍과 흔들리는 물결의 클로즈업, 손끝이 물을 가르는 소리.',
+          en: 'Close-up of red autumn foliage reflected on rippling pool water, fingertips cutting the surface, quiet echo of the indoor hall.' },
+        { ko: '가을 수영의 추억이 살아 움직이는 장면 — 온천풀에서 어깨까지 담그고 나란히 앉은 모습, 피어오르는 김이 은은한 필름 톤으로.',
+          en: 'An autumn pool memory in motion: sitting shoulder-deep side by side in a warm spring pool, steam rising, soft muted film tones.' }
+      ]
     },
     winter: {
-      ko: '하얀 눈이 소복이 내리는 고요한 겨울 풍경',
-      en: 'a quiet winter scene with soft snow falling'
+      walk: [
+        { ko: '눈이 소복이 쌓인 골목길을 나란히 걷는 산책. 두꺼운 패딩과 목도리, 발자국이 나란히 남고 입김은 하얗게 피어오른다.',
+          en: 'A winter walk side by side down a snow-covered lane, thick padded coats and scarves, paired footprints left behind, white breath in the cold air.' },
+        { ko: '눈 내리는 저녁, 가로등 불빛 아래를 걷는 산책. 눈송이가 빛을 받아 반짝이고, 장갑 낀 손이 맞닿는다.',
+          en: 'An evening walk in falling snow under streetlamps, flakes glittering in the light, gloved hands touching, warm window glow in the background.' },
+        { ko: '겨울 산책의 추억이 살아 움직이는 장면 — 눈길을 걷다 미끄러질 듯 서로를 붙잡는 순간, 은은한 필름 그레인.',
+          en: 'A winter walk memory alive again: a near-slip on the icy path and catching each other, soft film grain, cold blue shadows and warm skin tones.' }
+      ],
+      fishing: [
+        { ko: '고요한 겨울 호숫가, 두꺼운 패딩과 목도리 차림으로 낚싯대를 드리우는 낚시. 보온병에서 따뜻한 김이 피어오르고, 호숫가는 얼음이 얼어 있다.',
+          en: 'Quiet winter fishing on a frozen lake shore, thick padded coats and scarves, rods out, warm steam rising from a thermos, thin ice at the edge, pale low sun.' },
+        { ko: '장갑을 벗고 손을 호호 불며 낚시줄을 당기는 클로즈업, 호숫가 눈 위의 얕은 발자국.',
+          en: 'Close-up of bare hands cupped and blown warm while tightening the line, shallow footprints in the snow along the bank, frosty breath.' },
+        { ko: '겨울 낚시의 시네마틱 컷 — 얼음 구멍 위로 낮은 겨울 햇살, 낚싯대 그림자가 눈 위에 길게 늘어진다.',
+          en: 'Cinematic winter fishing: low winter sun over an ice hole, the shadow of the rod stretched long across the snow, hushed blue-white tones.' }
+      ],
+      hiking: [
+        { ko: '눈 덮인 겨울 산길을 오르는 등산, 아이젠을 찬 발이 눈을 밟는다. 나뭇가지에 얹힌 눈이 바람에 흩날린다.',
+          en: 'A winter hike up a snow-covered trail, crampons biting into the snow, powder blowing off the branches in the wind, clear cold light.' },
+        { ko: '겨울 등산 중 능선에 서서 하얀 산줄기를 바라보는 뒷모습, 목도리 끝이 바람에 흔들린다. 맑고 차가운 하늘.',
+          en: 'Back view standing on a ridge mid-winter-hike facing white mountain ranges, scarf ends flapping, crisp cold sky, wide cinematic landscape.' },
+        { ko: '겨울 등산의 추억이 살아 움직이는 장면 — 산장에서 따뜻한 차를 나눠 마시는 휴식, 김이 오르는 잔과 은은한 필름 톤.',
+          en: 'A winter hike memory in motion: a rest at a mountain shelter sharing hot tea, steam curling from cups, muted film tones and soft indoor light.' }
+      ],
+      golf: [
+        { ko: '서리가 내린 겨울 골프장, 두꺼운 옷을 입고 페어웨이를 걷는 골프. 잔디는 누렇게 마르고 공기는 맑고 차갑다.',
+          en: 'Winter golf on a frosted course, walking the fairway in heavy layers, pale dormant grass, cold clear air, visible breath.' },
+        { ko: '겨울 골프 라운드의 클로즈업 — 장갑 낀 손으로 클럽을 잡고, 공은 서리 위에 놓여 있다. 낮은 겨울 햇살.',
+          en: 'Winter golf close-up: gloved hands on the grip, the ball resting on frost, low angled winter sun, long thin shadows.' },
+        { ko: '겨울 골프의 시네마틱 컷 — 클럽하우스 창가에서 따뜻한 음료를 나누는 휴식, 창밖으로 눈 내리는 코스.',
+          en: 'Cinematic winter golf break: warm drinks by the clubhouse window, snow falling on the course outside, warm interior against cold blue light.' }
+      ],
+      swimming: [
+        { ko: '창밖에 눈이 내리는 실내 온수풀에서 천천히 수영. 김이 피어오르는 물 위로 두 사람이 나란히 헤엄친다.',
+          en: 'Swimming slowly in a warm indoor pool while snow falls outside the windows, steam rising off the water, two swimmers gliding side by side.' },
+        { ko: '수영을 마치고 물에서 나와 어깨를 담그고 앉아 이야기를 나누는 클로즈업, 젖은 머리카락과 창밖 눈빛.',
+          en: 'Close-up after a swim, sitting shoulder-deep at the pool edge talking, wet hair, cold white light from the snowy window behind, warm steam.' },
+        { ko: '겨울 수영의 추억이 살아 움직이는 장면 — 물장구 소리와 반사된 빛, 은은한 필름 그레인과 느린 슬로 모션.',
+          en: 'A winter pool memory in motion: splashing and reflected ripples, gentle film grain, slow motion, warm water against cold window light.' }
+      ]
     }
+  };
+
+  /* 반려동물 추모관 — 계절별 프리셋마다 세 가지 장면 */
+  var PROMPT_BANK_PET = {
+    spring: {
+      'park-walk': [
+        { ko: '벚꽃이 핀 공원 잔디길을 리드줄을 느슨히 하고 함께 걷는 모습, 코를 바닥에 대고 냄새를 맡으며 한 발 앞서 간다.',
+          en: 'A spring walk in a blossom-filled park, leash loose, nose to the ground sniffing every scent, trotting a step ahead, petals on the path.' },
+        { ko: '해질 무렵 공원 벤치 옆, 무릎에 올라와 숨을 고르는 모습. 노을빛이 털에 부드럽게 번진다.',
+          en: 'Dusk in the park beside a bench, resting on a lap to catch its breath, sunset light glowing softly through the fur, slow close-up.' },
+        { ko: '오래된 봄 사진이 살아 움직이는 듯한 장면 — 공원 입구에서 꼬리를 흔들며 달려오는 모습, 은은한 필름 그레인.',
+          en: 'An old spring photo coming to life: sprinting toward the camera at the park gate, tail wagging, soft 16mm grain and faded color.' }
+      ],
+      'ball-play': [
+        { ko: '봄 햇살 아래 공원 잔디밭에서 공을 던지고 달려가 물어오는 공놀이. 흙 묻은 앞발과 신난 표정.',
+          en: 'Playing ball on spring grass, the throw, the sprint, the proud retrieve, muddy paws and a delighted face, bright soft daylight.' },
+        { ko: '공을 물고 돌아와 자랑하듯 앉아 있는 클로즈업, 헥헥거리는 숨과 흔들리는 꼬리.',
+          en: 'Close-up sitting proudly with the ball in its mouth, panting and tail sweeping the grass, shallow depth of field.' },
+        { ko: '봄날 공놀이의 시네마틱 컷 — 점프해 공을 잡는 순간의 느린 슬로 모션, 흩날리는 꽃잎.',
+          en: 'Cinematic slow motion of a mid-air catch, petals scattering, spring light flaring behind the silhouette.' }
+      ],
+      'garden-sniff': [
+        { ko: '마당 꽃밭 사이로 코를 묻고 냄새를 맡는 모습, 코끝에 노란 꽃가루가 묻는다. 따뜻한 봄 오후.',
+          en: 'Sniffing through a spring flower bed, nose dusted with yellow pollen, warm afternoon light, soft breeze moving the petals.' },
+        { ko: '꽃밭 옆에 엎드려 꽃을 바라보는 클로즈업, 낮게 깔린 햇살과 얕은 심도.',
+          en: 'Close-up lying beside the flower bed gazing at the blooms, low warm sunlight, shallow depth of field, fur rimmed with light.' },
+        { ko: '봄날 오후의 시네마틱 컷 — 꽃잎이 코끝에 내려앉는 순간, 느린 클로즈업과 은은한 필름 톤.',
+          en: 'Cinematic spring moment: a petal landing on the nose, slow close-up, soft film tones, gentle breeze.' }
+      ],
+      'sun-nap': [
+        { ko: '봄 햇살이 드는 마루에서 몸을 말고 자는 낮잠, 숨소리에 따라 등이 천천히 오르내린다.',
+          en: 'A nap curled up on a sunlit wooden porch, back rising and falling slowly with each breath, warm spring light.' },
+        { ko: '창가 햇살 아래 늘어진 앞발과 감긴 눈의 클로즈업, 빛에 비친 잔털.',
+          en: 'Close-up of a stretched front paw and closed eyes in window light, backlit fur glowing, dust motes drifting.' },
+        { ko: '낮잠의 시네마틱 컷 — 꿈꾸는 듯 다리가 살짝 떨리고, 커튼이 바람에 흔들리며 빛이 옮겨간다.',
+          en: 'Cinematic nap scene: legs twitching in a dream, curtain swaying, a patch of light slowly crossing the floor.' }
+      ]
+    },
+    summer: {
+      'beach-run': [
+        { ko: '여름 바닷가 모래사장을 물보라를 일으키며 달리는 모습, 파도가 발끝을 적신다. 쨍한 햇살.',
+          en: 'Running flat out along a summer beach, spray kicking up, waves washing over the paws, hard bright sunlight and blue sea.' },
+        { ko: '달리다 멈춰 파도를 바라보는 클로즈업, 젖은 털과 반짝이는 물방울.',
+          en: 'Close-up stopping to face the surf, wet fur and glittering droplets, sun flare over the water.' },
+        { ko: '여름 바닷가의 시네마틱 컷 — 노을 진 해변을 달리는 실루엣, 느린 슬로 모션과 긴 그림자.',
+          en: 'Cinematic sunset beach run, silhouetted against the sea, slow motion, long shadows on wet sand.' }
+      ],
+      'water-play': [
+        { ko: '얕은 계곡물에서 앞발로 물장구를 치는 물놀이, 튀는 물방울에 햇살이 부서진다.',
+          en: 'Playing in a shallow stream, splashing with front paws, sunlight bursting through the spray, green summer shade.' },
+        { ko: '물에서 나와 몸을 터는 순간의 슬로 모션, 물방울이 사방으로 흩어진다.',
+          en: 'Slow motion shake-off at the water edge, droplets flying in a halo, bright summer backlight.' },
+        { ko: '여름 물놀이의 시네마틱 컷 — 물속에 코를 담그고 첨벙대는 모습, 반사된 빛과 물결.',
+          en: 'Cinematic summer water play: nose dipping under, paddling and splashing, reflections rippling across the surface.' }
+      ],
+      'shade-rest': [
+        { ko: '큰 나무 그늘 아래 엎드려 혀를 내밀고 쉬는 모습, 나뭇잎 사이로 얼룩진 햇살이 등을 스친다.',
+          en: 'Resting in deep tree shade with tongue out, dappled light drifting across the back, cicadas in the background, hot summer air.' },
+        { ko: '시원한 마루에 배를 대고 늘어진 클로즈업, 선풍기 바람에 잔털이 흔들린다.',
+          en: 'Close-up sprawled belly-down on a cool wooden floor, fur moving in the fan breeze, soft indoor shade.' },
+        { ko: '여름 오후의 시네마틱 컷 — 그늘과 햇빛의 경계에 누워 한 발만 햇살에 내놓은 모습.',
+          en: 'Cinematic summer afternoon: lying on the border of shade and sun with one paw in the light, slow push-in.' }
+      ],
+      'night-walk': [
+        { ko: '여름밤 골목을 걷는 밤 산책, 가로등 불빛 아래 그림자가 길게 늘어진다. 매미 소리와 부채 소리.',
+          en: 'A summer night walk down a quiet lane, long shadows under streetlights, distant cicadas, warm humid air.' },
+        { ko: '발밑을 비추는 손전등 불빛, 밤풀 냄새를 맡는 클로즈업.',
+          en: 'Close-up sniffing night grass in the beam of a flashlight, moths circling the light, dark blue tones.' },
+        { ko: '여름밤의 시네마틱 컷 — 달빛 아래 나란히 걷는 뒷모습, 흔들리는 리드줄과 은은한 필름 그레인.',
+          en: 'Cinematic summer night: walking away together under moonlight, leash swinging, gentle film grain, deep indigo palette.' }
+      ]
+    },
+    autumn: {
+      'leaf-catch': [
+        { ko: '가을 낙엽이 흩날리는 마당에서 낙엽을 쫓아 뛰어오르는 모습, 발밑에서 바스락거린다.',
+          en: 'Chasing falling leaves in an autumn yard, leaping after them, rustle underfoot, warm low sunlight and golden foliage.' },
+        { ko: '낙엽 더미에 파묻혀 코만 내민 클로즈업, 낙엽이 머리에 얹힌다.',
+          en: 'Close-up buried in a leaf pile with only the nose out, a leaf stuck on the head, warm amber light.' },
+        { ko: '가을 낙엽놀이의 시네마틱 컷 — 공중으로 흩뿌려진 낙엽 사이를 지나는 느린 슬로 모션.',
+          en: 'Cinematic slow motion through a burst of tossed leaves, golden backlight, dust and seeds in the air.' }
+      ],
+      fetch: [
+        { ko: '단풍 든 공원 잔디에서 공을 물어오는 모습, 숨이 차 헥헥거리며 자랑스럽게 앉는다.',
+          en: 'Fetch on a maple-lined park lawn, returning with the ball, panting proudly and sitting, crisp autumn light.' },
+        { ko: '공을 내밀며 손을 톡 치는 클로즈업, 코끝과 눈빛이 반짝인다.',
+          en: 'Close-up nudging the ball with a nose toward a hand, bright eyes, shallow focus, warm skin and fur tones.' },
+        { ko: '가을 공놀이의 시네마틱 컷 — 낮게 깔린 오후 햇살 속으로 공이 날아가고 뒤따라 달리는 그림자.',
+          en: 'Cinematic autumn afternoon: the ball arcing into low sunlight, the pet running after it, long shadows on the grass.' }
+      ],
+      'trail-walk': [
+        { ko: '단풍이 든 산책로를 앞장서 걷는 모습, 낙엽을 밟으며 가끔 뒤돌아 주인을 확인한다.',
+          en: 'Walking ahead on an autumn trail, stepping through leaves, glancing back to check on its person, red and yellow canopy above.' },
+        { ko: '산책로 벤치에 나란히 앉아 쉬는 클로즈업, 바람에 털이 흔들린다.',
+          en: 'Close-up resting together on a trail bench, fur ruffled by the wind, soft overcast autumn light.' },
+        { ko: '가을 산책로의 시네마틱 컷 — 낙엽이 흩날리는 길을 뒤에서 따라가는 카메라, 따뜻하게 바랜 색.',
+          en: 'Cinematic trail walk from behind, leaves blowing across the path, faded warm color grade, gentle handheld motion.' }
+      ],
+      'blanket-nap': [
+        { ko: '가을 오후 창가에서 담요를 덮고 자는 낮잠, 창밖으로 단풍이 보인다.',
+          en: 'An autumn afternoon nap under a blanket by the window, maples visible outside, warm indoor light.' },
+        { ko: '담요 끝을 물고 자는 클로즈업, 규칙적인 숨소리와 감긴 눈.',
+          en: 'Close-up asleep holding the edge of the blanket, slow breathing, closed eyes, soft window light.' },
+        { ko: '가을 낮잠의 시네마틱 컷 — 담요 속에서 몸을 웅크린 채 빛이 천천히 옮겨가는 장면.',
+          en: 'Cinematic autumn nap: curled inside the blanket as a patch of light travels slowly across the room.' }
+      ]
+    },
+    winter: {
+      'snow-play': [
+        { ko: '눈 쌓인 마당에서 눈을 파헤치며 뛰는 모습, 코끝에 눈이 묻고 입김은 하얗다.',
+          en: 'Playing in a snow-covered yard, digging and bounding, snow on the nose, white breath in the cold air, soft overcast light.' },
+        { ko: '눈 위에 배를 대고 미끄러지는 클로즈업, 눈송이가 털에 내려앉는다.',
+          en: 'Close-up sliding belly-down across fresh snow, flakes settling on the fur, crisp white tones.' },
+        { ko: '겨울 눈밭의 시네마틱 컷 — 눈발이 흩날리는 속을 달리는 실루엣, 파란 그림자와 느린 슬로 모션.',
+          en: 'Cinematic winter run through falling snow, blue shadows, slow motion, breath and powder in the air.' }
+      ],
+      'warm-blanket': [
+        { ko: '전기장판 위 담요 속에 파묻혀 자는 모습, 창밖엔 눈이 내린다.',
+          en: 'Buried in a blanket on a warm heated mat, asleep, snow falling outside the window, cozy indoor glow.' },
+        { ko: '담요에서 코만 내밀고 밖을 보는 클로즈업, 창가의 차가운 빛과 대비되는 따뜻한 실내.',
+          en: 'Close-up with only the nose out of the blanket, warm interior light against cold blue window light.' },
+        { ko: '겨울 저녁의 시네마틱 컷 — 담요 위로 손이 조용히 쓰다듬고, 잔털 사이로 빛이 번진다.',
+          en: 'Cinematic winter evening: a hand stroking gently over the blanket, light blooming through the fur, slow close-up.' }
+      ],
+      'indoor-fetch': [
+        { ko: '거실에서 공을 굴리면 달려가 물어오는 집 안 공놀이, 러그가 밀린다. 바깥은 눈.',
+          en: 'Indoor fetch in the living room, the rug sliding with each turn, snow visible beyond the window, warm lamp light.' },
+        { ko: '공을 앞발로 누르고 기다리는 클로즈업, 꼬리가 살랑인다.',
+          en: 'Close-up holding the ball under a paw, waiting, tail sweeping, warm low lamp light.' },
+        { ko: '겨울 실내 놀이의 시네마틱 컷 — 공중으로 뜬 공을 잡는 순간, 낮은 카메라와 은은한 실내 조명.',
+          en: 'Cinematic indoor catch mid-air, low camera angle, soft lamp glow and snowy window behind.' }
+      ],
+      'short-walk': [
+        { ko: '눈 그친 아침, 두꺼운 패딩을 입고 짧게 동네를 도는 산책, 발자국이 눈 위에 남는다.',
+          en: 'A short walk around the neighborhood after snow, thick coats on, fresh footprints behind, pale morning light.' },
+        { ko: '눈 위에 앉아 잠시 쉬어가는 클로즈업, 목도리 자락에 코를 묻는다.',
+          en: 'Close-up sitting in the snow to rest, nose tucked into a scarf end, frosty breath, soft daylight.' },
+        { ko: '겨울 산책의 시네마틱 컷 — 눈 쌓인 골목을 뒤에서 따라가는 카메라, 따뜻한 가로등 불빛.',
+          en: 'Cinematic winter lane walk from behind, warm streetlamp glow on snow, gentle handheld pace.' }
+      ]
+    }
+  };
+
+  /* 직접 입력한 활동 — {a} 자리에 입력한 활동명이 들어갑니다. */
+  var PROMPT_CUSTOM = {
+    spring: [
+      { ko: '{a}의 시간 — 봄 햇살이 드는 창가, 준비하는 손길과 기다리는 표정이 번갈아 담긴다. 손끝에 남은 온기와 낮은 웃음소리.',
+        en: 'A spring afternoon spent on {a}, warm sunlight through a window, hands at work, patient smiles, small everyday details in close-up.' },
+      { ko: '{a}를 함께하던 봄날 — 바람에 커튼이 흔들리는 방 안, 서로의 어깨에 기대어 웃는 순간.',
+        en: 'A spring day of {a} together, curtain drifting in the breeze, leaning shoulder to shoulder and laughing, soft window light.' },
+      { ko: '{a}의 추억이 살아 움직이는 장면 — 오래된 봄 사진처럼 따뜻하게 바랜 색과 은은한 필름 그레인.',
+        en: 'A memory of {a} coming to life like an old spring photograph, faded warm tones, gentle film grain, natural lifelike motion.' }
+    ],
+    summer: [
+      { ko: '{a}의 시간 — 여름 오후, 반쯤 열린 창과 선풍기 바람, 웃음소리와 손놀림이 겹친다.',
+        en: 'A summer afternoon of {a}, window half open, fan breeze, laughter and busy hands overlapping, bright warm light.' },
+      { ko: '{a}를 함께하던 여름날 — 해 질 무렵 테라스, 땀을 닦으며 나눠 마시는 시원한 음료.',
+        en: 'A summer evening of {a} on a terrace, wiping sweat, sharing a cold drink, sunset glow and warm air.' },
+      { ko: '{a}의 추억이 살아 움직이는 장면 — 여름 사진이 움직이기 시작한 듯한 실사 질감과 자연스러운 움직임.',
+        en: 'A summer memory of {a} in motion, a photograph starting to move, realistic textures, natural movement, soft film grain.' }
+    ],
+    autumn: [
+      { ko: '{a}의 시간 — 선선한 가을 오후, 창밖 단풍과 방 안의 잔잔한 대화.',
+        en: 'A cool autumn afternoon of {a}, maples outside the window, quiet conversation indoors, low golden light.' },
+      { ko: '{a}를 함께하던 가을날 — 마당에 앉아 차를 나누고, 바람에 낙엽이 흩날린다.',
+        en: 'An autumn day of {a} in the yard, tea shared between chairs, leaves blowing past, warm backlight.' },
+      { ko: '{a}의 추억이 살아 움직이는 장면 — 따뜻하게 바랜 필름 톤과 부드러운 핸드헬드 카메라.',
+        en: 'A memory of {a} alive again, warm faded film tones, gentle handheld camera, dust in the light.' }
+    ],
+    winter: [
+      { ko: '{a}의 시간 — 눈 내리는 창가의 따뜻한 방, 손끝에서 피어오르는 김과 낮은 웃음소리.',
+        en: 'A winter day of {a} in a warm room by a snowy window, steam rising from a cup, low laughter, cozy lamp light.' },
+      { ko: '{a}를 함께하던 겨울밤 — 담요를 나눠 덮고 나란히 앉아 이야기를 나눈다.',
+        en: 'A winter night of {a}, sharing a blanket, sitting close and talking, cold blue window light against warm interior.' },
+      { ko: '{a}의 추억이 살아 움직이는 장면 — 겨울 사진 속 온기가 살아나는 듯한 실사 질감과 느린 움직임.',
+        en: 'A winter memory of {a} coming alive, warmth returning to an old photograph, realistic texture, slow natural motion.' }
+    ]
+  };
+
+  /* 계절만 알고 활동을 아직 고르지 않았을 때 */
+  var PROMPT_FALLBACK = {
+    spring: [
+      { ko: '봄 햇살이 부드럽게 스며드는 마당, 함께 나란히 앉아 웃는 모습.',
+        en: 'A quiet yard with soft spring sunlight, sitting side by side and smiling, gentle breeze in the leaves.' },
+      { ko: '벚꽃이 흩날리는 오후, 어깨를 맞대고 걷는 뒷모습과 낮은 노을빛.',
+        en: 'A spring afternoon of drifting blossoms, walking shoulder to shoulder seen from behind, low golden light.' },
+      { ko: '오래된 봄 사진이 살아 움직이는 듯한 장면, 따뜻하게 바랜 색과 은은한 필름 그레인.',
+        en: 'An old spring photograph starting to move, faded warm colors, gentle film grain, natural lifelike motion.' }
+    ],
+    summer: [
+      { ko: '짙은 녹음이 우거진 마당에서 나란히 앉아 쉬는 여름 오후, 나뭇잎 사이로 햇살이 얼룩진다.',
+        en: 'A summer afternoon resting side by side in a green yard, dappled sunlight through the leaves, warm humid air.' },
+      { ko: '해 질 무렵 강변을 걷는 뒷모습, 물 위로 노을이 길게 늘어진다.',
+        en: 'Walking along a riverside at dusk seen from behind, a long sunset reflection on the water.' },
+      { ko: '여름 사진이 살아 움직이는 듯한 장면, 밝게 바랜 색과 은은한 필름 그레인.',
+        en: 'A summer photograph coming to life, bright washed colors, gentle film grain, natural lifelike motion.' }
+    ],
+    autumn: [
+      { ko: '단풍이 든 마당에 나란히 앉아 차를 나누는 가을 오후, 낙엽이 바람에 흩날린다.',
+        en: 'An autumn afternoon sharing tea in a maple-lined yard, leaves blowing past, warm low sunlight.' },
+      { ko: '낙엽이 쌓인 길을 걷는 뒷모습과 길게 드리운 그림자.',
+        en: 'Walking a leaf-covered path seen from behind, long stretched shadows, crisp autumn air.' },
+      { ko: '가을 사진이 살아 움직이는 듯한 장면, 따뜻하게 바랜 색과 은은한 필름 그레인.',
+        en: 'An autumn photograph coming to life, faded warm colors, gentle film grain, soft backlight.' }
+    ],
+    winter: [
+      { ko: '눈 내리는 창가의 따뜻한 방, 나란히 앉아 김이 오르는 차를 나눈다.',
+        en: 'A warm room by a snowy window, sitting side by side sharing hot tea, steam rising, cozy lamp light.' },
+      { ko: '눈 쌓인 골목을 걷는 뒷모습, 가로등 불빛과 나란한 발자국.',
+        en: 'Walking a snow-covered lane seen from behind, streetlamp glow and paired footprints, white breath.' },
+      { ko: '겨울 사진이 살아 움직이는 듯한 장면, 차가운 푸른 빛과 은은한 필름 그레인.',
+        en: 'A winter photograph coming to life, cold blue shadows, gentle film grain, natural lifelike motion.' }
+    ]
+  };
+
+  /* 장면마다 다른 카메라·조명 지시 — AI 영상 툴이 잘 알아듣는 기술 문장 */
+  var PROMPT_CLOSING = {
+    ko: [
+      '카메라는 천천히 옆으로 이동하고, 부드러운 자연광과 얕은 피사계 심도, 35mm 필름 같은 실사 색감, 자연스러운 움직임. 5~10초, 16:9, 글자나 자막·워터마크는 넣지 않기.',
+      '따뜻한 빛 번짐과 은은한 필름 그레인, 인물의 표정을 따라가는 느린 클로즈업, 자연스러운 호흡과 움직임. 5~10초, 16:9, 자막 없음, 워터마크 없음.',
+      '가정용 캠코더처럼 살짝 흔들리는 핸드헬드 화면, 실사 질감과 자연스러운 움직임, 영화 같은 색보정. 5~10초, 16:9, 글자·자막·워터마크 없음.'
+    ],
+    en: [
+      'Slow lateral camera move, soft natural light, shallow depth of field, 35mm film look, cinematic color grading, realistic natural motion. 5 to 10 seconds, 16:9, no text, no subtitles, no watermark.',
+      'Warm lens bloom, subtle film grain, slow push-in close-up following the faces, natural breathing and movement, lifelike skin tones. 5 to 10 seconds, 16:9, no text, no watermark.',
+      'Handheld camera with a gentle drift like a family camcorder, photorealistic texture, natural lifelike movement, cinematic grade. 5 to 10 seconds, 16:9, no text, no captions, no watermark.'
+    ]
   };
 
   var S = {
@@ -5919,10 +6324,11 @@ html[lang="zh"] .ai-prompt .prompt-seasons .chip { font-size: 11.5px; }
     if (!pd) {
       pd = S.aiPrompt[loc] = {
         lang: S.lang === 'ko' ? 'ko' : 'en',
-        season: '', activityId: '', customLabel: '',
+        season: '', activityId: '', customLabel: '', variant: 0,
         text: '', sig: '', edited: false, rendered: null, timer: null, langTouched: false
       };
     }
+    if (typeof pd.variant !== 'number') pd.variant = 0;
     return pd;
   }
   /** 프롬프트에 쓸 계절·활동: 시트는 작성 중인 초안, 허브는 프롬프트 카드에서 고른 값 */
@@ -5948,55 +6354,71 @@ html[lang="zh"] .ai-prompt .prompt-seasons .chip { font-size: 11.5px; }
     }
     return '';
   }
-  function promptSignature(source, lang) {
+  function promptSignature(source, lang, variant) {
     var m = S.memorial || {};
-    return [source.season, source.activityId || '', source.customLabel || '', lang, m.honoreeName || m.title || ''].join('|');
+    return [source.season, source.activityId || '', source.customLabel || '', lang,
+      String(Number(variant) || 0), m.honoreeName || m.title || ''].join('|');
   }
-  /** 영어 프롬프트에서는 활동을 자연스러운 동작 문구로 씁니다. */
-  var PROMPT_ACT_EN = {
-    walk: 'taking a walk together',
-    fishing: 'fishing together by the water',
-    hiking: 'hiking together along a trail',
-    golf: 'playing a round of golf together',
-    swimming: 'swimming together'
+  /** 이 계절·활동에 어울리는 장면 목록(사람 5종 · 반려동물 프리셋 · 직접 입력). */
+  function promptScenes(season, actId, customLabel) {
+    var sid = PROMPT_BANK[season] ? season : 'spring';
+    if (actId === 'custom') return PROMPT_CUSTOM[sid] || PROMPT_CUSTOM.spring;
+    if (subjectTypeOf() === 'pet') {
+      var petList = (PROMPT_BANK_PET[sid] || {})[actId];
+      if (petList && petList.length) return petList;
+    }
+    var list = (PROMPT_BANK[sid] || {})[actId];
+    if (list && list.length) return list;
+    return PROMPT_FALLBACK[sid] || PROMPT_FALLBACK.spring;
+  }
+  /** 같은 계절·활동 안에서 몇 번째 장면을 보여줄지(장면 수를 넘어가면 처음으로). */
+  function promptSceneIndex(list, variant) {
+    var n = (list && list.length) || 1;
+    var v = Math.round(Number(variant) || 0);
+    return ((v % n) + n) % n;
+  }
+  /** 장면 뒤에 붙는 계절 한 마디 — 프롬프트에 계절이 분명히 드러나게 합니다. */
+  var PROMPT_SEASON_WORD = {
+    spring: { ko: '봄날', en: 'warm spring' },
+    summer: { ko: '여름날', en: 'bright summer' },
+    autumn: { ko: '가을날', en: 'crisp autumn' },
+    winter: { ko: '겨울날', en: 'cold winter' }
   };
-  /** AI 영상 사이트에 붙여넣을 추천 프롬프트를 만듭니다(한국어·영어). */
-  function buildAiPrompt(season, actId, customLabel, lang) {
-    var scene = PROMPT_SCENES[season] || PROMPT_SCENES.spring;
+  /** AI 영상 사이트에 붙여넣을 추천 프롬프트를 만듭니다(한국어·영어 · 장면 순환). */
+  function buildAiPrompt(season, actId, customLabel, lang, variant) {
+    var list = promptScenes(season, actId, customLabel);
+    var idx = promptSceneIndex(list, variant);
+    var scene = list[idx] || (PROMPT_FALLBACK.spring || [])[0] || { ko: '', en: '' };
+    var closings = PROMPT_CLOSING[lang === 'ko' ? 'ko' : 'en'];
+    var closing = closings[idx % closings.length];
+    var seasonWord = PROMPT_SEASON_WORD[PROMPT_BANK[season] ? season : 'spring'];
     var m = S.memorial || {};
     var honoree = String(m.honoreeName || m.title || '').trim();
     var table = I18N.STRINGS[lang] || I18N.STRINGS.ko;
     var generic = table['ai.prompt.generic'] || '';
     var label = promptLabel(season, actId, customLabel, lang) || generic;
     if (lang === 'ko') {
-      var who = honoree ? '그리운 ' + honoree + '의 기억과 함께, ' : '';
-      return [
-        scene.ko + ' 속에서 ' + who + "'" + label + "'의 순간을 담은 따뜻한 장면.",
-        '잔잔하고 평온한 분위기, 부드러운 자연광, 영화 같은 색감, 천천히 움직이는 카메라.',
-        '길이 5~10초, 가로 16:9, 글자나 자막은 넣지 않기.'
-      ].join(' ');
+      var tail = honoree
+        ? '그리운 ' + honoree + '님과 함께한 ' + seasonWord.ko + '의 장면.'
+        : seasonWord.ko + '의 한 장면.';
+      return [String(scene.ko || '').replace(/\{a\}/g, label), tail, closing].join(' ');
     }
-    var lower = label ? label.charAt(0).toLowerCase() + label.slice(1) : label;
-    var actPhrase = PROMPT_ACT_EN[actId] || lower;
-    return [
-      'A heartwarming scene of a family together — ' + actPhrase + ', in ' + scene.en + '.',
-      honoree
-        ? 'Remembering ' + honoree + ' with a calm, peaceful and nostalgic mood.'
-        : 'A calm, peaceful and nostalgic mood.',
-      'Soft natural light, cinematic color grading, slow gentle camera movement.',
-      '5 to 10 seconds, 16:9, no text or subtitles.'
-    ].join(' ');
+    var enScene = String(scene.en || '').replace(/\{a\}/g, label || 'a moment together');
+    var enTail = honoree
+      ? 'Remembering ' + honoree + ' on a ' + seasonWord.en + ' day.'
+      : 'A ' + seasonWord.en + ' day.';
+    return [enScene, enTail, closing].join(' ');
   }
   /** 지금 화면에 보여줄 프롬프트 문구(사용자가 고친 문구는 같은 조건에서 유지). */
   function promptText(loc) {
     var pd = promptState(loc);
     var source = promptSource(loc);
-    var sig = promptSignature(source, pd.lang);
+    var sig = promptSignature(source, pd.lang, pd.variant);
     var value = (pd.edited && pd.sig === sig)
       ? pd.text
-      : buildAiPrompt(source.season, source.activityId, source.customLabel, pd.lang);
+      : buildAiPrompt(source.season, source.activityId, source.customLabel, pd.lang, pd.variant);
     pd.rendered = { sig: sig, text: value };
-    return { text: value, sig: sig, source: source, lang: pd.lang };
+    return { text: value, sig: sig, source: source, lang: pd.lang, variant: pd.variant };
   }
   /** 사용자가 프롬프트를 고쳤는지 확인해 상태에 남깁니다(다시 그려도 사라지지 않게). */
   function capturePrompt(loc, node) {
@@ -6017,6 +6439,21 @@ html[lang="zh"] .ai-prompt .prompt-seasons .chip { font-size: 11.5px; }
     var next = promptText(loc);
     node.value = next.text;
     node.setAttribute('data-sig', next.sig);
+  }
+
+  /** 「🔄 다른 장면」 — 같은 계절·활동 안에서 다음 분위기의 장면으로 넘깁니다.
+     화면 전체를 다시 그리지 않고 프롬프트 카드만 갱신해 스크롤이 튀지 않습니다. */
+  function anotherPromptScene(loc, anchor) {
+    if (loc === 'sheet') captureSeasonForm();
+    else capturePrompt('hub', document.getElementById('ai-prompt-hub'));
+    var pd = promptState(loc);
+    var source = promptSource(loc);
+    var list = promptScenes(source.season, source.activityId, source.customLabel);
+    pd.variant = promptSceneIndex(list, (Number(pd.variant) || 0) + 1);
+    pd.edited = false;
+    pd.sig = '';
+    if (loc === 'sheet') seasonalSheet(anchor || null);
+    else refreshHub(anchor || null);
   }
 
   function aiPromptHtml(loc, opts) {
@@ -6054,7 +6491,11 @@ html[lang="zh"] .ai-prompt .prompt-seasons .chip { font-size: 11.5px; }
       return '<button class="chip opt-chip prompt-lang" type="button" data-action="prompt-lang" data-loc="' + loc + '"' +
         ' data-lang="' + l + '" aria-pressed="' + (pd.lang === l) + '" data-tip="tip.promptLang">' +
         esc(t(l === 'ko' ? 'ai.prompt.langKo' : 'ai.prompt.langEn')) + '</button>';
-    }).join('');
+    }).join('') +
+      '<button class="chip opt-chip prompt-another" type="button" data-action="prompt-another" data-loc="' + loc + '"' +
+      ' data-scene="' + (promptSceneIndex(promptScenes(state.source.season, state.source.activityId, state.source.customLabel), pd.variant) + 1) + '"' +
+      ' data-tip="tip.promptAnother" aria-label="' + esc(t('ai.prompt.anotherAria')) + '">' +
+      esc(t('ai.prompt.another')) + '</button>';
     return '<div class="ai-prompt" data-prompt-card="' + loc + '">' +
       '<div class="ai-prompt-head"><h3>' + esc(t('ai.prompt.title')) + '</h3>' +
         '<span class="badge ai">✨ ' + esc(t('ai.prompt.badge')) + '</span></div>' +
@@ -7261,6 +7702,10 @@ html[lang="zh"] .ai-prompt .prompt-seasons .chip { font-size: 11.5px; }
         case 'copy-ai-site': copyToClipboard(trigger.getAttribute('data-url')); break;
         case 'prompt-open-site': copyPromptAndOpen(trigger.getAttribute('data-url'), trigger.getAttribute('data-name') || ''); break;
         case 'share-ai-site': sharePromptAndSite(trigger.getAttribute('data-url'), trigger.getAttribute('data-name') || ''); break;
+        case 'prompt-another': {
+          anotherPromptScene(trigger.getAttribute('data-loc') || 'hub', trigger);
+          break;
+        }
         case 'prompt-lang': {
           var langLoc = trigger.getAttribute('data-loc') || 'hub';
           if (langLoc === 'sheet') captureSeasonForm();
@@ -7282,6 +7727,8 @@ html[lang="zh"] .ai-prompt .prompt-seasons .chip { font-size: 11.5px; }
             sPd.activityId = sPresets[0] || '';
             sPd.customLabel = '';
           }
+          // 계절이 바뀌면 다른 분위기의 장면부터 보여 줍니다(같은 계절·활동에서는 「다른 장면」으로 순환).
+          sPd.variant = (Number(sPd.variant) || 0) + 1;
           sPd.edited = false;
           if (sLoc === 'sheet') seasonalSheet(trigger); else refreshHub(trigger);
           break;
@@ -7292,6 +7739,7 @@ html[lang="zh"] .ai-prompt .prompt-seasons .chip { font-size: 11.5px; }
           var aPd = promptState(aLoc);
           aPd.activityId = trigger.getAttribute('data-act') || '';
           aPd.customLabel = '';
+          aPd.variant = (Number(aPd.variant) || 0) + 1;
           aPd.edited = false;
           if (aLoc === 'sheet') seasonalSheet(trigger); else refreshHub(trigger);
           break;
@@ -7678,6 +8126,8 @@ html[lang="zh"] .ai-prompt .prompt-seasons .chip { font-size: 11.5px; }
   window.PFM = {
     state: S, Data: Data, Local: Local, Player: Player, openPlayer: openPlayer, closePlayer: closePlayer,
     mirror: mirrorStore,
+    // 추천 프롬프트 은행(테스트·검증용): 계절×활동 장면과 생성기
+    Prompts: { scenes: promptScenes, build: buildAiPrompt, label: promptLabel, bank: PROMPT_BANK, petBank: PROMPT_BANK_PET },
     Backup: { save: saveDeviceBackup, collect: collectBackupData, importObject: importBackupObject, importFile: handleBackupFile, restore: autoRestoreMirror },
     restoreState: restoreState
   };
