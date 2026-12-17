@@ -4050,7 +4050,9 @@
 
   /** 한 프레임(미리보기·저장 영상 공통). */
   function drawFrame(g, W, H, film, ms) {
-    if (!g || !film) return;
+    Player.drawCount = (Player.drawCount || 0) + 1;
+    Player.lastDrawAt = nowMs();
+    if (!g || !film) { Player.lastDrawError = 'no-ctx'; return; }
     var info = segmentAt(film, ms);
     var seg = info.seg;
     var season = (Player.activity || {}).season || 'spring';
@@ -4656,7 +4658,7 @@
       if (!Player.recording || !Player.recorder) return false;
       var elapsed = nowMs() - Player.recStarted;
       if (elapsed >= Player.recTotal) { stopRecording(); return false; }
-      try { drawFrame(g, W, H, Player.film, elapsed); } catch (e) { /* 한 프레임 실패는 넘어감 */ }
+      try { drawFrame(g, W, H, Player.film, elapsed); } catch (e) { Player.lastDrawError = String((e && e.message) || e); }
       lastDrawn = nowMs();
       showRecProgress(elapsed / Math.max(1, Player.recTotal));
       return true;
