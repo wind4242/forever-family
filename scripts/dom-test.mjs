@@ -220,6 +220,7 @@ async function main() {
   const aiMissing = [];
   langs.forEach((lang) => {
     ['ai.title', 'ai.badge', 'ai.desc', 'ai.copy', 'ai.copied', 'ai.copyFailed', 'ai.note',
+      'ai.openSite', 'ai.openCopied', 'ai.openBlocked', 'ai.shareSite', 'ai.shareCopied', 'ai.shareFailed',
       'privacy.title', 'privacy.short', 'privacy.footer', 'privacy.updated', 'privacy.summary',
       'privacy.openWeb', 'privacy.close'].forEach((key) => {
       if (!I18N.STRINGS[lang][key] || !String(I18N.STRINGS[lang][key]).trim()) aiMissing.push(lang + ':' + key);
@@ -291,7 +292,15 @@ async function main() {
   check('약관 문의처가 5개 언어 모두 있음', langs.every((l) => termsDocs[l].contactDefault && termsDocs[l].contactDefault.length > 10));
 
   /* ── 실제 화면 흐름 ── */
-  const app = await boot(html, null, 'ko');
+  const openedWindows = [];
+  const app = await boot(html, null, 'ko', {
+    onWindow: (w) => {
+      w.open = (url) => {
+        openedWindows.push(String(url));
+        return { closed: false };
+      };
+    },
+  });
   const { window, document } = app;
   const ui = makeUi(window, document);
 
@@ -505,6 +514,16 @@ async function main() {
     canvaLink.getAttribute('target') === '_blank' && (canvaLink.getAttribute('rel') || '').includes('noopener'),
     canvaLink.getAttribute('target') + ' / ' + canvaLink.getAttribute('rel'));
   check('기본 사이트 주소 복사 버튼 3개', ui.all('#aiHub [data-site] [data-action="copy-ai-site"]').length === 3);
+  check('사이트마다 「프롬프트 복사 + 열기」 주 버튼 3개',
+    ui.all('#aiHub [data-site] [data-action="prompt-open-site"]').length === 3 &&
+    ui.text('#aiHub [data-action="prompt-open-site"][data-site="canva"]').includes('프롬프트 복사 + 열기'),
+    ui.text('#aiHub [data-action="prompt-open-site"][data-site="canva"]'));
+  check('사이트마다 「프롬프트+주소 보내기」 버튼 3개',
+    ui.all('#aiHub [data-site] [data-action="share-ai-site"]').length === 3 &&
+    ui.text('#aiHub [data-action="share-ai-site"][data-site="canva"]').includes('프롬프트+주소 보내기'));
+  check('주소 복사는 주 버튼이 아닌 작은 보조 버튼',
+    ui.query('#aiHub [data-action="copy-ai-site"][data-site="canva"]').classList.contains('ai-site-mini'),
+    ui.query('#aiHub [data-action="copy-ai-site"][data-site="canva"]').className);
   check('사이트별 안내 라벨', ui.text('#aiHub').includes('사진으로 영상 만들기') && ui.text('#aiHub').includes('외부 사이트'));
 
   let copiedText = null;
@@ -580,6 +599,51 @@ async function main() {
     ui.text('#aiHub [data-action="prompt-copy"][data-loc="hub"]').includes('프롬프트 복사'),
     ui.text('#aiHub [data-action="prompt-copy"][data-loc="hub"]'));
 
+  /* ── 사이트 카드: 「프롬프트 복사 + 열기」 · 「프롬프트+주소 보내기」 ── */
+  openedWindows.length = 0;
+  copiedText = null;
+  ui.click('#aiHub [data-action="prompt-open-site"][data-site="canva"]');
+  await waitFor(() => copiedText, '프롬프트 복사 + 열기');
+  check('「프롬프트 복사 + 열기」가 Canva를 열고 프롬프트를 복사(주소로 덮어쓰지 않음)',
+    openedWindows[0] === 'https://www.canva.com' && copiedText === '수정한 프롬프트: 여름 바다를 걷는 가족',
+    String(openedWindows[0]) + ' / ' + String(copiedText).slice(0, 40));
+  await waitFor(() => ui.text('#toast').includes('열었어요'), '열기 안내 토스트');
+  check('열기 안내 토스트에 붙여넣기 안내',
+    ui.text('#toast').includes('Canva') && ui.text('#toast').includes('붙여넣기'), ui.text('#toast'));
+
+  /* 팝업이 막히면 프롬프트는 복사하고 브라우저에서 열라는 안내 */
+  const realOpen = window.open;
+  window.open = () => null;
+  copiedText = null;
+  ui.click('#aiHub [data-action="prompt-open-site"][data-site="vidu"]');
+  await waitFor(() => ui.text('#toast').includes('브라우저에서'), '팝업 차단 안내');
+  check('팝업이 막혀도 프롬프트를 복사하고 브라우저에서 열라는 안내',
+    copiedText === '수정한 프롬프트: 여름 바다를 걷는 가족' &&
+    ui.text('#toast').includes('브라우저에서') && ui.text('#toast').includes('Vidu'), ui.text('#toast'));
+  window.open = realOpen;
+
+  /* 공유 시트(Web Share API) — 프롬프트와 주소를 함께 */
+  const shared = [];
+  Object.defineProperty(window.navigator, 'share', {
+    value: (payload) => { shared.push(payload); return Promise.resolve(); }, configurable: true,
+  });
+  ui.click('#aiHub [data-action="share-ai-site"][data-site="pixverse"]');
+  await waitFor(() => shared.length === 1, '공유 시트 호출');
+  check('「프롬프트+주소 보내기」가 프롬프트와 주소를 함께 공유',
+    shared[0].text.includes('수정한 프롬프트: 여름 바다를 걷는 가족') &&
+    shared[0].text.includes('https://app.pixverse.ai'), String(shared[0].text).slice(0, 90));
+
+  /* 공유를 지원하지 않는 환경 → 둘을 한 번에 복사 */
+  Object.defineProperty(window.navigator, 'share', { value: undefined, configurable: true });
+  copiedText = null;
+  ui.click('#aiHub [data-action="share-ai-site"][data-site="canva"]');
+  await waitFor(() => copiedText, '공유 대신 복사');
+  check('공유 미지원이면 프롬프트+주소를 한 번에 복사',
+    copiedText.includes('수정한 프롬프트: 여름 바다를 걷는 가족') && copiedText.includes('https://www.canva.com'),
+    String(copiedText).slice(0, 90));
+  await waitFor(() => ui.text('#toast').includes('함께 복사'), '함께 복사 안내');
+  check('함께 복사 안내 토스트', ui.text('#toast').includes('프롬프트와 주소'), ui.text('#toast'));
+
   /* ── 내가 쓰는 AI 사이트 주소 저장 (localStorage) ── */
   check('「내가 쓰는 AI 사이트 주소 저장」 입력칸',
     Boolean(ui.query('#aiCustom #ai-site-name')) && Boolean(ui.query('#aiCustom #ai-site-url')) &&
@@ -613,6 +677,16 @@ async function main() {
   ui.click('[data-own-site] [data-action="copy-ai-site"]');
   await waitFor(() => copiedText === 'https://lumalabs.ai/dream', '내 사이트 주소 복사');
   check('내 사이트 주소도 복사됨', copiedText === 'https://lumalabs.ai/dream', String(copiedText));
+  check('내 사이트에도 「프롬프트 복사 + 열기」·「프롬프트+주소 보내기」 버튼',
+    Boolean(ui.query('[data-own-site] [data-action="prompt-open-site"]')) &&
+    Boolean(ui.query('[data-own-site] [data-action="share-ai-site"]')), 'ok');
+  openedWindows.length = 0;
+  copiedText = null;
+  ui.click('[data-own-site] [data-action="prompt-open-site"]');
+  await waitFor(() => copiedText, '내 사이트 프롬프트 복사 + 열기');
+  check('내 사이트도 프롬프트 복사 후 열림',
+    openedWindows[0] === 'https://lumalabs.ai/dream' && copiedText.includes('수정한 프롬프트'),
+    String(openedWindows[0]) + ' / ' + String(copiedText).slice(0, 40));
 
   ui.query('#ai-site-name').value = '룸라2';
   ui.query('#ai-site-url').value = 'https://www.canva.com';

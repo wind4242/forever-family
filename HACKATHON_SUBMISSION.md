@@ -65,8 +65,9 @@ autumn, a short walk in winter — into a gentle film that plays with seasonal l
 and music. Films can be 1, 2 or 5 minutes long with three music moods, and you can mark a film
 as a real reconstruction of your uploads or as an AI-imagined memory; AI-imagined scenes are
 always labelled so they are never mistaken for a real photograph. You can also make a video
-with an external AI video site (Canva, PixVerse, Vidu — one tap to open, one tap to
-copy the address, plus a suggested prompt you can copy or edit) and upload it back into the garden.
+with an external AI video site (Canva, PixVerse, Vidu — one tap to copy the suggested prompt
+and open the site, one tap to send the prompt and the address together through the phone's
+share sheet, plus a suggested prompt you can copy or edit) and upload it back into the garden.
 You can also save the AI sites you use yourself on this device.
 
 Who it is for: families who want one private place for the memories of the people and pets
@@ -185,8 +186,8 @@ npm start                 # https 로 서비스하려면 리버스 프록시(Ngi
 | 0:15–0:40 | 흩어진 가족 사진 이야기(간단한 자막/보조 화면) | "가족 사진과 영상은 휴대폰과 클라우드에 흩어져 있고, 나라마다 추모 방식도 다릅니다." |
 | 0:40–1:10 | **Pi 계정으로 시작하기** → 홈 → 새 추모관(사람/반려동물, 테마 6종, 공개 범위) | Pi 로그인 한 번이면 계정이 생기고, 추모관은 만든 사람만 봅니다(기본값 '나만 보기'). |
 | 1:10–1:40 | 사진·동영상 업로드 → **사진** 탭 → 오늘의 추억 | 올린 사진이 표지가 되고 날짜순 사진 목록이 자동으로 만들어집니다. |
-| 1:40–2:15 | **동영상** 탭 → **추억 동영상 만들기** 시트에서 계절·취미 선택 → **추천 프롬프트 복사** → **AI 영상 사이트 3곳**·내 사이트 저장 → **시청 플레이어**(계절 파티클, 배경음악, AI 창작 배지) | 함께했던 취미를 계절 영상으로 다시 봅니다. 길이 1·2·5분, 음악 3종, AI 상상 장면은 항상 배지로 구분합니다. 외부 AI 사이트에 붙여넣을 프롬프트를 한 번에 복사하고, 자주 쓰는 사이트는 기기에 저장합니다. |
-| 2:15–2:35 | **AI 영상 만들기** 카드 → Canva 열기 → (만든 영상) 업로드 → 방금 만든 계절 영상에 함께 담김 | 외부 AI 사이트에서 만든 영상도 한 번에 담깁니다. 새 창이 막히면 '주소 복사'로 이어서 할 수 있습니다. |
+| 1:40–2:15 | **동영상** 탭 → **추억 동영상 만들기** 시트에서 계절·취미 선택 → **추천 프롬프트 복사** → **AI 영상 사이트 3곳(프롬프트 복사 + 열기 · 프롬프트+주소 보내기)**·내 사이트 저장 → **시청 플레이어**(계절 파티클, 배경음악, AI 창작 배지) | 함께했던 취미를 계절 영상으로 다시 봅니다. 길이 1·2·5분, 음악 3종, AI 상상 장면은 항상 배지로 구분합니다. 사이트 카드 하나로 프롬프트를 복사하며 사이트가 열리고, 공유 시트로 프롬프트와 주소를 함께 보냅니다. |
+| 2:15–2:35 | **AI 영상 만들기** 카드 → **프롬프트 복사 + 열기** → (만든 영상) 업로드 → 방금 만든 계절 영상에 함께 담김 | 외부 AI 사이트에서 만든 영상도 한 번에 담깁니다. 팝업이 막히면 프롬프트는 복사된 채로 브라우저에서 열라는 안내가 나옵니다. |
 | 2:35–2:50 | **앱 하단 「개인정보처리방침」** → 모달(언어 전환) | 가족의 기록은 가족만 봅니다. 방침은 앱 안에서 5개 언어로 바로 볼 수 있습니다. |
 | 2:50–3:00 | **설정 → 무료 이용 배지**(모든 테마·기능 무료) → Pi Browser의 PiNet 주소 표시 | 6개 테마와 모든 기능이 무료라 결제 없이 바로 쓸 수 있습니다. Pi 로그인과 데이터 검증은 서버에서 이뤄집니다. Pi Browser 밖에서는 PiNet 주소로도 열립니다. |
 
@@ -212,7 +213,7 @@ npm start                 # https 로 서비스하려면 리버스 프록시(Ngi
 ```bash
 cd pi-family-memorial
 npm install
-npm test                # 문법 검사 + 서버 API 77개 + 화면(jsdom) 213개 = 290개 항목
+npm test                # 문법 검사 + 서버 API 77개 + 화면(jsdom) 224개 = 301개 항목
 npm run build:single    # pi-app-studio-single.html 최신화 (public/ 수정 후 필수)
 curl -s http://localhost:3000/privacy | head -5     # 방침 페이지 확인
 ```
@@ -237,7 +238,7 @@ curl -s http://localhost:3000/privacy | head -5     # 방침 페이지 확인
 | 외부 서버 배포·HTTPS | **미확인** — 이 저장소에는 배포 설정이 없습니다 |
 | 로고의 Pi 트레이드마크 적합성 | **미확인** — 가이드 대조는 사람이 판단해야 합니다 |
 | 미리보기 이미지 | **없음** — 배포 후 캡처 필요 |
-| 외부 AI 영상 사이트(Canva·PixVerse·Vidu·내가 저장한 사이트)의 가입·요금·영상 생성 | **미확인** — 앱은 링크와 주소 복사만 제공하고, 사진을 그 사이트로 보내지 않습니다 |
+| 외부 AI 영상 사이트(Canva·PixVerse·Vidu·내가 저장한 사이트)의 가입·요금·영상 생성 | **미확인** — 앱은 링크·프롬프트 복사·공유만 제공하고, 사진을 그 사이트로 보내지 않습니다 |
 | WebM 저장(MediaRecorder) | 브라우저 지원 시에만 버튼 표시. 헤드리스 테스트에서는 실제 녹화 **미확인** |
 
 ---

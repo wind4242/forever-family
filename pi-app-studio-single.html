@@ -725,16 +725,23 @@ body[data-theme="global-starlight"] .badge.ai { color: #c3b2ff; border-color: rg
 .ai-hub-head h3 { font-size: 15px; }
 .ai-site-list { display: grid; gap: 8px; margin-top: 10px; }
 .ai-site {
-  display: flex; align-items: center; gap: 8px;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 7px 8px; align-items: center;
   background: var(--surface-solid); border: 1px solid var(--line); border-radius: 14px; padding: 9px 10px;
 }
-.ai-site-link { flex: 1; min-width: 0; display: grid; gap: 1px; text-decoration: none; color: var(--ink); }
+.ai-site-link { grid-column: 1 / -1; min-width: 0; display: grid; gap: 1px; text-decoration: none; color: var(--ink); }
 .ai-site-nm { font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 6px; }
 .ai-site-nm::after { content: '↗'; font-size: 11px; color: var(--accent); }
 .ai-site-desc { font-size: 11.5px; color: var(--ink-soft); }
 .ai-site-url { font-size: 10.5px; color: var(--accent); word-break: break-all; }
-.ai-site-copy { flex: 0 0 auto; white-space: nowrap; }
-.ai-site-del { flex: 0 0 auto; white-space: nowrap; color: var(--ink-soft); }
+.ai-site-open { grid-column: 1; white-space: normal; line-height: 1.25; }
+.ai-site-share { grid-column: 2; white-space: normal; line-height: 1.25; }
+.ai-site-minirow { grid-column: 1 / -1; display: flex; justify-content: flex-end; align-items: center; gap: 12px; }
+.ai-site-mini {
+  background: none; border: 0; padding: 0; font: inherit; font-size: 10.5px; line-height: 1.3;
+  color: var(--ink-soft); text-decoration: underline; text-underline-offset: 2px; cursor: pointer;
+}
+.ai-site-mini:hover { color: var(--accent); }
+.ai-site-del { color: var(--ink-soft); }
 .ai-sites-title { margin: 14px 0 0; font-weight: 600; }
 .ai-note { margin-top: 9px; font-size: 11px; line-height: 1.5; }
 
@@ -1060,6 +1067,8 @@ html[lang="zh"] .ai-prompt .prompt-seasons .chip { font-size: 11.5px; }
       'tip.seasonWinter': '겨울에 함께한 추억 동영상만 봐요',
       'tip.seasonalCreate': '고른 계절의 사진으로 추억 동영상을 만들어요',
       'tip.promptCopy': '추천 프롬프트를 복사해 AI 사이트에 붙여넣어요',
+      'tip.promptOpen': '추천 프롬프트를 복사하고 그 사이트를 열어요',
+      'tip.siteShare': '프롬프트와 사이트 주소를 함께 보내요',
       'tip.promptLang': '프롬프트를 한국어와 영어로 바꿔요',
       'tip.siteSave': '내가 쓰는 AI 사이트를 이 기기에 저장해요',
       'tip.siteDelete': '저장한 AI 사이트를 지워요',
@@ -1182,6 +1191,12 @@ html[lang="zh"] .ai-prompt .prompt-seasons .chip { font-size: 11.5px; }
       'ai.copy': '주소 복사',
       'ai.copied': '주소를 복사했어요. 브라우저 주소창에 붙여넣어 주세요.',
       'ai.copyFailed': '주소를 복사하지 못했어요. 이 주소를 길게 눌러 복사해 주세요: {url}',
+      'ai.openSite': '프롬프트 복사 + 열기',
+      'ai.openCopied': '{site} 열었어요 · 프롬프트를 붙여넣기만 하세요',
+      'ai.openBlocked': '프롬프트를 복사했어요! 브라우저에서 {site}을(를) 열어 붙여넣기 하세요',
+      'ai.shareSite': '프롬프트+주소 보내기',
+      'ai.shareCopied': '프롬프트와 주소를 함께 복사했어요. 붙여넣을 곳에 붙여넣기 하세요.',
+      'ai.shareFailed': '보내지 못했어요. 잠시 후 다시 시도해 주세요.',
       'ai.note': '외부 사이트는 이 앱과 별개의 서비스이며, 가입·요금·개인정보 처리는 각 사이트 정책을 따릅니다.',
       'ai.site.canva': '사진으로 영상 만들기',
       'ai.site.pixverse': '사진을 움직이는 영상으로',
@@ -1400,6 +1415,8 @@ html[lang="zh"] .ai-prompt .prompt-seasons .chip { font-size: 11.5px; }
       'tip.seasonWinter': 'Only memory videos from winter',
       'tip.seasonalCreate': 'Make a memory video from the photos of this season',
       'tip.promptCopy': 'Copy the suggested prompt to paste into an AI site',
+      'tip.promptOpen': 'Copy the prompt and open that site',
+      'tip.siteShare': 'Send the prompt and the site address together',
       'tip.promptLang': 'Switch the prompt between Korean and English',
       'tip.siteSave': 'Save an AI site you use on this device',
       'tip.siteDelete': 'Remove a saved AI site',
@@ -1522,6 +1539,12 @@ html[lang="zh"] .ai-prompt .prompt-seasons .chip { font-size: 11.5px; }
       'ai.copy': 'Copy link',
       'ai.copied': 'Link copied. Paste it into your browser address bar.',
       'ai.copyFailed': 'Could not copy automatically. Press and hold this address to copy it: {url}',
+      'ai.openSite': 'Copy prompt + open',
+      'ai.openCopied': 'Opened {site} · just paste the prompt',
+      'ai.openBlocked': 'Prompt copied! Open {site} in your browser and paste it',
+      'ai.shareSite': 'Send prompt + address',
+      'ai.shareCopied': 'Prompt and address copied together. Paste them where you need.',
+      'ai.shareFailed': 'Could not send it. Please try again in a moment.',
       'ai.note': 'These external sites are separate services; sign-up, pricing and personal data handling follow their own policies.',
       'ai.site.canva': 'Turn photos into a video',
       'ai.site.pixverse': 'Photos into moving video',
@@ -1740,6 +1763,8 @@ html[lang="zh"] .ai-prompt .prompt-seasons .chip { font-size: 11.5px; }
       'tip.seasonWinter': '冬の思い出動画だけを見ます',
       'tip.seasonalCreate': '選んだ季節の写真で思い出動画をつくります',
       'tip.promptCopy': 'おすすめプロンプトをコピーしてAIサイトに貼り付けます',
+      'tip.promptOpen': 'プロンプトをコピーしてそのサイトを開きます',
+      'tip.siteShare': 'プロンプトとサイトのアドレスを一緒に送ります',
       'tip.promptLang': 'プロンプトを韓国語と英語で切り替えます',
       'tip.siteSave': 'よく使うAIサイトをこの端末に保存します',
       'tip.siteDelete': '保存したAIサイトを削除します',
@@ -1862,6 +1887,12 @@ html[lang="zh"] .ai-prompt .prompt-seasons .chip { font-size: 11.5px; }
       'ai.copy': 'アドレスをコピー',
       'ai.copied': 'アドレスをコピーしました。ブラウザのアドレス欄に貼り付けてください。',
       'ai.copyFailed': 'コピーできませんでした。このアドレスを長押ししてコピーしてください: {url}',
+      'ai.openSite': 'プロンプトをコピーして開く',
+      'ai.openCopied': '{site} を開きました · プロンプトを貼り付けるだけです',
+      'ai.openBlocked': 'プロンプトをコピーしました！ブラウザで {site} を開いて貼り付けてください',
+      'ai.shareSite': 'プロンプト＋アドレスを送る',
+      'ai.shareCopied': 'プロンプトとアドレスをまとめてコピーしました。貼り付け先で貼り付けてください。',
+      'ai.shareFailed': '送れませんでした。しばらくしてからもう一度お試しください。',
       'ai.note': '外部サイトはこのアプリとは別のサービスで、登録・料金・個人情報の扱いは各サイトの方針に従います。',
       'ai.site.canva': '写真から動画を作る',
       'ai.site.pixverse': '写真を動く動画に',
@@ -2080,6 +2111,8 @@ html[lang="zh"] .ai-prompt .prompt-seasons .chip { font-size: 11.5px; }
       'tip.seasonWinter': '只看冬天留下的回忆视频',
       'tip.seasonalCreate': '用所选季节的照片制作回忆视频',
       'tip.promptCopy': '复制推荐提示词并粘贴到AI网站',
+      'tip.promptOpen': '复制提示词并打开该网站',
+      'tip.siteShare': '把提示词和网站网址一起发送',
       'tip.promptLang': '在韩语和英语之间切换提示词',
       'tip.siteSave': '把我常用的AI网站保存到本设备',
       'tip.siteDelete': '删除保存的AI网站',
@@ -2202,6 +2235,12 @@ html[lang="zh"] .ai-prompt .prompt-seasons .chip { font-size: 11.5px; }
       'ai.copy': '复制网址',
       'ai.copied': '网址已复制。请粘贴到浏览器地址栏。',
       'ai.copyFailed': '无法自动复制。请长按下面的网址复制：{url}',
+      'ai.openSite': '复制提示词并打开',
+      'ai.openCopied': '已打开 {site} · 粘贴提示词即可',
+      'ai.openBlocked': '提示词已复制！请在浏览器中打开 {site} 并粘贴',
+      'ai.shareSite': '发送提示词+网址',
+      'ai.shareCopied': '提示词和网址已一起复制，请粘贴到需要的地方。',
+      'ai.shareFailed': '发送失败，请稍后再试。',
       'ai.note': '外部网站是与本应用不同的服务，注册、费用和个人信息处理按照各网站的政策。',
       'ai.site.canva': '用照片制作视频',
       'ai.site.pixverse': '让照片动起来',
@@ -2420,6 +2459,8 @@ html[lang="zh"] .ai-prompt .prompt-seasons .chip { font-size: 11.5px; }
       'tip.seasonWinter': 'Solo videos de recuerdos de invierno',
       'tip.seasonalCreate': 'Crea un video de recuerdos con las fotos de esta estación',
       'tip.promptCopy': 'Copia el prompt sugerido para pegarlo en un sitio de IA',
+      'tip.promptOpen': 'Copia el prompt y abre ese sitio',
+      'tip.siteShare': 'Envía el prompt y la dirección del sitio juntos',
       'tip.promptLang': 'Cambia el prompt entre coreano e inglés',
       'tip.siteSave': 'Guarda en este dispositivo un sitio de IA que uses',
       'tip.siteDelete': 'Elimina un sitio de IA guardado',
@@ -2542,6 +2583,12 @@ html[lang="zh"] .ai-prompt .prompt-seasons .chip { font-size: 11.5px; }
       'ai.copy': 'Copiar dirección',
       'ai.copied': 'Dirección copiada. Pégala en la barra de direcciones del navegador.',
       'ai.copyFailed': 'No se pudo copiar. Mantén pulsada esta dirección para copiarla: {url}',
+      'ai.openSite': 'Copiar prompt y abrir',
+      'ai.openCopied': 'Abriste {site} · solo pega el prompt',
+      'ai.openBlocked': '¡Prompt copiado! Abre {site} en el navegador y pégalo',
+      'ai.shareSite': 'Enviar prompt + dirección',
+      'ai.shareCopied': 'Prompt y dirección copiados juntos. Pégalos donde los necesites.',
+      'ai.shareFailed': 'No se pudo enviar. Inténtalo de nuevo en un momento.',
       'ai.note': 'Estos sitios externos son servicios aparte; el registro, los precios y el tratamiento de datos siguen sus propias políticas.',
       'ai.site.canva': 'Convertir fotos en video',
       'ai.site.pixverse': 'Fotos en video en movimiento',
@@ -5646,11 +5693,17 @@ html[lang="zh"] .ai-prompt .prompt-seasons .chip { font-size: 11.5px; }
           '<span class="ai-site-nm">' + esc(site.name) + '</span>' +
           '<span class="ai-site-url">' + esc(site.url.replace(/^https:\/\//, '')) + '</span>' +
         '</a>' +
-        '<button class="btn btn-small btn-ghost ai-site-copy" type="button" data-action="copy-ai-site"' +
-          ' data-url="' + esc(site.url) + '">' + esc(t('ai.copy')) + '</button>' +
-        '<button class="btn btn-small btn-ghost ai-site-del" type="button" data-action="delete-ai-site"' +
-          ' data-url="' + esc(site.url) + '" data-tip="tip.siteDelete" aria-label="' + esc(site.name + ' ' + t('common.delete')) + '">' +
-          esc(t('common.delete')) + '</button>' +
+        '<button class="btn btn-small btn-primary ai-site-open" type="button" data-action="prompt-open-site"' +
+          ' data-url="' + esc(site.url) + '" data-name="' + esc(site.name) + '">' + esc(t('ai.openSite')) + '</button>' +
+        '<button class="btn btn-small btn-ghost ai-site-share" type="button" data-action="share-ai-site"' +
+          ' data-url="' + esc(site.url) + '" data-name="' + esc(site.name) + '">' + esc(t('ai.shareSite')) + '</button>' +
+        '<div class="ai-site-minirow">' +
+          '<button class="ai-site-mini" type="button" data-action="copy-ai-site" data-url="' + esc(site.url) + '">' +
+            '🔗 ' + esc(t('ai.copy')) + '</button>' +
+          '<button class="ai-site-mini ai-site-del" type="button" data-action="delete-ai-site"' +
+            ' data-url="' + esc(site.url) + '" data-tip="tip.siteDelete" aria-label="' + esc(site.name + ' ' + t('common.delete')) + '">' +
+            esc(t('common.delete')) + '</button>' +
+        '</div>' +
       '</div>';
     }).join('');
     return '<div class="ai-custom" id="aiCustom">' +
@@ -5868,7 +5921,7 @@ html[lang="zh"] .ai-prompt .prompt-seasons .chip { font-size: 11.5px; }
     '</div>';
   }
 
-  /* AI 영상 만들기 — 외부 사이트 바로가기 + 주소 복사(새 창이 막히는 Pi Browser 대비) */
+  /* AI 영상 만들기 — 「프롬프트 복사 + 열기」 주 버튼 · 「프롬프트+주소 보내기」 · 작은 주소 복사 */
   function aiHubHtml() {
     if (!AI_SITES.length) return '';
     var sites = AI_SITES.map(function (site) {
@@ -5879,8 +5932,16 @@ html[lang="zh"] .ai-prompt .prompt-seasons .chip { font-size: 11.5px; }
           '<span class="ai-site-desc">' + esc(t('ai.site.' + site.id)) + '</span>' +
           '<span class="ai-site-url">' + esc(site.host) + '</span>' +
         '</a>' +
-        '<button class="btn btn-small btn-ghost ai-site-copy" type="button" data-action="copy-ai-site"' +
-          ' data-site="' + esc(site.id) + '" data-url="' + esc(site.url) + '">' + esc(t('ai.copy')) + '</button>' +
+        '<button class="btn btn-small btn-primary ai-site-open" type="button" data-action="prompt-open-site"' +
+          ' data-site="' + esc(site.id) + '" data-url="' + esc(site.url) + '" data-name="' + esc(site.name) + '"' +
+          ' data-tip="tip.promptOpen">' + esc(t('ai.openSite')) + '</button>' +
+        '<button class="btn btn-small btn-ghost ai-site-share" type="button" data-action="share-ai-site"' +
+          ' data-site="' + esc(site.id) + '" data-url="' + esc(site.url) + '" data-name="' + esc(site.name) + '"' +
+          ' data-tip="tip.siteShare">' + esc(t('ai.shareSite')) + '</button>' +
+        '<div class="ai-site-minirow">' +
+          '<button class="ai-site-mini" type="button" data-action="copy-ai-site"' +
+            ' data-site="' + esc(site.id) + '" data-url="' + esc(site.url) + '">🔗 ' + esc(t('ai.copy')) + '</button>' +
+        '</div>' +
       '</div>';
     }).join('');
     return '<div class="ai-hub" id="aiHub">' +
@@ -5945,6 +6006,59 @@ html[lang="zh"] .ai-prompt .prompt-seasons .chip { font-size: 11.5px; }
         }
       }, 2400);
     });
+  }
+
+  /** 지금 화면의 추천 프롬프트(사용자가 고친 문구 포함). */
+  function hubPromptText() {
+    var area = document.getElementById('ai-prompt-hub');
+    if (area) capturePrompt('hub', area);
+    var pd = promptState('hub');
+    return (area ? area.value : pd.text) || '';
+  }
+
+  /** 사이트를 새 창으로 엽니다. 사용자 클릭 처리 안에서 바로 호출해야 팝업이 막히지 않습니다. */
+  function openSiteWindow(url) {
+    try {
+      var win = window.open(url, '_blank');
+      if (win) {
+        try { win.opener = null; } catch (e) { /* ignore */ }
+        return true;
+      }
+    } catch (e) { /* 팝업 차단 · Pi Browser 미지원 */ }
+    return false;
+  }
+
+  /** 「프롬프트 복사 + 열기」 — 프롬프트를 복사하고 그 사이트를 엽니다(주소로 덮어쓰지 않음). */
+  function copyPromptAndOpen(url, name) {
+    var text = hubPromptText();
+    var opened = openSiteWindow(url);   // 클릭 직후 동기 호출
+    copyText(text).then(function (ok) {
+      if (!ok) { toast(t('ai.prompt.copyFailed'), 4200); return; }
+      toast(opened ? t('ai.openCopied', { site: name }) : t('ai.openBlocked', { site: name }), 4800);
+    });
+  }
+
+  /** 「프롬프트+주소 보내기」 — 공유 시트, 미지원이면 둘을 한 번에 복사. */
+  function sharePromptAndSite(url, name) {
+    var text = hubPromptText();
+    var payload = text ? text + '\n\n' + url : url;
+    var copyFallback = function () {
+      copyText(payload).then(function (ok) {
+        toast(ok ? t('ai.shareCopied') : t('ai.shareFailed'), 4800);
+      });
+    };
+    if (window.navigator && typeof window.navigator.share === 'function') {
+      try {
+        window.navigator.share({ title: name || 'AI video', text: payload }).then(function () {
+          /* 공유 시트에서 처리됨 */
+        }, function (err) {
+          if (err && err.name === 'AbortError') return;   // 사용자가 취소
+          copyFallback();
+        });
+        return;
+      } catch (e) { /* 아래 복사로 대체 */ }
+    }
+    copyFallback();
   }
 
   function seasonalHtml() {
@@ -6958,6 +7072,8 @@ html[lang="zh"] .ai-prompt .prompt-seasons .chip { font-size: 11.5px; }
           break;
         }
         case 'copy-ai-site': copyToClipboard(trigger.getAttribute('data-url')); break;
+        case 'prompt-open-site': copyPromptAndOpen(trigger.getAttribute('data-url'), trigger.getAttribute('data-name') || ''); break;
+        case 'share-ai-site': sharePromptAndSite(trigger.getAttribute('data-url'), trigger.getAttribute('data-name') || ''); break;
         case 'prompt-lang': {
           var langLoc = trigger.getAttribute('data-loc') || 'hub';
           if (langLoc === 'sheet') captureSeasonForm();

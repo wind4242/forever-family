@@ -2268,11 +2268,17 @@
           '<span class="ai-site-nm">' + esc(site.name) + '</span>' +
           '<span class="ai-site-url">' + esc(site.url.replace(/^https:\/\//, '')) + '</span>' +
         '</a>' +
-        '<button class="btn btn-small btn-ghost ai-site-copy" type="button" data-action="copy-ai-site"' +
-          ' data-url="' + esc(site.url) + '">' + esc(t('ai.copy')) + '</button>' +
-        '<button class="btn btn-small btn-ghost ai-site-del" type="button" data-action="delete-ai-site"' +
-          ' data-url="' + esc(site.url) + '" data-tip="tip.siteDelete" aria-label="' + esc(site.name + ' ' + t('common.delete')) + '">' +
-          esc(t('common.delete')) + '</button>' +
+        '<button class="btn btn-small btn-primary ai-site-open" type="button" data-action="prompt-open-site"' +
+          ' data-url="' + esc(site.url) + '" data-name="' + esc(site.name) + '">' + esc(t('ai.openSite')) + '</button>' +
+        '<button class="btn btn-small btn-ghost ai-site-share" type="button" data-action="share-ai-site"' +
+          ' data-url="' + esc(site.url) + '" data-name="' + esc(site.name) + '">' + esc(t('ai.shareSite')) + '</button>' +
+        '<div class="ai-site-minirow">' +
+          '<button class="ai-site-mini" type="button" data-action="copy-ai-site" data-url="' + esc(site.url) + '">' +
+            '🔗 ' + esc(t('ai.copy')) + '</button>' +
+          '<button class="ai-site-mini ai-site-del" type="button" data-action="delete-ai-site"' +
+            ' data-url="' + esc(site.url) + '" data-tip="tip.siteDelete" aria-label="' + esc(site.name + ' ' + t('common.delete')) + '">' +
+            esc(t('common.delete')) + '</button>' +
+        '</div>' +
       '</div>';
     }).join('');
     return '<div class="ai-custom" id="aiCustom">' +
@@ -2490,7 +2496,7 @@
     '</div>';
   }
 
-  /* AI 영상 만들기 — 외부 사이트 바로가기 + 주소 복사(새 창이 막히는 Pi Browser 대비) */
+  /* AI 영상 만들기 — 「프롬프트 복사 + 열기」 주 버튼 · 「프롬프트+주소 보내기」 · 작은 주소 복사 */
   function aiHubHtml() {
     if (!AI_SITES.length) return '';
     var sites = AI_SITES.map(function (site) {
@@ -2501,8 +2507,16 @@
           '<span class="ai-site-desc">' + esc(t('ai.site.' + site.id)) + '</span>' +
           '<span class="ai-site-url">' + esc(site.host) + '</span>' +
         '</a>' +
-        '<button class="btn btn-small btn-ghost ai-site-copy" type="button" data-action="copy-ai-site"' +
-          ' data-site="' + esc(site.id) + '" data-url="' + esc(site.url) + '">' + esc(t('ai.copy')) + '</button>' +
+        '<button class="btn btn-small btn-primary ai-site-open" type="button" data-action="prompt-open-site"' +
+          ' data-site="' + esc(site.id) + '" data-url="' + esc(site.url) + '" data-name="' + esc(site.name) + '"' +
+          ' data-tip="tip.promptOpen">' + esc(t('ai.openSite')) + '</button>' +
+        '<button class="btn btn-small btn-ghost ai-site-share" type="button" data-action="share-ai-site"' +
+          ' data-site="' + esc(site.id) + '" data-url="' + esc(site.url) + '" data-name="' + esc(site.name) + '"' +
+          ' data-tip="tip.siteShare">' + esc(t('ai.shareSite')) + '</button>' +
+        '<div class="ai-site-minirow">' +
+          '<button class="ai-site-mini" type="button" data-action="copy-ai-site"' +
+            ' data-site="' + esc(site.id) + '" data-url="' + esc(site.url) + '">🔗 ' + esc(t('ai.copy')) + '</button>' +
+        '</div>' +
       '</div>';
     }).join('');
     return '<div class="ai-hub" id="aiHub">' +
@@ -2567,6 +2581,59 @@
         }
       }, 2400);
     });
+  }
+
+  /** 지금 화면의 추천 프롬프트(사용자가 고친 문구 포함). */
+  function hubPromptText() {
+    var area = document.getElementById('ai-prompt-hub');
+    if (area) capturePrompt('hub', area);
+    var pd = promptState('hub');
+    return (area ? area.value : pd.text) || '';
+  }
+
+  /** 사이트를 새 창으로 엽니다. 사용자 클릭 처리 안에서 바로 호출해야 팝업이 막히지 않습니다. */
+  function openSiteWindow(url) {
+    try {
+      var win = window.open(url, '_blank');
+      if (win) {
+        try { win.opener = null; } catch (e) { /* ignore */ }
+        return true;
+      }
+    } catch (e) { /* 팝업 차단 · Pi Browser 미지원 */ }
+    return false;
+  }
+
+  /** 「프롬프트 복사 + 열기」 — 프롬프트를 복사하고 그 사이트를 엽니다(주소로 덮어쓰지 않음). */
+  function copyPromptAndOpen(url, name) {
+    var text = hubPromptText();
+    var opened = openSiteWindow(url);   // 클릭 직후 동기 호출
+    copyText(text).then(function (ok) {
+      if (!ok) { toast(t('ai.prompt.copyFailed'), 4200); return; }
+      toast(opened ? t('ai.openCopied', { site: name }) : t('ai.openBlocked', { site: name }), 4800);
+    });
+  }
+
+  /** 「프롬프트+주소 보내기」 — 공유 시트, 미지원이면 둘을 한 번에 복사. */
+  function sharePromptAndSite(url, name) {
+    var text = hubPromptText();
+    var payload = text ? text + '\n\n' + url : url;
+    var copyFallback = function () {
+      copyText(payload).then(function (ok) {
+        toast(ok ? t('ai.shareCopied') : t('ai.shareFailed'), 4800);
+      });
+    };
+    if (window.navigator && typeof window.navigator.share === 'function') {
+      try {
+        window.navigator.share({ title: name || 'AI video', text: payload }).then(function () {
+          /* 공유 시트에서 처리됨 */
+        }, function (err) {
+          if (err && err.name === 'AbortError') return;   // 사용자가 취소
+          copyFallback();
+        });
+        return;
+      } catch (e) { /* 아래 복사로 대체 */ }
+    }
+    copyFallback();
   }
 
   function seasonalHtml() {
@@ -3580,6 +3647,8 @@
           break;
         }
         case 'copy-ai-site': copyToClipboard(trigger.getAttribute('data-url')); break;
+        case 'prompt-open-site': copyPromptAndOpen(trigger.getAttribute('data-url'), trigger.getAttribute('data-name') || ''); break;
+        case 'share-ai-site': sharePromptAndSite(trigger.getAttribute('data-url'), trigger.getAttribute('data-name') || ''); break;
         case 'prompt-lang': {
           var langLoc = trigger.getAttribute('data-loc') || 'hub';
           if (langLoc === 'sheet') captureSeasonForm();
