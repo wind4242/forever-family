@@ -23,6 +23,7 @@
   --accent-ink: #fffdf8;
   --glow: rgba(201, 162, 39, 0.28);
   --shadow: 0 12px 40px rgba(60, 45, 25, 0.12);
+  --danger: #a8412f;
 }
 
 body[data-theme="kr-hanji"] {
@@ -718,7 +719,43 @@ body[data-theme="global-starlight"] .badge.ai { color: #c3b2ff; border-color: rg
 .ai-site-desc { font-size: 11.5px; color: var(--ink-soft); }
 .ai-site-url { font-size: 10.5px; color: var(--accent); word-break: break-all; }
 .ai-site-copy { flex: 0 0 auto; white-space: nowrap; }
+.ai-site-del { flex: 0 0 auto; white-space: nowrap; color: var(--ink-soft); }
+.ai-sites-title { margin: 14px 0 0; font-weight: 600; }
 .ai-note { margin-top: 9px; font-size: 11px; line-height: 1.5; }
+
+/* ── 추천 프롬프트 (계절·활동에 맞춰 자동 생성) ─────────── */
+.ai-prompt {
+  margin-top: 12px; padding: 12px 12px 11px;
+  border: 1px solid color-mix(in srgb, var(--accent) 26%, var(--line));
+  border-radius: 16px; background: var(--surface-solid);
+}
+.ai-prompt-head { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+.ai-prompt-head h3 { font-size: 14.5px; }
+.ai-prompt .prompt-picks { display: grid; gap: 5px; margin: 10px 0 2px; }
+.ai-prompt .prompt-picks .small { font-size: 11.5px; }
+.ai-prompt .prompt-picks .chip-row { gap: 5px; }
+.ai-prompt .prompt-langs { margin: 10px 0 0; gap: 6px; }
+.ai-prompt .prompt-langs .chip { font-size: 12px; }
+.ai-prompt .prompt-text {
+  margin-top: 8px; min-height: 118px; font-size: 12.5px; line-height: 1.6;
+  background: var(--surface);
+}
+.ai-prompt .prompt-copy { width: 100%; margin-top: 8px; }
+.ai-prompt .prompt-copy.copied { background: color-mix(in srgb, var(--accent) 20%, var(--surface-solid)); color: var(--accent); }
+.ai-prompt .field { margin-bottom: 0; }
+.sheet .ai-prompt { margin: 14px 0 4px; }
+
+/* ── 내가 쓰는 AI 사이트 주소 저장 ────────────────────── */
+.ai-custom {
+  margin-top: 12px; padding: 12px;
+  border: 1px dashed color-mix(in srgb, var(--accent) 30%, var(--line));
+  border-radius: 16px;
+}
+.ai-custom-title { font-size: 13.5px; margin-bottom: 4px; }
+.ai-custom .ai-site-save { width: 100%; }
+.ai-owned-list { margin-top: 4px; }
+.field-error { color: var(--danger); margin: -2px 0 8px; }
+
 
 /* ── 개인정보처리방침 ──────────────────────────────────── */
 .privacy-sheet .privacy-meta { margin: -6px 0 10px; }

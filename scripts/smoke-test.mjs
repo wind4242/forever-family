@@ -442,9 +442,9 @@ async function main() {
       Boolean(cfg.terms) && cfg.terms.url === '/terms' && cfg.terms.version === '2026-12-16' &&
       cfg.terms.languages.length === 5,
       cfg.terms ? `${cfg.terms.url} v${cfg.terms.version} (${cfg.terms.languages.join(',')})` : 'none');
-    check('/api/config AI 영상 사이트 4곳',
+    check('/api/config AI 영상 사이트 3곳',
       (cfg.aiSites || []).map((s) => s.url).join(',') ===
-      'https://www.canva.com,https://app.pixverse.ai,https://www.vidu.com,https://klingai.com',
+      'https://www.canva.com,https://app.pixverse.ai,https://www.vidu.com',
       (cfg.aiSites || []).map((s) => s.name).join(' · '));
     const healthPrivacy = await (await fetch(`${BASE}/api/health`)).json();
     check('/api/health 에도 방침 버전 노출', healthPrivacy.privacy && healthPrivacy.privacy.version === '2026-12-16');
