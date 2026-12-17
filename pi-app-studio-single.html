@@ -700,6 +700,10 @@ body[data-theme="global-starlight"] .badge.ai { color: #c3b2ff; border-color: rg
   .scene-grid { grid-template-columns: repeat(3, 1fr); }
   .season-opt { font-size: 10.5px; padding: 9px 1px; }
 }
+@media (max-width: 430px) {
+  /* 스페인어 제목(Jardín de los Recuerdos)이 가장 좁은 화면에서도 잘리지 않게 */
+  html[lang="es"] .brand-text strong { font-size: 13px; letter-spacing: -0.03em; }
+}
 @media (max-width: 380px) {
   .hero-actions .btn-small { padding: 9px 10px; font-size: 12.5px; }
   .season-chip { font-size: 11.5px; padding: 6px 4px; }
