@@ -295,6 +295,7 @@ async function main() {
         activityLabel: '단풍 트레킹',
         title: '가을 단풍길',
         note: '올가을엔 같이 걸어요.',
+        sceneLine: '단풍이 붉게 물든 산책로를 나란히 걷는 가을.',
         useAll: true,
         mode: 'real',
         durationSec: 120,
@@ -307,6 +308,9 @@ async function main() {
       seasonCreate.status === 201 && seasonCreated.activity.season === 'autumn' &&
       seasonCreated.activity.scenes.length === 2 && seasonCreated.activity.useAll === true,
       `scenes=${seasonCreated.activity && seasonCreated.activity.scenes.length} id=${activityId}`);
+    check('계절 기록 — 고른 장면 문구(자막) 저장',
+      seasonCreated.activity.sceneLine === '단풍이 붉게 물든 산책로를 나란히 걷는 가을.',
+      String(seasonCreated.activity.sceneLine));
     check('계절 기록 — 제작 방식·길이·음악 저장',
       seasonCreated.activity.mode === 'real' && seasonCreated.activity.durationSec === 120 &&
       seasonCreated.activity.music === 'warm',
@@ -326,13 +330,15 @@ async function main() {
 
     const seasonPatch = await fetch(`${seasonalBase}/${activityId}`, {
       method: 'PATCH', headers,
-      body: JSON.stringify({ title: '가을 단풍길 (수정)', mode: 'ai', durationSec: 300, music: 'grand' }),
+      body: JSON.stringify({ title: '가을 단풍길 (수정)', mode: 'ai', durationSec: 300, music: 'grand',
+        sceneLine: '노을 진 저수지에서 나란히 낚싯대를 드리우는 가을.' }),
     });
     const seasonPatched = await seasonPatch.json();
     check('계절 기록 수정(AI 상상 · 5분 · 웅장한 음악)',
       seasonPatch.ok && seasonPatched.activity.title === '가을 단풍길 (수정)' &&
       seasonPatched.activity.mode === 'ai' && seasonPatched.activity.durationSec === 300 &&
-      seasonPatched.activity.music === 'grand',
+      seasonPatched.activity.music === 'grand' &&
+      seasonPatched.activity.sceneLine === '노을 진 저수지에서 나란히 낚싯대를 드리우는 가을.',
       `${seasonPatched.activity.mode}/${seasonPatched.activity.durationSec}s/${seasonPatched.activity.music}`);
 
     const badLength = await fetch(seasonalBase, {

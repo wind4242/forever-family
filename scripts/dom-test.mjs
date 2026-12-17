@@ -44,6 +44,78 @@ async function waitFor(fn, label, timeoutMs = 8000) {
   throw new Error('시간 초과: ' + label);
 }
 
+/**
+ * jsdom 에는 캔버스 2D 가 없으므로, 실제 브라우저처럼 그려지는지 확인할 수 있게
+ * 캔버스 2D 컨텍스트·captureStream·MediaRecorder 를 가짜로 채워 넣습니다.
+ * (그리기 호출과 글자를 기록해 '무엇을 그렸는지'를 검증합니다.)
+ */
+function installCanvasStub(window, options = {}) {
+  const stats = { ops: {}, texts: [], images: 0, gradients: 0, ellipses: 0, arcs: 0 };
+  window.__canvasStats = stats;
+  const bump = (name) => { stats.ops[name] = (stats.ops[name] || 0) + 1; };
+  const methods = ['save', 'restore', 'clearRect', 'fillRect', 'strokeRect', 'beginPath', 'closePath',
+    'moveTo', 'lineTo', 'bezierCurveTo', 'quadraticCurveTo', 'arc', 'arcTo', 'ellipse', 'rect',
+    'fill', 'stroke', 'clip', 'translate', 'rotate', 'scale', 'setTransform', 'resetTransform'];
+  const noCanvas = options.canvas === false;
+  if (noCanvas) return;
+  window.HTMLCanvasElement.prototype.getContext = function (kind) {
+    if (kind !== '2d') return null;
+    if (this.__ctx) return this.__ctx;
+    const ctx = {
+      canvas: this,
+      fillStyle: '#000', strokeStyle: '#000', font: '10px sans-serif', globalAlpha: 1,
+      lineWidth: 1, textAlign: 'start', textBaseline: 'alphabetic',
+      shadowColor: 'rgba(0,0,0,0)', shadowBlur: 0, lineCap: 'butt', lineJoin: 'miter',
+      globalCompositeOperation: 'source-over',
+      measureText: (t) => ({ width: String(t).length * 9 }),
+      createLinearGradient: () => { stats.gradients += 1; return { addColorStop() {} }; },
+      createRadialGradient: () => { stats.gradients += 1; return { addColorStop() {} }; },
+      createPattern: () => null,
+      setLineDash: () => {},
+      getImageData: () => ({ data: new Uint8ClampedArray(4) }),
+      putImageData: () => {},
+      drawImage: () => { stats.images += 1; bump('drawImage'); },
+      fillText: (t) => { stats.texts.push(String(t)); bump('fillText'); },
+      strokeText: (t) => { stats.texts.push(String(t)); bump('fillText'); }
+    };
+    methods.forEach((name) => {
+      ctx[name] = () => {
+        bump(name);
+        if (name === 'ellipse') stats.ellipses += 1;
+        if (name === 'arc') stats.arcs += 1;
+      };
+    });
+    this.__ctx = ctx;
+    return ctx;
+  };
+  window.HTMLCanvasElement.prototype.captureStream = function () {
+    const track = { kind: 'video', readyState: 'live', stop() {} };
+    return { getVideoTracks: () => [track], getAudioTracks: () => [] };
+  };
+  window.URL.createObjectURL = () => 'blob:jsdom-fake';
+  window.URL.revokeObjectURL = () => {};
+  if (options.recorder !== false) {
+    window.MediaRecorder = class FakeMediaRecorder {
+      static isTypeSupported(mime) { return /^video\/(mp4|webm)/.test(String(mime || '')); }
+      constructor(stream, opts) {
+        this.stream = stream || null;
+        this.mimeType = (opts && opts.mimeType) || 'video/webm';
+        this.state = 'inactive';
+        this.timeslice = 0;
+        (window.__recorders = window.__recorders || []).push(this);
+      }
+      start(timeslice) { this.timeslice = timeslice; this.state = 'recording'; }
+      stop() {
+        if (this.state === 'inactive') return;
+        this.state = 'inactive';
+        const blob = new window.Blob(['fake-video'], { type: this.mimeType });
+        if (typeof this.ondataavailable === 'function') this.ondataavailable({ data: blob });
+        if (typeof this.onstop === 'function') this.onstop();
+      }
+    };
+  }
+}
+
 /** 단일 번들을 jsdom 으로 띄웁니다(로컬 저장 모드). */
 async function boot(html, storage, lang, options = {}) {
   const jsdomErrors = [];
@@ -75,6 +147,7 @@ async function boot(html, storage, lang, options = {}) {
       } catch (e) { /* 스크롤 셰임을 넣지 못해도 부팅은 계속 */ }
       window.__setScrollY = (value) => { scrollY = Math.max(0, Math.round(Number(value) || 0)); };
       window.__scrollY = () => scrollY;
+      installCanvasStub(window, options);
       if (options.onWindow) options.onWindow(window);
       if (options.fetchShim) window.fetch = options.fetchShim;
       try { if (lang) window.localStorage.setItem('pfm.lang', lang); } catch (e) { /* ignore */ }
@@ -141,6 +214,17 @@ async function main() {
   check('테마 6종 정의 · 모두 무료(premium=false)',
     themeDefs.length === 6 && themeDefs.every((th) => th.premium === false),
     themeDefs.map((th) => th.id + ':' + th.premium).join(','));
+  const aiNoticeMissing = [];
+  langs.forEach((lang) => ['ai.desc', 'ai.note'].forEach((key) => {
+    if (!I18N.STRINGS[lang][key] || !String(I18N.STRINGS[lang][key]).trim()) aiNoticeMissing.push(lang + ':' + key);
+  }));
+  check('외부 AI 안내 문구 5개 언어 완비', aiNoticeMissing.length === 0, aiNoticeMissing.join(', ') || 'ok');
+  check('외부 AI 안내 — 파이오니어 개인 계정·개인 결제로 제작, 앱 안 제작은 무료',
+    /개인 계정/.test(I18N.STRINGS.ko['ai.desc']) && /무료/.test(I18N.STRINGS.ko['ai.desc']) &&
+    /own account/.test(I18N.STRINGS.en['ai.desc']) && /free/.test(I18N.STRINGS.en['ai.desc']) &&
+    /個人アカウント/.test(I18N.STRINGS.ja['ai.desc']) && /个人账户/.test(I18N.STRINGS.zh['ai.desc']) &&
+    /cuenta/.test(I18N.STRINGS.es['ai.desc']),
+    I18N.STRINGS.ko['ai.desc'].slice(0, 60));
   const freeKeys = ['settings.freeTitle', 'settings.freeBadge', 'settings.freeDesc'];
   const freeMissing = [];
   langs.forEach((lang) => freeKeys.forEach((key) => {
@@ -160,6 +244,10 @@ async function main() {
   const requiredKeys = ['mem.seasonal', 'mem.timeline', 'mem.guestbook', 'season.all', 'player.play', 'player.pause',
     'player.next', 'player.prev', 'player.mute', 'player.unmute', 'player.record', 'player.close', 'seasonal.create',
     'seasonal.watch', 'seasonal.useAll', 'seasonal.noMemories',
+    'player.saveVideo', 'player.saving', 'player.saveStop', 'player.saveDone', 'player.saveUnsupported',
+    'player.saveFailed', 'player.saveAria', 'player.opening', 'player.endingTitle', 'player.endingLine',
+    'seasonal.sceneLine', 'seasonal.sceneAnother', 'seasonal.sceneAnotherAria', 'seasonal.sceneHint',
+    'seasonal.sceneNeedAct', 'seasonal.scenePh',
     'ai.prompt.langKo', 'ai.prompt.langEn', 'ai.prompt.aria',
     'ai.prompt.copy', 'ai.prompt.copied', 'ai.prompt.copyFailed', 'ai.prompt.generic',
     'ai.prompt.activity', 'ai.prompt.custom', 'ai.prompt.another', 'ai.prompt.anotherAria',
@@ -623,9 +711,11 @@ async function main() {
     ui.query('#aiHub [data-action="copy-ai-site"]') === null &&
     ui.query('#aiHub .ai-site-url') === null &&
     ui.query('#aiHub .ai-site-minirow') === null, 'ok');
-  check('카드마다 안내 라벨(사진으로 영상 만들기 등)·외부 사이트 안내',
-    ui.text('#aiHub').includes('사진으로 영상 만들기') && ui.text('#aiHub').includes('외부 사이트는 이 앱과 별개 서비스'),
-    ui.text('#aiHub').slice(0, 80));
+  check('카드마다 안내 라벨(사진으로 영상 만들기 등)·파이오니어 개인 계정·개인 결제 안내',
+    ui.text('#aiHub').includes('사진으로 영상 만들기') &&
+    ui.text('#aiHub').includes('개인 계정·개인 결제') &&
+    ui.text('#aiHub').includes('무료로 바로 만들고 저장'),
+    ui.text('#aiHub').slice(0, 100));
   check('「프롬프트 복사」는 작은 복사 칩(거대한 전체 폭 버튼 아님)',
     Boolean(ui.query('#aiHub .prompt-copy.chip')) && !ui.query('#aiHub .prompt-copy.btn'),
     ui.text('#aiHub .prompt-copy'));
@@ -875,7 +965,28 @@ async function main() {
     Boolean(ui.query('#aiHub [data-action="prompt-copy"]')) &&
     Boolean(ui.query('#aiHub [data-action="prompt-another"]')));
 
-  // 제목·자막 입력
+  /* ── 시트 안 「장면 분위기·자막 문구」 (PROMPT_BANK 연동 + 🔄 다른 문구) ── */
+  const sceneField = () => document.getElementById('s-scene');
+  check('시트에 장면 분위기·자막 문구 칸(중복 허브 아님)',
+    Boolean(sceneField()) && ui.text('.scene-line h3').includes('장면 분위기·자막 문구') &&
+    ui.query('.sheet #ai-prompt-sheet') === null, ui.text('.scene-line h3') || 'none');
+  const autoSceneLine = sceneField() ? sceneField().value : '';
+  check('고른 계절·활동(여름·산책)에 맞는 문구가 자동으로 채워짐',
+    autoSceneLine.includes('산책') && autoSceneLine.length > 15, autoSceneLine.slice(0, 40));
+  ui.click('[data-action="seasonal-scene-another"]');
+  await waitFor(() => {
+    const node = document.getElementById('s-scene');
+    return node && node.value && node.value !== autoSceneLine;
+  }, '다른 문구');
+  const anotherSceneLine = document.getElementById('s-scene').value;
+  check('🔄 다른 문구 — 같은 계절·활동의 다른 장면 문구로 바뀜',
+    anotherSceneLine !== autoSceneLine && anotherSceneLine.includes('산책'), anotherSceneLine.slice(0, 40));
+  check('다른 문구를 눌러도 시트는 그대로(추천 프롬프트 허브 없음)',
+    Boolean(ui.query('.sheet [data-action="seasonal-scene-another"]')) && ui.query('.sheet [data-prompt-card]') === null);
+
+  // 제목·자막 입력 (자막 문구는 직접 고쳐서 영상에 반영되는지 확인)
+  const chosenSceneLine = '바닷가를 나란히 걷는 여름 오후.';
+  document.getElementById('s-scene').value = chosenSceneLine;
   document.getElementById('s-title').value = '여름 바다에서';
   document.getElementById('s-note').value = '올여름엔 같이 바닷가를 걸어요.';
 
@@ -899,6 +1010,8 @@ async function main() {
   const stored = window.PFM.Local.read().seasonalActivities;
   check('로컬 저장(IndexedDB/localStorage)에 기록', stored.length === 1 && stored[0].season === 'summer' && stored[0].memoryIds.length === 2,
     stored.length ? stored[0].season + ' · scenes=' + stored[0].memoryIds.length : 'none');
+  check('고른 장면 문구가 기록에 저장', stored[0].sceneLine === chosenSceneLine, stored[0].sceneLine);
+  check('카드에도 고른 장면 문구가 보임', cardText.includes('바닷가를 나란히 걷는'), ui.text('.s-card .s-line'));
 
   /* ── 스크롤 위치 보존: 같은 화면에서 필터·탭·칩·헌화를 눌러도 맨 위로 튀지 않음 ── */
   const getY = () => window.__scrollY();
@@ -974,37 +1087,85 @@ async function main() {
   ui.click('[data-action="tab"][data-tab="seasonal"]');
   await waitFor(() => ui.query('.s-card'), '계절 기록 카드');
 
-  /* 시청 플레이어 */
+  /* ── 시청 플레이어 — 캔버스 시네마틱(줌·전환·계절 효과·자막) ── */
+  const stats = window.__canvasStats;
+  const textsSince = (n) => stats.texts.slice(n).join(' | ');
+  const downloads = [];
+  window.HTMLAnchorElement.prototype.click = function () {
+    if (this.download) downloads.push({ name: this.download, href: this.href });
+  };
   ui.click('.s-card [data-action="watch-seasonal"]');
   await waitFor(() => ui.query('[data-player]'), '시청 플레이어');
   const player = window.PFM.Player;
   check('플레이어 열림 · 장면 2개', player.open === true && player.scenes.length === 2, 'scenes=' + player.scenes.length);
-  check('플레이어 제목·자막 표시',
-    ui.text('.pl-activity').includes('여름 바다에서') && ui.text('.pl-note').includes('바닷가'), ui.text('.pl-activity'));
+  check('캔버스 시네마틱 플레이어로 그려짐',
+    Boolean(ui.query('[data-pl-canvas]')) && ui.query('[data-player]').classList.contains('is-canvas'),
+    ui.query('[data-player]').className);
+  check('플레이어 제목·자막 표시(접근성 텍스트 포함)',
+    ui.text('.pl-activity').includes('여름 바다에서') && ui.text('.pl-note').includes('바닷가') &&
+    ui.text('.pl-line').includes('바닷가를 나란히 걷는'), ui.text('.pl-line'));
   check('선택한 활동(산책)이 저장된 기록에 반영',
     stored[0].activityId === 'walk' && stored[0].activityLabel === '산책',
     stored[0].activityId + ' · ' + stored[0].activityLabel);
   check('선택한 계절 분위기(여름)', ui.query('[data-player]').getAttribute('data-season') === 'summer',
     ui.text('.pl-season'));
-  check('시즌 파티클 생성', ui.all('.pl-fx span').length > 10, ui.all('.pl-fx span').length + '개');
-  check('첫 장면 사진 재생', Boolean(ui.query('.pl-media img')), (ui.query('.pl-media img') || {}).getAttribute ? 'img' : 'none');
-  check('장면 카운터', ui.text('[data-pl-count]').includes('1') && ui.text('[data-pl-count]').includes('2'), ui.text('[data-pl-count]'));
-  check('자동 재생 상태', player.playing === true && ui.query('[data-action="player-toggle"]').getAttribute('data-playing') === 'true');
-  check('진행 바 존재', Boolean(ui.query('[data-pl-track]')) && Boolean(ui.query('[data-pl-bar]')));
 
-  const firstSrc = (ui.query('.pl-media img') || { src: '' }).src || '';
+  /* 오프닝 타이틀 카드 — 추모 대상 이름 + 계절·활동 */
+  await waitFor(() => player.frame && player.frame.card === 'opening', '오프닝 카드');
+  const titleTexts = stats.texts.slice(-40).join(' | ');
+  check('오프닝 타이틀 카드로 시작', player.frame.kind === 'title' && player.frame.card === 'opening',
+    player.frame.kind + '/' + player.frame.card);
+  check('오프닝 카드에 추모 대상 이름과 계절·활동', titleTexts.includes('김순자') &&
+    titleTexts.includes('여름') && titleTexts.includes('산책'), titleTexts.slice(0, 90));
+
+  /* Ken Burns 모션 — 장면마다 줌인·패닝·줌아웃이 번갈아 */
+  const filmSegs = player.film.segments || [];
+  const sceneSegs = filmSegs.filter((seg) => seg.kind === 'scene');
+  const motions = sceneSegs.slice(0, 4).map((seg) => seg.motion);
+  check('장면마다 Ken Burns 모션(줌인·좌우 패닝·줌아웃 교차)',
+    new Set(motions).size >= 3 && motions.includes('zoom-in') && motions.includes('zoom-out') &&
+    motions.includes('pan-right') && motions.includes('pan-left'), motions.join(','));
+  check('영상 구성 = 오프닝 → 장면 → 엔딩', filmSegs[0].kind === 'title' &&
+    filmSegs[filmSegs.length - 1].kind === 'end' && sceneSegs.length >= 2,
+    filmSegs.map((seg) => seg.kind).slice(0, 6).join('→') + '…' + filmSegs.length);
+
+  /* 다음 장면 — 크로스페이드가 시작된 상태 */
+  const beforeNext = stats.texts.length;
   ui.click('[data-action="player-next"]');
-  await sleep(60);
-  const secondSrc = (ui.query('.pl-media img') || { src: '' }).src || '';
-  check('다음 장면 전환', player.index === 1 && ui.text('[data-pl-count]').includes('2') && secondSrc !== firstSrc,
-    'index=' + player.index);
+  await sleep(40);
+  check('다음 장면 전환 · 장면 카운터', player.index === 0 &&
+    ui.text('[data-pl-count]').includes('1') && ui.text('[data-pl-count]').includes('2'),
+    'index=' + player.index + ' / ' + ui.text('[data-pl-count]'));
+  check('장면 사이 크로스페이드 진행', player.frame.kind === 'scene' && player.frame.crossfade > 0.5 &&
+    player.frame.crossfade <= 1, 'crossfade=' + (player.frame.crossfade || 0).toFixed(2));
+  check('장면 첫 모션 적용', player.frame.motion === 'zoom-in', player.frame.motion);
+  /* 자막은 장면이 시작되고 잠시 뒤 서서히 나타납니다. */
+  const firstSceneAt = sceneSegs[0].at;
+  await waitFor(() => player.playhead > firstSceneAt + 1000, '장면 재생 진행');
+  const beforeSubtitle = stats.texts.length;
+  await sleep(140);
+  check('장면 위 자막에 고른 장면 문구', textsSince(beforeSubtitle).includes('바닷가를 나란히 걷는'),
+    textsSince(beforeSubtitle).slice(0, 80));
+  check('영상 파일로 저장 버튼(💾 · 5개 언어)', Boolean(ui.query('[data-action="player-record"]')) &&
+    ui.text('[data-action="player-record"]').includes('💾') && ui.text('[data-action="player-record"]').includes('영상 파일로 저장'),
+    ui.text('[data-action="player-record"]'));
+
+  /* 계절 입자 — 캔버스에 실제로 그려지는지 */
+  const beforeFx = { images: stats.images, ellipses: stats.ellipses };
+  await sleep(140);
+  check('계절 입자(여름 보케)가 캔버스에 그려짐',
+    player.frame.particles > 8 && (stats.images + stats.ellipses) > (beforeFx.images + beforeFx.ellipses),
+    'particles=' + player.frame.particles + ' images=' + stats.images);
 
   ui.click('[data-action="player-next"]');
-  await sleep(60);
+  await sleep(40);
+  check('다음 장면(2번째)', player.index === 1, 'index=' + player.index);
+  check('두 번째 장면은 다른 모션(패닝)', player.frame.motion === 'pan-right', player.frame.motion);
+  ui.click('[data-action="player-next"]');
+  await sleep(40);
   check('마지막 장면 → 처음으로 순환', player.index === 0, 'index=' + player.index);
-
   ui.click('[data-action="player-prev"]');
-  await sleep(60);
+  await sleep(40);
   check('이전 장면', player.index === 1, 'index=' + player.index);
 
   ui.click('[data-action="player-toggle"]');
@@ -1023,8 +1184,39 @@ async function main() {
   await sleep(20);
   check('음소거 해제', player.muted === false);
 
-  check('WebM 저장 버튼(미지원 시 숨김)', window.PFM.Player && (ui.query('[data-action="player-record"]') === null ||
-    typeof window.MediaRecorder === 'function'), 'jsdom = 미지원 → 숨김');
+  /* 엔딩 타이틀 카드 — 함께한 시간 + 고른 장면 문구 + 마지막 인사 */
+  window.PFM.seekPlayer(player.film.totalMs - 1700);
+  await sleep(140);
+  const beforeEnd = stats.texts.length;
+  await sleep(120);
+  const endTexts = textsSince(beforeEnd);
+  check('엔딩 타이틀 카드에 「함께한 시간」·장면 문구·마지막 인사',
+    player.frame.kind === 'end' && endTexts.includes('함께한 시간') &&
+    endTexts.includes('바닷가를 나란히 걷는 여름 오후.') && endTexts.includes('이 마음을 오래 간직합니다'),
+    endTexts.slice(0, 120));
+
+  /* ── 「💾 영상 파일로 저장」 — MediaRecorder 로 실제 파일 생성 ── */
+  check('저장 버튼 준비 상태(녹화 전)', Boolean(ui.query('[data-action="player-record"]')) &&
+    ui.query('[data-action="player-record"]').hasAttribute('disabled') === false);
+  ui.click('[data-action="player-record"]');
+  await waitFor(() => player.recording === true, '녹화 시작');
+  const rec = window.__recorders[window.__recorders.length - 1];
+  check('MediaRecorder · canvas.captureStream 으로 녹화 시작', Boolean(rec) && rec.state === 'recording',
+    rec ? rec.mimeType : 'none');
+  check('MP4 우선(mp4 미지원 시 webm) — 이 환경은 mp4 지원', /^video\/mp4/.test(rec.mimeType), rec.mimeType);
+  check('진행률 표시', ui.query('[data-pl-rec]').hidden === false &&
+    ui.text('[data-pl-rec-text]').includes('영상 저장 중') && ui.text('[data-pl-rec-text]').includes('%'),
+    ui.text('[data-pl-rec-text]'));
+  await sleep(180);
+  const pctText = ui.text('[data-pl-rec-text]');
+  check('녹화 중 진행률이 올라감', /영상 저장 중… \d+%/.test(pctText), pctText);
+  ui.click('[data-action="player-record-stop"]');
+  await waitFor(() => player.recording === false, '녹화 종료');
+  check('저장 파일 이름 = {추모관}_{계절}_{활동}.mp4', downloads.length === 1 &&
+    /^김순자_여름_산책\.mp4$/.test(downloads[0].name), downloads.length ? downloads[0].name : 'none');
+  check('저장 완료 안내', ui.text('#toast').includes('저장을 마쳤어요'), ui.text('#toast'));
+  check('녹화 후 미리보기 재생 상태 복귀', player.recording === false && player.exporting === false &&
+    ui.query('[data-action="player-record"]').hasAttribute('disabled') === false);
 
   ui.click('[data-action="player-close"]');
   await sleep(60);
@@ -1081,8 +1273,13 @@ async function main() {
   ui.click('[data-action="player-next"]');
   await sleep(60);
   ui.click('[data-action="player-next"]');
-  await waitFor(() => ui.query('.pl-ai-scene'), 'AI 상상 장면');
-  check('AI 상상 장면 라벨', ui.text('.pl-ai-scene .ai-label').includes('AI'), ui.text('.pl-ai-scene .ai-label'));
+  await waitFor(() => player.frame && player.frame.kind === 'scene' &&
+    player.scenes[player.frame.sceneIndex] && player.scenes[player.frame.sceneIndex].kind === 'ai', 'AI 상상 장면');
+  const aiAt = stats.texts.length;
+  await sleep(140);
+  check('AI 상상 장면이 캔버스에 라벨과 함께 그려짐',
+    player.scenes[player.frame.sceneIndex].kind === 'ai' && textsSince(aiAt).includes('AI'),
+    textsSince(aiAt).slice(0, 60));
   ui.click('[data-action="player-close"]');
   await sleep(60);
 
@@ -1127,6 +1324,56 @@ async function main() {
   }
   check('기록이 기기 저장소에 남음', Boolean(storage['pfm.local.v1'] && storage['pfm.local.v1'].includes('여름 바다에서')),
     Object.keys(storage).join(','));
+
+  /* ── 저장 미지원 브라우저(MediaRecorder 없음): 버튼은 있고, 누르면 안내 ── */
+  const noRec = await boot(html, storage, 'ko', { recorder: false });
+  const uiNoRec = makeUi(noRec.window, noRec.document);
+  await waitFor(() => uiNoRec.query('[data-action="demo-login"]') || uiNoRec.query('[data-action="open-memorial"]'), '저장 미지원 부팅');
+  if (uiNoRec.query('[data-action="demo-login"]')) {
+    uiNoRec.click('[data-action="demo-login"]');
+    await waitFor(() => uiNoRec.query('[data-action="open-memorial"]'), '저장 미지원 홈');
+  }
+  uiNoRec.click('[data-action="open-memorial"]');
+  await waitFor(() => uiNoRec.query('[data-action="tab"][data-tab="seasonal"]'), '저장 미지원 추모관');
+  uiNoRec.click('[data-action="tab"][data-tab="seasonal"]');
+  await waitFor(() => uiNoRec.query('.s-card'), '저장 미지원 카드');
+  uiNoRec.click('.s-card [data-action="watch-seasonal"]');
+  await waitFor(() => uiNoRec.query('[data-player]'), '저장 미지원 플레이어');
+  check('저장 미지원 브라우저에서도 「영상 파일로 저장」 버튼은 보임',
+    Boolean(uiNoRec.query('[data-action="player-record"]')) &&
+    uiNoRec.text('[data-action="player-record"]').includes('영상 파일로 저장'),
+    uiNoRec.text('[data-action="player-record"]'));
+  uiNoRec.click('[data-action="player-record"]');
+  await waitFor(() => uiNoRec.text('#toast').includes('지원하지 않아요'), '저장 미지원 안내');
+  check('누르면 미지원 브라우저 안내', noRec.window.PFM.Player.recording === false &&
+    uiNoRec.text('#toast').includes('Chrome'), uiNoRec.text('#toast'));
+  uiNoRec.click('[data-action="player-close"]');
+  await sleep(40);
+
+  /* ── 캔버스 미지원 브라우저: 예전 방식(<img>)으로 재생 · 저장 안내 ── */
+  const noCanvas = await boot(html, storage, 'ko', { canvas: false, recorder: false });
+  const uiNoCanvas = makeUi(noCanvas.window, noCanvas.document);
+  await waitFor(() => uiNoCanvas.query('[data-action="demo-login"]') || uiNoCanvas.query('[data-action="open-memorial"]'), '캔버스 미지원 부팅');
+  if (uiNoCanvas.query('[data-action="demo-login"]')) {
+    uiNoCanvas.click('[data-action="demo-login"]');
+    await waitFor(() => uiNoCanvas.query('[data-action="open-memorial"]'), '캔버스 미지원 홈');
+  }
+  uiNoCanvas.click('[data-action="open-memorial"]');
+  await waitFor(() => uiNoCanvas.query('[data-action="tab"][data-tab="seasonal"]'), '캔버스 미지원 추모관');
+  uiNoCanvas.click('[data-action="tab"][data-tab="seasonal"]');
+  await waitFor(() => uiNoCanvas.query('.s-card'), '캔버스 미지원 카드');
+  uiNoCanvas.click('.s-card [data-action="watch-seasonal"]');
+  await waitFor(() => uiNoCanvas.query('[data-player]'), '캔버스 미지원 플레이어');
+  check('캔버스 미지원이면 DOM 방식(is-fallback)으로 재생',
+    uiNoCanvas.query('[data-player]').classList.contains('is-fallback') &&
+    Boolean(uiNoCanvas.query('[data-pl-fallback] .pl-card')),
+    uiNoCanvas.text('[data-pl-fallback]').slice(0, 40));
+  uiNoCanvas.click('[data-action="player-next"]');
+  await waitFor(() => uiNoCanvas.query('.pl-media img'), '캔버스 미지원 사진 장면');
+  check('캔버스 미지원에서도 사진 장면이 보임', Boolean(uiNoCanvas.query('.pl-media img')),
+    (uiNoCanvas.query('.pl-media img') || {}).getAttribute ? 'img' : 'none');
+  uiNoCanvas.click('[data-action="player-close"]');
+  await sleep(40);
 
   const reborn = await boot(html, storage, 'ko');
   const ui2 = makeUi(reborn.window, reborn.document);
@@ -1478,8 +1725,9 @@ async function main() {
     ui3.click('.s-card [data-action="watch-seasonal"]');
     await waitFor(() => ui3.query('[data-player]'), '서버 시청 플레이어');
     const sp = serverApp.window.PFM.Player;
-    check('서버 모드 시청(이미지 URL 포함)', sp.scenes.length === 2 && /\/uploads\//.test(sp.scenes[0].url) &&
-      Boolean(ui3.query('.pl-media img')), sp.scenes.length ? sp.scenes[0].url : 'none');
+    check('서버 모드 시청(이미지 URL 포함 · 캔버스 플레이어)', sp.scenes.length === 2 && /\/uploads\//.test(sp.scenes[0].url) &&
+      Boolean(ui3.query('[data-pl-canvas]')) && Boolean(ui3.query('[data-player]').classList.contains('is-canvas')),
+      sp.scenes.length ? sp.scenes[0].url : 'none');
     check('서버 모드 음악·길이 반영', sp.mood === 'grand' && sp.totalMs === 300000, `${sp.mood}/${sp.totalMs / 1000}s`);
     ui3.click('[data-action="player-close"]');
     await sleep(40);

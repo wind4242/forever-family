@@ -998,6 +998,7 @@
     return {
       id: a.id, memorialId: a.memorialId, season: a.season, activityId: a.activityId,
       activityLabel: a.activityLabel, title: a.title || a.activityLabel, note: a.note || '',
+      sceneLine: String(a.sceneLine || '').slice(0, 200),
       mode: a.mode || 'real', durationSec: Number(a.durationSec) || 60, music: a.music || 'warm',
       useAll: Boolean(a.useAll),
       memoryIds: scenes.map(function (s) { return s.id; }),
@@ -1245,6 +1246,7 @@
         activityLabel: payload.activityLabel,
         title: payload.title || payload.activityLabel,
         note: payload.note || '',
+        sceneLine: String(payload.sceneLine || '').slice(0, 200),
         mode: payload.mode === 'ai' ? 'ai' : 'real',
         durationSec: VIDEO_LENGTHS.indexOf(Number(payload.durationSec)) >= 0 ? Number(payload.durationSec) : 60,
         music: MUSIC_MOODS.indexOf(payload.music) >= 0 ? payload.music : 'warm',
@@ -1553,7 +1555,7 @@
         id: uid('sea'), memorialId: target, ownerUid: S.user.uid,
         season: a.season, activityId: a.activityId || 'custom',
         activityLabel: a.activityLabel || a.title || '', title: a.title || a.activityLabel || '',
-        note: a.note || '', mode: a.mode === 'ai' ? 'ai' : 'real',
+        note: a.note || '', sceneLine: String(a.sceneLine || '').slice(0, 200), mode: a.mode === 'ai' ? 'ai' : 'real',
         durationSec: [60, 120, 300].indexOf(Number(a.durationSec)) >= 0 ? Number(a.durationSec) : 60,
         music: ['warm', 'bright', 'grand'].indexOf(a.music) >= 0 ? a.music : 'warm',
         useAll: Boolean(a.useAll),
@@ -1665,6 +1667,7 @@
         activityLabel: act.activityLabel || act.title || '',
         title: act.title || act.activityLabel || '',
         note: act.note || '',
+        sceneLine: String(act.sceneLine || '').slice(0, 200),
         mode: act.mode === 'ai' ? 'ai' : 'real',
         durationSec: [60, 120, 300].indexOf(Number(act.durationSec)) >= 0 ? Number(act.durationSec) : 60,
         music: ['warm', 'bright', 'grand'].indexOf(act.music) >= 0 ? act.music : 'warm',
@@ -2697,7 +2700,10 @@
       memoryIds: [],
       mode: 'real',
       durationSec: 60,
-      music: 'warm'
+      music: 'warm',
+      sceneLine: '',
+      sceneVariant: 0,
+      sceneEdited: false
     };
   }
 
@@ -2718,6 +2724,7 @@
           '<span class="s-body">' +
             '<strong>' + esc(a.title || activityName(a)) + '</strong>' +
             '<span class="small muted">' + esc(activityName(a)) + '</span>' +
+            (sceneLineOf(a) ? '<span class="s-line">“' + esc(firstSentence(sceneLineOf(a))) + '”</span>' : '') +
             '<span class="s-meta">' + (cover && cover.kind === 'video' ? '🎬 ' : '') +
               esc(t('seasonal.scenes', { n: scenes.length })) +
               ' · ⏱ ' + esc(lengthLabel(a.durationSec)) +
@@ -2896,6 +2903,28 @@
     var n = (list && list.length) || 1;
     var v = Math.round(Number(variant) || 0);
     return ((v % n) + n) % n;
+  }
+  /** 장면 문구 언어 — 한국어 사용자는 한국어, 그 외에는 외부 AI 도 잘 알아듣는 영어. */
+  function sceneLineLang() {
+    return S.lang === 'ko' ? 'ko' : 'en';
+  }
+  /** 이 계절·활동·순번에 맞는 장면 문구(시트의 자막 칸과 영상 자막이 같은 문구를 씁니다). */
+  function sceneLineFor(season, actId, customLabel, variant, lang) {
+    var list = promptScenes(season, actId, customLabel);
+    var idx = promptSceneIndex(list, variant);
+    var scene = (list && list[idx]) || {};
+    var key = lang === 'ko' ? 'ko' : 'en';
+    return String(scene[key] || scene.ko || scene.en || '').trim();
+  }
+  /** 기록에 저장된 장면 문구(없으면 계절·활동에 맞는 문구를 자동으로). */
+  function sceneLineOf(activity) {
+    var a = activity || {};
+    var line = String(a.sceneLine || '').trim();
+    if (line) return line;
+    var variant = 0;
+    var seed = String(a.id || '');
+    for (var i = 0; i < seed.length; i++) variant = (variant * 31 + seed.charCodeAt(i)) % 997;
+    return sceneLineFor(a.season, a.activityId, a.activityLabel, variant, sceneLineLang());
   }
   /** 장면 뒤에 붙는 계절 한 마디 — 프롬프트에 계절이 분명히 드러나게 합니다. */
   var PROMPT_SEASON_WORD = {
@@ -3251,6 +3280,11 @@
 
   function seasonalSheet(anchor) {
     var d = S.seasonDraft = S.seasonDraft || seasonDraftDefault();
+    // 자막 칸: 아직 손대지 않았으면 고른 계절·활동에 맞는 문구를 채워 둡니다.
+    var autoLine = d.activityId
+      ? sceneLineFor(d.season, d.activityId, d.customLabel, d.sceneVariant, sceneLineLang())
+      : '';
+    var sceneLineValue = d.sceneLine || autoLine;
     var seasonBtns = SEASONS.map(function (s) {
       return '<button class="season-opt" type="button" data-action="seasonal-season" data-season="' + s.id + '"' +
         ' aria-pressed="' + (d.season === s.id) + '"><span class="ico">' + s.icon + '</span>' +
@@ -3314,6 +3348,17 @@
         '<div class="chip-row">' + lenOpts + '</div>' +
         '<h3 class="small muted" style="margin:14px 0 6px">' + esc(t('seasonal.music')) + '</h3>' +
         '<div class="chip-row">' + musicOpts + '</div>' +
+        '<div class="scene-line" data-scene-line>' +
+          '<div class="scene-line-head">' +
+            '<h3 class="small muted" style="margin:14px 0 0">' + esc(t('seasonal.sceneLine')) + '</h3>' +
+            '<button class="chip opt-chip scene-another" type="button" data-action="seasonal-scene-another"' +
+            ' aria-label="' + esc(t('seasonal.sceneAnotherAria')) + '">🔄 ' + esc(t('seasonal.sceneAnother')) + '</button>' +
+          '</div>' +
+          '<textarea id="s-scene" maxlength="200" rows="2" placeholder="' +
+            esc(d.activityId ? t('seasonal.scenePh') : t('seasonal.sceneNeedAct')) + '">' +
+            esc(sceneLineValue) + '</textarea>' +
+          '<p class="small muted scene-line-hint">' + esc(t('seasonal.sceneHint')) + '</p>' +
+        '</div>' +
         '<div class="field" style="margin-top:14px"><label for="s-title">' + esc(t('seasonal.nameLabel')) +
           ' <span>' + esc(t('common.optional')) + '</span></label>' +
           '<input id="s-title" type="text" maxlength="80" placeholder="' + esc(t('seasonal.namePh')) + '" value="' +
@@ -3342,6 +3387,12 @@
     if (note) d.note = note.value;
     var custom = document.getElementById('s-custom');
     if (custom) d.customLabel = custom.value;
+    var scene = document.getElementById('s-scene');
+    if (scene) {
+      var before = d.sceneLine || '';
+      d.sceneLine = scene.value;
+      if (scene.value !== before) d.sceneEdited = true;
+    }
   }
 
   async function submitSeasonal() {
@@ -3364,7 +3415,8 @@
         durationSec: Number(d.durationSec) || 60,
         music: d.music,
         useAll: d.useAll,
-        memoryIds: d.useAll ? [] : d.memoryIds
+        memoryIds: d.useAll ? [] : d.memoryIds,
+        sceneLine: (d.sceneLine || '').trim()
       });
       S.seasonDraft = null;
       S.seasonal = await Data.listSeasonal(S.memorialId);
@@ -3389,11 +3441,17 @@
     confirmSheet._onYes = onYes;
   }
 
-  /* ───────────────── 시청 플레이어 (계절별 함께하는 시간) ───────────────── */
+  /* ───────────────── 시청 플레이어 (시네마틱 추억 동영상) ─────────────────
+     사진을 이어 붙이던 슬라이드쇼 대신, <canvas> 위에서 장면을 매 프레임 그립니다.
+       · 장면마다 Ken Burns(줌인 · 좌우 패닝 · 줌아웃) 모션과 장면 사이 크로스페이드
+       · 계절별 입자(벚꽃잎 · 햇살 보케 · 단풍잎 · 눈송이)와 빛·색 보정
+       · 오프닝·엔딩 타이틀 카드와 자막(시트에서 고른 장면 문구가 그대로 반영)
+     캔버스 2D 를 쓸 수 없는 브라우저에서는 예전처럼 <img>/<video> 로 같은 흐름을 재생합니다. */
   var Player = {
     open: false,
     activity: null,
     scenes: [],
+    film: null,
     index: 0,
     playing: false,
     muted: false,
@@ -3401,14 +3459,38 @@
     elapsed: 0,
     played: 0,
     totalMs: 60000,
+    playhead: 0,
     mood: 'warm',
     audioMood: null,
-    startedAt: 0,
-    timer: null,
+    lastTick: 0,
     raf: null,
     audio: null,
     gain: null,
-    recorder: null
+    recorder: null,
+    recording: false,
+    exporting: false,
+    recDest: null,
+    recStarted: 0,
+    recTotal: 0,
+    exportRaf: null,
+    media: {},
+    canvas: null,
+    ctx: null,
+    frame: null,
+    dirty: true,
+    lastCount: '',
+    fallbackScene: ''
+  };
+
+  var FADE_MS = 900;        // 장면 사이 크로스페이드 길이
+  var OPENING_MS = 4600;    // 오프닝 타이틀 카드
+  var ENDING_MS = 5600;     // 엔딩 타이틀 카드
+  var KEN_BURNS = ['zoom-in', 'pan-right', 'zoom-out', 'pan-left'];
+  var SEASON_GLOW = {
+    spring: 'rgba(255,206,224,0.32)',
+    summer: 'rgba(255,232,166,0.30)',
+    autumn: 'rgba(255,176,104,0.32)',
+    winter: 'rgba(206,226,255,0.26)'
   };
 
   /* 배경음악 분위기별 앰비언트 톤 */
@@ -3426,12 +3508,20 @@
     var s = String(text || '');
     return s.length > n ? s.slice(0, n - 1) + '…' : s;
   }
+  function clamp01(v) {
+    var n = Number(v) || 0;
+    return n < 0 ? 0 : (n > 1 ? 1 : n);
+  }
+  function easeSmooth(p) {
+    var v = clamp01(p);
+    return v * v * (3 - 2 * v);
+  }
   function sceneDuration(scene) {
-    if (scene && scene.kind === 'ai') return 4000;
+    if (scene && scene.kind === 'ai') return 4200;
     if (scene && scene.kind === 'video' && scene._duration) {
       return Math.min(Math.max(scene._duration * 1000, 2500), 20000);
     }
-    return 5000;
+    return 5200;
   }
   function fmtClock(ms) {
     var total = Math.max(0, Math.round((ms || 0) / 1000));
@@ -3462,32 +3552,555 @@
     try {
       if (typeof window.MediaRecorder !== 'function') return false;
       var c = document.createElement('canvas');
-      return typeof c.captureStream === 'function';
+      return typeof c.captureStream === 'function' &&
+        typeof c.getContext === 'function' && Boolean(c.getContext('2d'));
     } catch (e) { return false; }
   }
 
-  /** 계절 분위기 입자 — 봄 꽃잎 · 여름 햇살 · 가을 단풍 · 겨울 눈송이 */
+  /* ── 계절 입자: 시간만 알면 위치가 정해지는 결정적 움직임 ──
+     (미리보기와 저장한 영상이 같은 그림이 되도록 난수를 매 프레임 쓰지 않습니다.) */
+  function seededUnit(n, salt) {
+    var x = Math.sin(n * 127.1 + salt * 311.7) * 43758.5453123;
+    return x - Math.floor(x);
+  }
+  var FX_CACHE = {};
   function spawnSeasonFx(season) {
-    var host = el.modal.querySelector('[data-pl-fx]');
-    if (!host) return;
-    var glyphs = {
-      spring: ['🌸', '✿', '🌷'],
-      summer: ['✦', '·', '☀'],
-      autumn: ['🍁', '🍂', '❋'],
-      winter: ['❄', '❅', '＊']
-    }[season] || ['✦'];
-    var html = '';
-    for (var i = 0; i < 22; i++) {
-      var glyph = glyphs[i % glyphs.length];
-      var left = Math.round(Math.random() * 100);
-      var dur = (9 + Math.random() * 10).toFixed(1);
-      var delay = (-Math.random() * 14).toFixed(1);
-      var size = 10 + Math.round(Math.random() * 14);
-      var drift = Math.round(Math.random() * 70 - 35);
-      html += '<span style="left:' + left + '%;font-size:' + size + 'px;animation-duration:' + dur +
-        's;animation-delay:' + delay + 's;--drift:' + drift + 'px">' + glyph + '</span>';
+    var id = season || 'spring';
+    if (FX_CACHE[id]) return FX_CACHE[id];
+    var count = { spring: 26, summer: 22, autumn: 20, winter: 30 }[id] || 22;
+    var list = [];
+    for (var i = 0; i < count; i++) {
+      list.push({
+        x: seededUnit(i + 1, 1),
+        y: seededUnit(i + 1, 2),
+        size: seededUnit(i + 1, 3),
+        speed: seededUnit(i + 1, 4),
+        sway: seededUnit(i + 1, 5),
+        phase: seededUnit(i + 1, 6),
+        turn: seededUnit(i + 1, 7),
+        alpha: 0.38 + seededUnit(i + 1, 8) * 0.5
+      });
     }
-    host.innerHTML = html;
+    FX_CACHE[id] = list;
+    return list;
+  }
+
+  /* ── 영상 구성(오프닝 → 장면들 → 엔딩) ── */
+  function sceneMotion(i) {
+    var n = KEN_BURNS.length;
+    return KEN_BURNS[((i % n) + n) % n];
+  }
+  function firstSentence(text) {
+    var s = String(text || '').trim();
+    if (!s) return '';
+    var m = s.match(/^[^.!?。！？]*[.!?。！？]?/);
+    var line = (m ? m[0] : s).trim();
+    return cut(line, 90);
+  }
+  function filmTexts(activity) {
+    var a = activity || {};
+    var m = S.memorial || {};
+    var honoree = String(m.honoreeName || m.title || '').trim();
+    var actName = activityName(a) || String(a.activityLabel || '');
+    return {
+      title: String(a.title || actName || '').trim(),
+      activity: actName,
+      season: t('season.' + (a.season || 'spring')),
+      honoree: honoree,
+      phrase: sceneLineOf(a),
+      note: String(a.note || '').trim(),
+      opening: t('player.opening'),
+      ending: t('player.endingTitle'),
+      closing: t('player.endingLine'),
+      together: honoree ? t('player.together', { name: honoree }) : '',
+      aiScene: t('player.aiScene')
+    };
+  }
+  /** 오프닝 → 장면(고른 길이만큼 순환) → 엔딩으로 이어지는 타임라인을 만듭니다. */
+  function buildFilm(activity) {
+    var scenes = Player.scenes || [];
+    var total = (Number(activity && activity.durationSec) || 60) * 1000;
+    var texts = filmTexts(activity);
+    var segments = [];
+    var opening = Math.min(OPENING_MS, Math.max(2400, Math.round(total * 0.14)));
+    segments.push({ kind: 'title', at: 0, ms: opening, index: -1, motion: 'zoom-in', scene: null });
+    if (!scenes.length) {
+      segments.push({ kind: 'end', at: opening, ms: Math.max(1200, total - opening), index: -1, motion: 'zoom-out', scene: null });
+      return { segments: segments, totalMs: total, texts: texts, count: 0 };
+    }
+    var ending = Math.min(ENDING_MS, Math.max(3000, Math.round(total * 0.16)));
+    var endStart = Math.max(opening + 2000, total - ending);
+    var t0 = opening;
+    var i = 0;
+    while (t0 < endStart) {
+      var scene = scenes[i % scenes.length];
+      var room = endStart - t0;
+      var dur = Math.min(sceneDuration(scene), Math.max(1200, room));
+      segments.push({ kind: 'scene', at: t0, ms: dur, index: i % scenes.length, motion: sceneMotion(i), scene: scene });
+      t0 += dur;
+      i += 1;
+    }
+    segments.push({ kind: 'end', at: t0, ms: Math.max(1200, total - t0), index: -1, motion: 'zoom-out', scene: null });
+    return { segments: segments, totalMs: total, texts: texts, count: scenes.length };
+  }
+  function segmentAt(film, ms) {
+    var segs = (film && film.segments) || [];
+    if (!segs.length) return { seg: { kind: 'end', at: 0, ms: 1 }, i: 0, local: 0 };
+    var t = Math.max(0, Math.min(Number(ms) || 0, film.totalMs || 0));
+    for (var i = 0; i < segs.length; i++) {
+      if (t < segs[i].at + segs[i].ms) return { seg: segs[i], i: i, local: t - segs[i].at };
+    }
+    var last = segs[segs.length - 1];
+    return { seg: last, i: segs.length - 1, local: Math.max(0, t - last.at) };
+  }
+
+  /* ── 미디어 준비 ── */
+  function ensureMedia(scenes) {
+    (scenes || []).forEach(function (scene) {
+      if (!scene || !scene.url) return;
+      var key = scene.id || scene.url;
+      if (Player.media[key]) return;
+      try {
+        if (scene.kind === 'video') {
+          var v = document.createElement('video');
+          v.src = scene.url;
+          v.muted = true;
+          v.playsInline = true;
+          v.preload = 'auto';
+          v.loop = true;
+          Player.media[key] = v;
+          try { v.load(); } catch (e) { /* ignore */ }
+        } else {
+          var im = new window.Image();
+          im.src = scene.url;
+          Player.media[key] = im;
+        }
+      } catch (e) { /* 미디어를 못 만들면 빈 배경으로 */ }
+    });
+  }
+  function sceneMedia(scene) {
+    if (!scene) return null;
+    var key = scene.id || scene.url;
+    return key ? (Player.media[key] || null) : null;
+  }
+
+  /* ── 그리기: 장면 한 컷 ── */
+  function kenBurnsBox(motion, progress, W, H, iw, ih) {
+    var e = easeSmooth(progress);
+    var cover = Math.max(W / iw, H / ih);
+    var zoom = 1.06;
+    var panX = 0;
+    if (motion === 'pan-right') { zoom = 1.13; panX = (-0.5 + e) * 0.08; }
+    else if (motion === 'pan-left') { zoom = 1.13; panX = (0.5 - e) * 0.08; }
+    else if (motion === 'zoom-out') { zoom = 1.19 - 0.13 * e; }
+    else { zoom = 1.03 + 0.13 * e; }
+    var s = cover * zoom;
+    var dw = iw * s;
+    var dh = ih * s;
+    var x = (W - dw) / 2 + panX * W;
+    var y = (H - dh) / 2 - (e - 0.5) * H * 0.012;
+    if (dw > W) x = Math.min(0, Math.max(W - dw, x));
+    if (dh > H) y = Math.min(0, Math.max(H - dh, y));
+    return { x: x, y: y, w: dw, h: dh, zoom: zoom };
+  }
+  function drawKenBurns(g, media, iw, ih, W, H, seg, progress) {
+    var box = kenBurnsBox(seg.motion, progress, W, H, iw, ih);
+    g.drawImage(media, box.x, box.y, box.w, box.h);
+    return true;
+  }
+  function drawScenePlaceholder(g, W, H, season, scene) {
+    var meta = seasonMeta(season);
+    var grad = g.createLinearGradient(0, 0, W, H);
+    grad.addColorStop(0, '#171722');
+    grad.addColorStop(0.55, meta.tint || '#c8b48a');
+    grad.addColorStop(1, '#0d0d15');
+    g.fillStyle = grad;
+    g.fillRect(0, 0, W, H);
+    var u = Math.min(W, H);
+    g.textAlign = 'center';
+    g.fillStyle = 'rgba(255,255,255,0.8)';
+    g.font = '400 ' + Math.round(u * 0.13) + 'px Georgia, serif';
+    g.fillText(meta.icon || '✿', W / 2, H * 0.44);
+    if (scene && scene.kind === 'ai') {
+      g.font = '500 ' + Math.round(u * 0.034) + 'px "Noto Sans KR", sans-serif';
+      g.fillStyle = 'rgba(255,255,255,0.92)';
+      g.fillText('✨ ' + t('player.aiScene'), W / 2, H * 0.44 + u * 0.1);
+    }
+  }
+  function drawSeasonGrade(g, W, H, season, progress) {
+    var glowX = season === 'summer' ? 0.82 : (season === 'autumn' ? 0.76 : 0.24);
+    var glowY = season === 'spring' ? 0.12 : (season === 'winter' ? 0.08 : 0.14);
+    var glow = g.createRadialGradient(W * glowX, H * glowY, 0, W * glowX, H * glowY, Math.max(W, H) * 0.75);
+    glow.addColorStop(0, SEASON_GLOW[season] || SEASON_GLOW.spring);
+    glow.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = glow;
+    g.fillRect(0, 0, W, H);
+
+    if (season === 'summer') {
+      // 물결 빛 — 수면에 반사된 햇살
+      var u = Math.min(W, H);
+      g.save();
+      g.strokeStyle = 'rgba(255,246,214,0.16)';
+      g.lineWidth = Math.max(1, u * 0.003);
+      for (var i = 0; i < 3; i++) {
+        g.beginPath();
+        var baseY = H * (0.74 + i * 0.055);
+        for (var x = 0; x <= W; x += Math.max(8, W / 40)) {
+          var y = baseY + Math.sin(x / (W * 0.09) + progress * 2 + i) * u * 0.008;
+          if (x === 0) g.moveTo(x, y); else g.lineTo(x, y);
+        }
+        g.stroke();
+      }
+      g.restore();
+    }
+    if (season === 'autumn') {
+      g.fillStyle = 'rgba(255,158,72,0.13)';
+      g.fillRect(0, 0, W, H);
+    }
+    if (season === 'winter') {
+      g.fillStyle = 'rgba(198,220,255,0.10)';
+      g.fillRect(0, 0, W, H);
+    }
+    // 아래쪽 자막이 잘 보이도록
+    var shade = g.createLinearGradient(0, H * 0.52, 0, H);
+    shade.addColorStop(0, 'rgba(0,0,0,0)');
+    shade.addColorStop(1, 'rgba(0,0,0,0.46)');
+    g.fillStyle = shade;
+    g.fillRect(0, 0, W, H);
+    // 비네트
+    var vig = g.createRadialGradient(W / 2, H * 0.46, Math.min(W, H) * 0.28, W / 2, H * 0.5, Math.max(W, H) * 0.8);
+    vig.addColorStop(0, 'rgba(0,0,0,0)');
+    vig.addColorStop(1, 'rgba(0,0,0,' + (season === 'winter' ? 0.56 : 0.44) + ')');
+    g.fillStyle = vig;
+    g.fillRect(0, 0, W, H);
+  }
+  function drawSceneVisual(g, W, H, season, seg, progress) {
+    var scene = seg && seg.scene;
+    var grad = g.createLinearGradient(0, 0, W, H);
+    grad.addColorStop(0, '#14141b');
+    grad.addColorStop(0.55, seasonMeta(season).tint || '#c8b48a');
+    grad.addColorStop(1, '#0e0e14');
+    g.fillStyle = grad;
+    g.fillRect(0, 0, W, H);
+    var media = sceneMedia(scene);
+    var drawn = false;
+    try {
+      if (media && media.tagName === 'VIDEO' && media.readyState >= 2 && media.videoWidth) {
+        try { if (media.paused && media.play) { var pr = media.play(); if (pr && pr.catch) pr.catch(function () {}); } } catch (e) { /* ignore */ }
+        drawn = drawKenBurns(g, media, media.videoWidth, media.videoHeight, W, H, seg, progress);
+      } else if (media && media.tagName === 'IMG' && media.naturalWidth) {
+        drawn = drawKenBurns(g, media, media.naturalWidth, media.naturalHeight, W, H, seg, progress);
+      }
+    } catch (e) { drawn = false; }
+    if (!drawn) drawScenePlaceholder(g, W, H, season, scene);
+    drawSeasonGrade(g, W, H, season, progress);
+  }
+
+  /* ── 그리기: 계절 입자 ── */
+  var SPRITE_CACHE = {};
+  /** 여름 보케는 매 프레임 방사형 그라데이션을 만들지 않고 한 번 그린 스프라이트를 씁니다(모바일 성능). */
+  function bokehSprite() {
+    if (SPRITE_CACHE.bokeh) return SPRITE_CACHE.bokeh;
+    try {
+      var c = document.createElement('canvas');
+      c.width = 64;
+      c.height = 64;
+      var g2 = c.getContext ? c.getContext('2d') : null;
+      if (!g2) return null;
+      var gr = g2.createRadialGradient(32, 32, 0, 32, 32, 32);
+      gr.addColorStop(0, 'rgba(255,248,220,1)');
+      gr.addColorStop(0.55, 'rgba(255,228,156,0.42)');
+      gr.addColorStop(1, 'rgba(255,228,156,0)');
+      g2.fillStyle = gr;
+      g2.fillRect(0, 0, 64, 64);
+      SPRITE_CACHE.bokeh = c;
+      return c;
+    } catch (e) { return null; }
+  }
+  function drawParticles(g, season, W, H, tSec, scale) {
+    var list = spawnSeasonFx(season);
+    var n = Math.max(6, Math.round(list.length * (scale || 1)));
+    var u = Math.min(W, H);
+    for (var i = 0; i < n; i++) {
+      var p = list[i];
+      var dur = 8 + p.speed * 9;
+      var drift = ((tSec / dur) + p.y) % 1;
+      var sway = Math.sin(tSec * (0.5 + p.sway) + p.phase * 6.283);
+      var x = (p.x + sway * 0.035) * W;
+      var s = (0.006 + p.size * 0.012) * u;
+      var alpha = p.alpha;
+      if (season === 'spring') {
+        var y1 = (drift * 1.2 - 0.1) * H;
+        g.save();
+        g.translate(x, y1);
+        g.rotate(tSec * (0.5 + p.turn) + p.phase * 6.283);
+        g.fillStyle = 'rgba(255,196,214,' + (alpha * 0.9).toFixed(3) + ')';
+        g.beginPath();
+        g.ellipse(0, 0, s, s * 0.55, 0, 0, Math.PI * 2);
+        g.fill();
+        g.fillStyle = 'rgba(255,255,255,0.32)';
+        g.beginPath();
+        g.ellipse(-s * 0.25, 0, s * 0.42, s * 0.2, 0, 0, Math.PI * 2);
+        g.fill();
+        g.restore();
+      } else if (season === 'summer') {
+        var y2 = (1 - drift) * H * 1.12 - H * 0.06;
+        var twinkle = 0.55 + 0.45 * Math.sin(tSec * (0.8 + p.speed) + p.phase * 6.283);
+        var r = s * (1.4 + p.size * 1.6);
+        var sprite = bokehSprite();
+        if (sprite) {
+          g.globalAlpha = alpha * twinkle;
+          g.drawImage(sprite, x - r, y2 - r, r * 2, r * 2);
+          g.globalAlpha = 1;
+        } else {
+          var bokeh = g.createRadialGradient(x, y2, 0, x, y2, r);
+          bokeh.addColorStop(0, 'rgba(255,248,220,' + (alpha * twinkle * 0.8).toFixed(3) + ')');
+          bokeh.addColorStop(1, 'rgba(255,228,156,0)');
+          g.fillStyle = bokeh;
+          g.beginPath();
+          g.arc(x, y2, r, 0, Math.PI * 2);
+          g.fill();
+        }
+      } else if (season === 'autumn') {
+        var y3 = (drift * 1.2 - 0.1) * H;
+        g.save();
+        g.translate(x, y3);
+        g.rotate(sway * 0.9 + (p.turn - 0.5) * tSec * 0.6);
+        g.fillStyle = ['rgba(226,120,52,', 'rgba(196,74,52,', 'rgba(224,164,62,'][i % 3] + (alpha * 0.85).toFixed(3) + ')';
+        g.beginPath();
+        g.moveTo(0, -s);
+        g.bezierCurveTo(s * 0.9, -s * 0.45, s * 0.65, s * 0.7, 0, s);
+        g.bezierCurveTo(-s * 0.65, s * 0.7, -s * 0.9, -s * 0.45, 0, -s);
+        g.fill();
+        g.strokeStyle = 'rgba(120,60,30,' + (alpha * 0.45).toFixed(3) + ')';
+        g.beginPath();
+        g.moveTo(0, -s);
+        g.lineTo(0, s * 1.15);
+        g.stroke();
+        g.restore();
+      } else {
+        var y4 = (drift * 1.2 - 0.1) * H;
+        var rr = s * (0.45 + p.size * 0.7);
+        g.fillStyle = 'rgba(255,255,255,' + (alpha * 0.9).toFixed(3) + ')';
+        g.beginPath();
+        g.arc(x, y4, rr, 0, Math.PI * 2);
+        g.fill();
+        g.fillStyle = 'rgba(226,240,255,' + (alpha * 0.28).toFixed(3) + ')';
+        g.beginPath();
+        g.arc(x - rr * 0.3, y4 - rr * 0.3, rr * 1.9, 0, Math.PI * 2);
+        g.fill();
+      }
+    }
+  }
+
+  /* ── 그리기: 글자 ── */
+  function wrapLines(g, text, maxWidth, maxLines) {
+    var raw = String(text || '').replace(/\s+/g, ' ').trim();
+    if (!raw) return [];
+    var cjk = /[\uac00-\ud7af\u3040-\u30ff\u4e00-\u9fff]/.test(raw);
+    var tokens = cjk ? raw.split('') : raw.split(' ');
+    var sep = cjk ? '' : ' ';
+    var lines = [];
+    var line = '';
+    for (var i = 0; i < tokens.length; i++) {
+      var token = tokens[i];
+      if (!token) continue;
+      var test = line ? line + sep + token : token;
+      var width = g.measureText ? g.measureText(test).width : test.length * 10;
+      if (line && width > maxWidth) {
+        lines.push(line);
+        line = token;
+        if (maxLines && lines.length >= maxLines) { line = ''; break; }
+      } else {
+        line = test;
+      }
+    }
+    if (line) lines.push(line);
+    return lines;
+  }
+  function fillLines(g, lines, W, y, lineHeight) {
+    for (var i = 0; i < lines.length; i++) g.fillText(lines[i], W / 2, y + i * lineHeight);
+  }
+  /** 오프닝 타이틀 — 추모 대상 이름과 계절·활동 */
+  function drawTitleCard(g, W, H, film, season, seg, local, opts) {
+    var hold = opts && opts.hold;
+    var p = hold ? 0.5 : clamp01(local / Math.max(1, seg.ms));
+    var alpha = hold ? 1 : clamp01(Math.min(p / 0.22, (1 - p) / 0.22));
+    var texts = film.texts;
+    var u = Math.min(W, H);
+    var bg = g.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, '#0a0a11');
+    bg.addColorStop(0.62, '#151522');
+    bg.addColorStop(1, '#07070c');
+    g.fillStyle = bg;
+    g.fillRect(0, 0, W, H);
+    var glow = g.createRadialGradient(W * 0.5, H * 0.44, 0, W * 0.5, H * 0.44, Math.max(W, H) * 0.72);
+    glow.addColorStop(0, SEASON_GLOW[season] || SEASON_GLOW.spring);
+    glow.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = glow;
+    g.fillRect(0, 0, W, H);
+    drawParticles(g, season, W, H, (local || 0) / 1000, 0.55);
+    g.save();
+    g.globalAlpha = alpha;
+    g.textAlign = 'center';
+    g.fillStyle = 'rgba(255,255,255,0.6)';
+    g.font = '500 ' + Math.round(u * 0.024) + 'px "Noto Sans KR", sans-serif';
+    g.fillText(texts.opening, W / 2, H * 0.36);
+    g.fillStyle = 'rgba(255,255,255,0.97)';
+    g.font = '400 ' + Math.round(u * 0.092) + 'px "Noto Serif KR", Georgia, serif';
+    g.fillText(cut(texts.honoree || texts.title, 22), W / 2, H * 0.36 + u * 0.12);
+    g.strokeStyle = 'rgba(214,186,140,0.72)';
+    g.lineWidth = Math.max(1, u * 0.0022);
+    g.beginPath();
+    g.moveTo(W / 2 - u * 0.1, H * 0.36 + u * 0.16);
+    g.lineTo(W / 2 + u * 0.1, H * 0.36 + u * 0.16);
+    g.stroke();
+    g.fillStyle = 'rgba(255,255,255,0.88)';
+    g.font = '400 ' + Math.round(u * 0.036) + 'px "Noto Sans KR", sans-serif';
+    g.fillText(cut(texts.season + ' · ' + texts.activity, 42), W / 2, H * 0.36 + u * 0.22);
+    g.restore();
+  }
+  /** 엔딩 타이틀 — 고른 장면 문구와 마지막 인사 */
+  function drawEndCard(g, W, H, film, season, seg, local) {
+    var p = clamp01(local / Math.max(1, seg.ms));
+    var alpha = clamp01(Math.min(p / 0.18, (1 - p) / 0.16) + 0.08);
+    var texts = film.texts;
+    var u = Math.min(W, H);
+    var bg = g.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, '#0b0b13');
+    bg.addColorStop(0.6, '#141420');
+    bg.addColorStop(1, '#06060b');
+    g.fillStyle = bg;
+    g.fillRect(0, 0, W, H);
+    var glow = g.createRadialGradient(W * 0.5, H * 0.5, 0, W * 0.5, H * 0.5, Math.max(W, H) * 0.7);
+    glow.addColorStop(0, SEASON_GLOW[season] || SEASON_GLOW.spring);
+    glow.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = glow;
+    g.fillRect(0, 0, W, H);
+    drawParticles(g, season, W, H, ((seg.at || 0) + local) / 1000, 0.55);
+    g.save();
+    g.globalAlpha = alpha;
+    g.textAlign = 'center';
+    g.fillStyle = 'rgba(255,255,255,0.97)';
+    g.font = '400 ' + Math.round(u * 0.072) + 'px "Noto Serif KR", Georgia, serif';
+    g.fillText(texts.ending, W / 2, H * 0.38);
+    g.fillStyle = 'rgba(255,255,255,0.72)';
+    g.font = '400 ' + Math.round(u * 0.03) + 'px "Noto Sans KR", sans-serif';
+    g.fillText(cut(texts.season + ' · ' + texts.activity, 42), W / 2, H * 0.38 + u * 0.065);
+    g.strokeStyle = 'rgba(214,186,140,0.6)';
+    g.lineWidth = Math.max(1, u * 0.002);
+    g.beginPath();
+    g.moveTo(W / 2 - u * 0.07, H * 0.38 + u * 0.1);
+    g.lineTo(W / 2 + u * 0.07, H * 0.38 + u * 0.1);
+    g.stroke();
+    if (texts.phrase) {
+      g.font = '400 ' + Math.round(u * 0.032) + 'px "Noto Serif KR", Georgia, serif';
+      g.fillStyle = 'rgba(255,255,255,0.92)';
+      var lines = wrapLines(g, texts.phrase, W * 0.84, 4);
+      fillLines(g, lines, W, H * 0.38 + u * 0.17, u * 0.046);
+    }
+    if (texts.note) {
+      g.font = '400 ' + Math.round(u * 0.026) + 'px "Noto Sans KR", sans-serif';
+      g.fillStyle = 'rgba(255,255,255,0.78)';
+      var noteLines = wrapLines(g, texts.note, W * 0.82, 2);
+      fillLines(g, noteLines, W, H * 0.38 + u * 0.32, u * 0.04);
+    }
+    g.font = '400 ' + Math.round(u * 0.022) + 'px "Noto Sans KR", sans-serif';
+    g.fillStyle = 'rgba(255,255,255,0.6)';
+    g.fillText(texts.closing, W / 2, H * 0.9);
+    g.restore();
+  }
+  /** 장면 위 자막 — 시트에서 고른 장면 문구 + 사진 설명 */
+  function drawSceneText(g, W, H, film, season, seg, local) {
+    var texts = film.texts;
+    var u = Math.min(W, H);
+    var alpha = clamp01(Math.min((local - 260) / 620, (seg.ms - local) / 620) + 0.12);
+    if (alpha <= 0.02) return;
+    var phrase = firstSentence(texts.phrase);
+    var scene = seg.scene || {};
+    g.save();
+    g.globalAlpha = alpha;
+    g.textAlign = 'center';
+    g.shadowColor = 'rgba(0,0,0,0.65)';
+    g.shadowBlur = u * 0.018;
+    var y = H * 0.73;
+    if (phrase) {
+      g.fillStyle = 'rgba(255,255,255,0.97)';
+      g.font = '400 ' + Math.round(u * 0.04) + 'px "Noto Serif KR", Georgia, serif';
+      var lines = wrapLines(g, phrase, W * 0.84, 3);
+      fillLines(g, lines, W, y, u * 0.058);
+      y += lines.length * u * 0.058 + u * 0.012;
+    }
+    var bits = [];
+    if (scene.caption) bits.push(cut(scene.caption, 46));
+    if (scene.place) bits.push('📍 ' + cut(scene.place, 20));
+    if (scene.takenAt) bits.push(fmtDate(scene.takenAt));
+    if (bits.length) {
+      g.fillStyle = 'rgba(255,255,255,0.82)';
+      g.font = '400 ' + Math.round(u * 0.026) + 'px "Noto Sans KR", sans-serif';
+      g.fillText(bits.join(' · '), W / 2, y);
+    }
+    g.fillStyle = 'rgba(255,255,255,0.55)';
+    g.font = '400 ' + Math.round(u * 0.021) + 'px "Noto Sans KR", sans-serif';
+    g.fillText(cut(texts.season + ' · ' + texts.activity, 40), W / 2, H * 0.9);
+    g.restore();
+  }
+
+  /** 한 프레임(미리보기·저장 영상 공통). */
+  function drawFrame(g, W, H, film, ms) {
+    if (!g || !film) return;
+    var info = segmentAt(film, ms);
+    var seg = info.seg;
+    var season = (Player.activity || {}).season || 'spring';
+    var prev = info.i > 0 ? film.segments[info.i - 1] : null;
+    var fade = clamp01(info.local / FADE_MS);
+    g.save();
+    g.clearRect(0, 0, W, H);
+    g.fillStyle = '#08080d';
+    g.fillRect(0, 0, W, H);
+    if (seg.kind === 'scene') {
+      var progress = clamp01(info.local / Math.max(1, seg.ms));
+      if (prev && prev.kind === 'scene' && fade < 1) {
+        g.globalAlpha = 1 - fade;
+        drawSceneVisual(g, W, H, season, prev, 1);
+        g.globalAlpha = fade;
+        drawSceneVisual(g, W, H, season, seg, progress);
+        g.globalAlpha = 1;
+      } else if (prev && prev.kind === 'title' && fade < 1) {
+        drawTitleCard(g, W, H, film, season, prev, prev.ms, { hold: true });
+        g.globalAlpha = fade;
+        drawSceneVisual(g, W, H, season, seg, progress);
+        g.globalAlpha = 1;
+      } else {
+        drawSceneVisual(g, W, H, season, seg, progress);
+      }
+      drawParticles(g, season, W, H, ms / 1000, 1);
+      drawSceneText(g, W, H, film, season, seg, info.local);
+      Player.frame = {
+        kind: 'scene', sceneIndex: seg.index, motion: seg.motion,
+        crossfade: prev ? 1 - fade : 0, particles: spawnSeasonFx(season).length, card: ''
+      };
+    } else if (seg.kind === 'title') {
+      drawTitleCard(g, W, H, film, season, seg, info.local);
+      Player.frame = {
+        kind: 'title', sceneIndex: -1, motion: seg.motion, crossfade: 0,
+        particles: spawnSeasonFx(season).length, card: 'opening'
+      };
+    } else {
+      if (prev && prev.kind === 'scene' && fade < 1) {
+        drawSceneVisual(g, W, H, season, prev, 1);
+        g.globalAlpha = fade;
+        drawEndCard(g, W, H, film, season, seg, info.local);
+        g.globalAlpha = 1;
+      } else {
+        drawEndCard(g, W, H, film, season, seg, info.local);
+      }
+      Player.frame = {
+        kind: 'end', sceneIndex: -1, motion: seg.motion, crossfade: prev ? 1 - fade : 0,
+        particles: spawnSeasonFx(season).length, card: 'ending'
+      };
+    }
+    g.restore();
   }
 
   function playerHtml(activity) {
@@ -3496,11 +4109,15 @@
     var honoree = m.honoreeName || m.title || '';
     var title = activity.title || activityName(activity);
     var sub = (activity.title && activity.title !== activityName(activity)) ? activityName(activity) : '';
+    var phrase = sceneLineOf(activity);
     return '' +
       '<div class="player" data-player data-season="' + esc(activity.season) + '" role="dialog" aria-modal="true" aria-label="' +
         esc(title) + '">' +
         '<div class="pl-stage" data-action="player-tap">' +
-          '<div class="pl-media" data-pl-media></div>' +
+          '<div class="pl-media" data-pl-media>' +
+            '<canvas class="pl-canvas" data-pl-canvas></canvas>' +
+            '<div class="pl-fallback" data-pl-fallback hidden></div>' +
+          '</div>' +
           '<div class="pl-fx" data-pl-fx></div>' +
           '<div class="pl-veil"></div>' +
           '<div class="pl-top">' +
@@ -3514,26 +4131,87 @@
             '<div class="pl-activity">' + esc(title) + '</div>' +
             (sub ? '<div class="pl-sub">' + esc(sub) + '</div>' : '') +
             '<div class="pl-memory" data-pl-memory></div>' +
+            (phrase ? '<div class="pl-line">“' + esc(firstSentence(phrase)) + '”</div>' : '') +
             (activity.note ? '<div class="pl-note">' + esc(activity.note) + '</div>' : '') +
             (honoree ? '<div class="pl-epitaph">' + esc(t('player.together', { name: honoree })) + '</div>' : '') +
           '</div>' +
+          '<p class="pl-a11y" data-pl-a11y aria-live="polite"></p>' +
           '<div class="pl-hint">' + esc(t('player.hint')) + '</div>' +
+          '<div class="pl-rec" data-pl-rec hidden>' +
+            '<div class="pl-rec-text" data-pl-rec-text></div>' +
+            '<div class="pl-rec-bar"><i data-pl-rec-bar></i></div>' +
+            '<button class="pl-rec-stop" type="button" data-action="player-record-stop">' + esc(t('player.saveStop')) + '</button>' +
+          '</div>' +
         '</div>' +
         '<div class="pl-controls">' +
-          '<button class="pl-btn" type="button" data-action="player-prev" aria-label="' + esc(t('player.prev')) + '">⏮</button>' +
-          '<button class="pl-btn pl-play" type="button" data-action="player-toggle" data-playing="true" aria-label="' +
-            esc(t('player.pause')) + '">⏸</button>' +
-          '<button class="pl-btn" type="button" data-action="player-next" aria-label="' + esc(t('player.next')) + '">⏭</button>' +
-          '<div class="pl-track" data-pl-track role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">' +
-            '<i data-pl-bar style="width:0%"></i></div>' +
-          '<span class="pl-count" data-pl-count>' + esc(t('player.scene', { a: 1, b: Math.max(1, Player.scenes.length) })) + '</span>' +
-          '<span class="pl-time" data-pl-time>' + fmtClock(0) + ' / ' + fmtClock(Player.totalMs) + '</span>' +
-          '<button class="pl-btn" type="button" data-action="player-mute" data-muted="' + Player.muted + '" aria-label="' +
-            esc(t(Player.muted ? 'player.mute' : 'player.unmute')) + '">' + (Player.muted ? '🔇' : '🔊') + '</button>' +
-          (canRecord() ? '<button class="pl-btn" type="button" data-action="player-record" aria-label="' +
-            esc(t('player.record')) + '">⤓</button>' : '') +
+          '<div class="pl-row">' +
+            '<button class="pl-btn" type="button" data-action="player-prev" aria-label="' + esc(t('player.prev')) + '">⏮</button>' +
+            '<button class="pl-btn pl-play" type="button" data-action="player-toggle" data-playing="true" aria-label="' +
+              esc(t('player.pause')) + '">⏸</button>' +
+            '<button class="pl-btn" type="button" data-action="player-next" aria-label="' + esc(t('player.next')) + '">⏭</button>' +
+            '<div class="pl-track" data-pl-track role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">' +
+              '<i data-pl-bar style="width:0%"></i></div>' +
+            '<span class="pl-count" data-pl-count></span>' +
+            '<span class="pl-time" data-pl-time>' + fmtClock(0) + ' / ' + fmtClock(Player.totalMs) + '</span>' +
+            '<button class="pl-btn" type="button" data-action="player-mute" data-muted="' + Player.muted + '" aria-label="' +
+              esc(t(Player.muted ? 'player.mute' : 'player.unmute')) + '">' + (Player.muted ? '🔇' : '🔊') + '</button>' +
+          '</div>' +
+          '<button class="pl-save-btn" type="button" data-action="player-record" aria-label="' + esc(t('player.saveAria')) + '">' +
+            '💾 ' + esc(t('player.saveVideo')) + '</button>' +
         '</div>' +
       '</div>';
+  }
+
+  function initStage() {
+    var root = el.modal.querySelector('[data-player]');
+    if (!root) return;
+    var canvas = root.querySelector('[data-pl-canvas]');
+    var ctx = null;
+    try { ctx = canvas && canvas.getContext ? canvas.getContext('2d') : null; } catch (e) { ctx = null; }
+    Player.canvas = ctx ? canvas : null;
+    Player.ctx = ctx;
+    root.classList.add(ctx ? 'is-canvas' : 'is-fallback');
+    if (ctx) {
+      sizeCanvas();
+    } else {
+      spawnDomFx((Player.activity || {}).season);
+    }
+  }
+  function sizeCanvas() {
+    var canvas = Player.canvas;
+    if (!canvas) return;
+    var rect = { width: 0, height: 0 };
+    try { rect = canvas.getBoundingClientRect() || rect; } catch (e) { /* ignore */ }
+    var dpr = Math.min(2, window.devicePixelRatio || 1);
+    var W = Math.round((rect.width || 0) * dpr);
+    var H = Math.round((rect.height || 0) * dpr);
+    if (W < 80 || H < 80) { W = 720; H = 1280; }
+    if (W > 1600) { H = Math.round(H * 1600 / W); W = 1600; }
+    canvas.width = W;
+    canvas.height = H;
+  }
+  /** 캔버스를 못 쓰는 브라우저용: 예전처럼 이모지 입자를 CSS 로 띄웁니다. */
+  function spawnDomFx(season) {
+    var host = el.modal.querySelector('[data-pl-fx]');
+    if (!host) return;
+    var glyphs = {
+      spring: ['🌸', '✿', '🌷'],
+      summer: ['✦', '·', '☀'],
+      autumn: ['🍁', '🍂', '❋'],
+      winter: ['❄', '❅', '＊']
+    }[season] || ['✦'];
+    var html = '';
+    for (var i = 0; i < 22; i++) {
+      var glyph = glyphs[i % glyphs.length];
+      var left = Math.round(seededUnit(i + 1, 1) * 100);
+      var dur = (9 + seededUnit(i + 1, 4) * 10).toFixed(1);
+      var delay = (-seededUnit(i + 1, 2) * 14).toFixed(1);
+      var size = 10 + Math.round(seededUnit(i + 1, 3) * 14);
+      var drift = Math.round(seededUnit(i + 1, 5) * 70 - 35);
+      html += '<span style="left:' + left + '%;font-size:' + size + 'px;animation-duration:' + dur +
+        's;animation-delay:' + delay + 's;--drift:' + drift + 'px">' + glyph + '</span>';
+    }
+    host.innerHTML = html;
   }
 
   function openPlayer(activity) {
@@ -3543,15 +4221,22 @@
     Player.index = 0;
     Player.elapsed = 0;
     Player.played = 0;
+    Player.playhead = 0;
     Player.totalMs = (Number(activity.durationSec) || 60) * 1000;
     Player.mood = MUSIC_MOODS.indexOf(activity.music) >= 0 ? activity.music : 'warm';
     Player.playing = false;
     Player.open = true;
+    Player.film = buildFilm(activity);
+    Player.media = {};
+    Player.fallbackScene = '';
+    Player.lastCount = '';
+    Player.dirty = true;
     el.modal.innerHTML = playerHtml(activity);
     el.modal.hidden = false;
     el.modal.classList.add('modal-full');
-    spawnSeasonFx(activity.season);
-    renderPlayerScene();
+    initStage();
+    ensureMedia(Player.scenes);
+    renderFrame();
     startAmbient();
     playerPlay();
   }
@@ -3565,76 +4250,8 @@
   function safePause(video) {
     try { video.pause(); } catch (e) { /* ignore */ }
   }
-
-  function renderPlayerScene() {
-    if (!Player.open) return;
-    var root = el.modal.querySelector('[data-player]');
-    if (!root) return;
-    var media = root.querySelector('[data-pl-media]');
-    var scene = Player.scenes[Player.index];
-    if (!media) return;
-    if (!scene) {
-      media.innerHTML = '<div class="pl-empty">' + esc(t('player.noScenes')) + '</div>';
-    } else if (scene.kind === 'ai') {
-      var aiSeason = scene.season || (Player.activity || {}).season;
-      media.innerHTML = '<div class="pl-ai-scene" data-ai-scene="' + esc(aiSeason) + '">' +
-        '<span class="ai-glyph">' + seasonMeta(aiSeason).icon + '</span>' +
-        '<span class="ai-label">✨ ' + esc(t('player.aiScene')) + '</span></div>';
-    } else if (scene.kind === 'video' && scene.url) {
-      media.innerHTML = '<video data-pl-video src="' + esc(scene.url) + '" playsinline preload="metadata" muted></video>';
-      var v = media.querySelector('video');
-      if (v) {
-        v.addEventListener('loadedmetadata', function () {
-          if (isFinite(v.duration) && v.duration > 0) {
-            scene._duration = v.duration;
-            Player.duration = sceneDuration(scene);
-            if (Player.playing) restartTimer();
-          }
-        });
-        safePlay(v);
-      }
-    } else if (scene.url) {
-      media.innerHTML = '<img data-pl-img src="' + esc(scene.url) + '" alt="" />';
-    } else {
-      media.innerHTML = '<div class="pl-empty">' + seasonMeta((Player.activity || {}).season).icon + '</div>';
-    }
-    var mem = root.querySelector('[data-pl-memory]');
-    if (mem) {
-      var bits = [];
-      if (scene && scene.caption) bits.push(scene.caption);
-      if (scene && scene.place) bits.push('📍 ' + scene.place);
-      if (scene && scene.takenAt) bits.push(fmtDate(scene.takenAt));
-      mem.textContent = bits.join(' · ');
-    }
-    var count = root.querySelector('[data-pl-count]');
-    if (count) {
-      count.textContent = t('player.scene', {
-        a: Math.min(Player.index + 1, Math.max(1, Player.scenes.length)),
-        b: Math.max(1, Player.scenes.length)
-      });
-    }
-    Player.duration = sceneDuration(scene);
-    updateProgress();
-    updateTime();
-  }
-
-  function updateTime() {
-    if (!el.modal) return;
-    var node = el.modal.querySelector('[data-pl-time]');
-    if (!node) return;
-    var total = Player.totalMs || Player.duration || 0;
-    var now = Math.min(total, (Player.played || 0) + (Player.elapsed || 0));
-    node.textContent = fmtClock(now) + ' / ' + fmtClock(total);
-  }
-
-  function updateProgress() {
-    if (!el.modal) return;
-    var bar = el.modal.querySelector('[data-pl-bar]');
-    if (!bar) return;
-    var pct = Player.duration ? Math.min(100, Math.round((Player.elapsed / Player.duration) * 100)) : 0;
-    bar.style.width = pct + '%';
-    var track = el.modal.querySelector('[data-pl-track]');
-    if (track) track.setAttribute('aria-valuenow', String(pct));
+  function currentVideo() {
+    return el.modal ? el.modal.querySelector('[data-pl-video]') : null;
   }
 
   function updateToggle() {
@@ -3644,95 +4261,208 @@
     btn.textContent = Player.playing ? '⏸' : '▶';
     btn.setAttribute('aria-label', Player.playing ? t('player.pause') : t('player.play'));
   }
-
-  function restartTimer() {
-    clearTimeout(Player.timer);
-    Player.timer = null;
-    if (!Player.playing) return;
-    Player.startedAt = nowMs() - Player.elapsed;
-    Player.timer = setTimeout(function () { playerNext(true); }, Math.max(400, Player.duration - Player.elapsed));
+  function updateCount(seg) {
+    var node = el.modal.querySelector('[data-pl-count]');
+    if (!node) return;
+    var text = seg.kind === 'scene'
+      ? t('player.scene', { a: Player.index + 1, b: Math.max(1, Player.scenes.length) })
+      : t(seg.kind === 'title' ? 'player.opening' : 'player.endingTitle');
+    if (text !== Player.lastCount) {
+      node.textContent = text;
+      Player.lastCount = text;
+    }
+  }
+  function updateTime() {
+    if (!el.modal) return;
+    var node = el.modal.querySelector('[data-pl-time]');
+    if (!node) return;
+    var total = Player.film ? Player.film.totalMs : (Player.totalMs || 0);
+    node.textContent = fmtClock(Player.playhead) + ' / ' + fmtClock(total);
+  }
+  function updateProgress() {
+    if (!el.modal) return;
+    var bar = el.modal.querySelector('[data-pl-bar]');
+    if (!bar) return;
+    var total = Player.film ? Player.film.totalMs : (Player.totalMs || 0);
+    var pct = total ? Math.min(100, Math.round((Player.playhead / total) * 100)) : 0;
+    bar.style.width = pct + '%';
+    var track = el.modal.querySelector('[data-pl-track]');
+    if (track) track.setAttribute('aria-valuenow', String(pct));
+  }
+  function updateA11y(seg) {
+    var node = el.modal.querySelector('[data-pl-a11y]');
+    if (!node || !Player.film) return;
+    var texts = Player.film.texts;
+    var bits = [];
+    if (seg.kind === 'title') {
+      bits = [texts.opening, texts.honoree || texts.title, texts.season + ' · ' + texts.activity];
+    } else if (seg.kind === 'end') {
+      bits = [texts.ending, texts.phrase, texts.note, texts.closing];
+    } else {
+      bits = [firstSentence(texts.phrase), texts.activity];
+    }
+    var value = bits.filter(Boolean).join(' · ');
+    if (node.textContent !== value) node.textContent = value;
+  }
+  /** 캔버스를 못 쓸 때의 예전 방식(<img>/<video>) — 재생 흐름은 같습니다. */
+  function renderFallback(seg) {
+    var host = el.modal.querySelector('[data-pl-fallback]');
+    if (!host) return;
+    var scene = seg.kind === 'scene' ? seg.scene : null;
+    var key = scene ? ('s:' + (scene.id || scene.url || '')) : ('c:' + seg.kind);
+    if (key === Player.fallbackScene) return;
+    Player.fallbackScene = key;
+    if (seg.kind === 'title' || seg.kind === 'end') {
+      var texts = Player.film.texts;
+      host.innerHTML = '<div class="pl-card">' +
+        '<span class="pl-card-kicker">' + esc(seg.kind === 'title' ? texts.opening : texts.ending) + '</span>' +
+        '<strong>' + esc(seg.kind === 'title' ? (texts.honoree || texts.title) : texts.ending) + '</strong>' +
+        '<span class="pl-card-sub">' + esc(texts.season + ' · ' + texts.activity) + '</span>' +
+        (seg.kind === 'end' && texts.phrase ? '<p class="pl-card-line">“' + esc(firstSentence(texts.phrase)) + '”</p>' : '') +
+        '</div>';
+      return;
+    }
+    if (!scene) {
+      host.innerHTML = '<div class="pl-empty">' + seasonMeta((Player.activity || {}).season).icon + '</div>';
+      return;
+    }
+    if (scene.kind === 'ai') {
+      var aiSeason = scene.season || (Player.activity || {}).season;
+      host.innerHTML = '<div class="pl-ai-scene" data-ai-scene="' + esc(aiSeason) + '">' +
+        '<span class="ai-glyph">' + seasonMeta(aiSeason).icon + '</span>' +
+        '<span class="ai-label">✨ ' + esc(t('player.aiScene')) + '</span></div>';
+    } else if (scene.kind === 'video' && scene.url) {
+      host.innerHTML = '<video data-pl-video src="' + esc(scene.url) + '" playsinline preload="metadata" muted></video>';
+      var v = host.querySelector('video');
+      if (v) {
+        v.addEventListener('loadedmetadata', function () {
+          if (isFinite(v.duration) && v.duration > 0) scene._duration = v.duration;
+        });
+        if (Player.playing) safePlay(v);
+      }
+    } else if (scene.url) {
+      host.innerHTML = '<img data-pl-img src="' + esc(scene.url) + '" alt="" />';
+    } else {
+      host.innerHTML = '<div class="pl-empty">' + seasonMeta((Player.activity || {}).season).icon + '</div>';
+    }
+    var mem = el.modal.querySelector('[data-pl-memory]');
+    if (mem) {
+      var bits = [];
+      if (scene.caption) bits.push(scene.caption);
+      if (scene.place) bits.push('📍 ' + scene.place);
+      if (scene.takenAt) bits.push(fmtDate(scene.takenAt));
+      mem.textContent = bits.join(' · ');
+    }
   }
 
-  function progressLoop() {
-    if (Player.raf) { try { window.cancelAnimationFrame(Player.raf); } catch (e) { /* ignore */ } Player.raf = null; }
-    if (!Player.playing) return;
+  function renderFrame() {
+    if (!Player.open || !Player.film) return;
+    var info = segmentAt(Player.film, Player.playhead);
+    var seg = info.seg;
+    if (seg.kind === 'scene') Player.index = seg.index;
+    Player.duration = seg.ms;
+    Player.elapsed = Player.playhead;
+    Player.played = Player.playhead;
+    updateCount(seg);
+    updateProgress();
+    updateTime();
+    if (Player.ctx && Player.canvas) {
+      try { drawFrame(Player.ctx, Player.canvas.width, Player.canvas.height, Player.film, Player.playhead); }
+      catch (e) { /* 캔버스 오류가 나도 재생 흐름은 이어갑니다 */ }
+    } else {
+      renderFallback(seg);
+    }
+    updateA11y(seg);
+  }
+
+  function startLoop() {
+    if (Player.raf) return;
     var step = function () {
-      if (!Player.open || !Player.playing) return;
-      Player.elapsed = Math.min(nowMs() - Player.startedAt, Player.duration);
-      updateProgress();
-      updateTime();
-      if (Player.elapsed < Player.duration) {
-        try { Player.raf = window.requestAnimationFrame(step); } catch (e) { Player.raf = null; }
+      if (!Player.open) { Player.raf = null; return; }
+      var now = nowMs();
+      var dt = Player.lastTick ? now - Player.lastTick : 16;
+      Player.lastTick = now;
+      if (!Player.recording) {
+        if (Player.playing && Player.film) {
+          Player.playhead = Math.min(Player.film.totalMs, Player.playhead + Math.max(0, Math.min(400, dt)));
+          renderFrame();
+          if (Player.playhead >= Player.film.totalMs) playerFinish();
+        } else if (Player.dirty) {
+          Player.dirty = false;
+          renderFrame();
+        }
       }
+      try { Player.raf = window.requestAnimationFrame(step); } catch (e) { Player.raf = null; }
     };
     try { Player.raf = window.requestAnimationFrame(step); } catch (e) { Player.raf = null; }
   }
 
   function playerPlay() {
     if (!Player.scenes.length) { Player.playing = false; updateToggle(); return; }
-    if (Player.playing) return;
-    if (Player.totalMs && Player.played >= Player.totalMs) {
-      Player.played = 0;
-      Player.index = 0;
+    if (Player.film && Player.playhead >= Player.film.totalMs - 1) {
+      Player.playhead = 0;
+      Player.dirty = true;
     }
     Player.playing = true;
-    Player.elapsed = 0;
-    restartTimer();
-    var v = el.modal.querySelector('[data-pl-video]');
+    Player.lastTick = 0;
+    var v = currentVideo();
     if (v) safePlay(v);
     updateToggle();
-    progressLoop();
-    updateTime();
     setAmbientLevel();
+    startLoop();
+    renderFrame();
   }
-
   function playerPause() {
     Player.playing = false;
-    clearTimeout(Player.timer);
-    Player.timer = null;
-    if (Player.raf) { try { window.cancelAnimationFrame(Player.raf); } catch (e) { /* ignore */ } Player.raf = null; }
-    var v = el.modal.querySelector('[data-pl-video]');
+    Player.lastTick = 0;
+    var v = currentVideo();
     if (v) safePause(v);
     updateToggle();
     setAmbientLevel();
   }
-
-  function playerNext(fromTimer) {
-    if (!Player.scenes.length) return;
-    Player.played = (Player.played || 0) + Math.min(Player.elapsed || 0, Player.duration || 0);
-    if (fromTimer && Player.totalMs && Player.played >= Player.totalMs) { playerFinish(); return; }
-    Player.index = Player.index >= Player.scenes.length - 1 ? 0 : Player.index + 1;
-    Player.elapsed = 0;
-    renderPlayerScene();
-    if (Player.playing) restartTimer();
-    if (!fromTimer) progressLoop();
+  function seek(ms) {
+    if (!Player.film) return;
+    Player.playhead = Math.max(0, Math.min(Player.film.totalMs, Number(ms) || 0));
+    Player.lastTick = 0;
+    Player.dirty = true;
+    renderFrame();
   }
-
-  /** 선택한 영상 길이에 도달하면 처음 장면으로 돌아가 멈춥니다. */
+  /** 선택한 길이만큼 재생이 끝나면 엔딩 카드에서 멈춥니다. */
   function playerFinish() {
     Player.playing = false;
-    Player.played = Player.totalMs;
-    clearTimeout(Player.timer);
-    Player.timer = null;
-    if (Player.raf) { try { window.cancelAnimationFrame(Player.raf); } catch (e) { /* ignore */ } Player.raf = null; }
-    Player.index = 0;
-    Player.elapsed = 0;
-    renderPlayerScene();
+    Player.playhead = Math.max(0, (Player.film ? Player.film.totalMs : 0) - 1);
+    Player.lastTick = 0;
+    var v = currentVideo();
+    if (v) safePause(v);
     updateToggle();
-    updateTime();
     setAmbientLevel();
+    renderFrame();
   }
-
-  function playerPrev() {
-    if (!Player.scenes.length) return;
-    Player.index = Player.index <= 0 ? Player.scenes.length - 1 : Player.index - 1;
-    Player.elapsed = 0;
-    renderPlayerScene();
-    if (Player.playing) restartTimer();
-    updateTime();
+  function jumpScene(dir) {
+    if (!Player.film) return;
+    var segs = Player.film.segments;
+    var cur = segmentAt(Player.film, Player.playhead).i;
+    var i;
+    if (dir > 0) {
+      for (i = cur + 1; i < segs.length; i++) {
+        if (segs[i].kind === 'scene') { seek(segs[i].at + 2); return; }
+      }
+      for (i = 0; i < segs.length; i++) {
+        if (segs[i].kind === 'scene') { seek(segs[i].at + 2); return; }
+      }
+    } else {
+      for (i = cur - 1; i >= 0; i--) {
+        if (segs[i].kind === 'scene') { seek(segs[i].at + 2); return; }
+      }
+      for (i = segs.length - 1; i >= 0; i--) {
+        if (segs[i].kind === 'scene') { seek(segs[i].at + 2); return; }
+      }
+    }
   }
+  function playerNext() { jumpScene(1); }
+  function playerPrev() { jumpScene(-1); }
 
-  /* 계절에 어울리는 잔잔한 앰비언트 톤 (Web Audio, 선택) */
+  /* ── 계절에 어울리는 잔잔한 앰비언트 톤 (Web Audio, 선택) ── */
   function startAmbient() {
     var AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
@@ -3777,7 +4507,7 @@
   function setAmbientLevel() {
     if (!Player.gain || !Player.audio) return;
     var tone = MOOD_TONES[Player.mood] || MOOD_TONES.warm;
-    var target = (Player.muted || !Player.playing) ? 0 : tone.level;
+    var target = (Player.muted || (!Player.playing && !Player.exporting)) ? 0 : tone.level;
     try {
       if (typeof Player.gain.gain.setTargetAtTime === 'function') {
         Player.gain.gain.setTargetAtTime(target, Player.audio.currentTime || 0, 0.6);
@@ -3803,156 +4533,185 @@
     if (Player.muted) setAmbientLevel(); else startAmbient();
   }
 
-  /* WebM 녹화 — 지원 브라우저에서만 (MediaRecorder + canvas.captureStream) */
-  function drawCover(g, media, sw, sh, W, H, progress) {
-    var zoom = 1.03 + 0.08 * Math.min(1, Math.max(0, progress || 0));
-    var scale = Math.max(W / sw, H / sh) * zoom;
-    var dw = sw * scale;
-    var dh = sh * scale;
-    g.drawImage(media, (W - dw) / 2, (H - dh) / 2, dw, dh);
+  /* ───────────────── 「💾 영상 파일로 저장」 (canvas → MediaRecorder) ───────────────── */
+  function pickRecorderMime() {
+    var MR = window.MediaRecorder;
+    if (!MR) return '';
+    var list = ['video/mp4;codecs=avc1.42E01E', 'video/mp4;codecs=avc1', 'video/mp4',
+      'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
+    for (var i = 0; i < list.length; i++) {
+      try {
+        if (typeof MR.isTypeSupported !== 'function' || MR.isTypeSupported(list[i])) return list[i];
+      } catch (e) { /* 다음 후보 */ }
+    }
+    return '';
   }
-  function drawSceneFrame(g, W, H, scene, media, progress, season) {
-    g.clearRect(0, 0, W, H);
-    var grad = g.createLinearGradient(0, 0, W, H);
-    grad.addColorStop(0, '#14141b');
-    grad.addColorStop(0.55, seasonMeta(season).tint || '#c8b48a');
-    grad.addColorStop(1, '#0e0e14');
-    g.fillStyle = grad;
-    g.fillRect(0, 0, W, H);
-    var drawn = false;
-    try {
-      if (media && media.tagName === 'VIDEO' && media.readyState >= 2 && media.videoWidth) {
-        drawCover(g, media, media.videoWidth, media.videoHeight, W, H, progress);
-        drawn = true;
-      } else if (media && media.tagName === 'IMG' && media.naturalWidth) {
-        drawCover(g, media, media.naturalWidth, media.naturalHeight, W, H, progress);
-        drawn = true;
-      }
-    } catch (e) { drawn = false; }
-    if (drawn) { g.fillStyle = 'rgba(8,8,12,0.34)'; g.fillRect(0, 0, W, H); }
-    if (scene && scene.kind === 'ai') {
-      g.fillStyle = 'rgba(255,255,255,0.9)';
-      g.font = '500 26px "Noto Sans KR", sans-serif';
-      g.fillText('✨ ' + t('player.aiScene'), W / 2, H * 0.52);
-    }
-    var activity = Player.activity || {};
-    g.textAlign = 'center';
-    g.fillStyle = 'rgba(255,255,255,0.95)';
-    g.font = '500 40px Georgia, "Noto Serif KR", serif';
-    g.fillText(cut(activity.title || activityName(activity), 40), W / 2, H * 0.64);
-    if (scene && (scene.caption || scene.place)) {
-      g.font = '400 19px "Noto Sans KR", sans-serif';
-      g.fillStyle = 'rgba(255,255,255,0.82)';
-      g.fillText(cut([scene.caption, scene.place].filter(Boolean).join(' · '), 60), W / 2, H * 0.64 + 38);
-    }
-    var honoree = (S.memorial && (S.memorial.honoreeName || S.memorial.title)) || '';
-    if (honoree) {
-      g.font = '400 16px "Noto Sans KR", sans-serif';
-      g.fillStyle = 'rgba(255,255,255,0.62)';
-      g.fillText(cut(t('player.together', { name: honoree }), 50), W / 2, H - 34);
+  function recExtension(mime) { return /mp4/i.test(mime || '') ? 'mp4' : 'webm'; }
+  function safeFilePart(value, fallback) {
+    var text = String(value == null ? '' : value)
+      .replace(/[\\/:*?"<>|]+/g, ' ')
+      .replace(/[\u0000-\u001f]+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (!text) return fallback;
+    return text.replace(/ /g, '_').slice(0, 32);
+  }
+  function exportFileName(activity, ext) {
+    var m = S.memorial || {};
+    var parts = [
+      safeFilePart(m.honoreeName || m.title, 'FOREVER_FAMILY'),
+      safeFilePart(t('season.' + ((activity && activity.season) || 'spring')), 'season'),
+      safeFilePart(activityName(activity) || (activity && activity.title), 'moment')
+    ];
+    return parts.join('_') + '.' + ext;
+  }
+  function showRecProgress(ratio) {
+    var box = el.modal.querySelector('[data-pl-rec]');
+    var bar = el.modal.querySelector('[data-pl-rec-bar]');
+    var text = el.modal.querySelector('[data-pl-rec-text]');
+    var pct = Math.max(0, Math.min(100, Math.round((ratio || 0) * 100)));
+    if (box) box.hidden = false;
+    if (bar) bar.style.width = pct + '%';
+    if (text) text.textContent = t('player.saving', { n: pct });
+  }
+  function hideRecProgress() {
+    var box = el.modal.querySelector('[data-pl-rec]');
+    if (box) box.hidden = true;
+  }
+  function cleanupRecDest() {
+    if (Player.recDest) {
+      try { if (Player.gain && Player.gain.disconnect) Player.gain.disconnect(Player.recDest); } catch (e) { /* ignore */ }
+      Player.recDest = null;
     }
   }
-
   function startRecording() {
-    if (!canRecord()) { toast(t('player.recordUnsupported'), 3200); return; }
-    if (Player.recorder) return;
-    var scenes = Player.scenes;
-    if (!scenes.length) { toast(t('player.noScenes'), 2600); return; }
-    var W = 960;
-    var H = 540;
+    if (Player.recording) return;
+    if (!Player.film) Player.film = buildFilm(Player.activity);
+    if (!Player.film || !Player.film.totalMs) { toast(t('player.noScenes'), 2600); return; }
+    if (!canRecord()) { toast(t('player.saveUnsupported'), 4800); return; }
+    var W = 1280;
+    var H = 720;
     var canvas = document.createElement('canvas');
     canvas.width = W;
     canvas.height = H;
     var g = canvas.getContext ? canvas.getContext('2d') : null;
-    if (!g) { toast(t('player.recordUnsupported'), 3200); return; }
-
-    var media = {};
-    scenes.forEach(function (s) {
-      if (!s.url) return;
-      if (s.kind === 'video') {
-        var v = document.createElement('video');
-        v.src = s.url;
-        v.muted = true;
-        v.playsInline = true;
-        v.preload = 'auto';
-        media[s.id] = v;
-        try { v.load(); var pr = v.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (e) { /* ignore */ }
-      } else {
-        var im = new window.Image();
-        im.src = s.url;
-        media[s.id] = im;
+    if (!g) { toast(t('player.saveUnsupported'), 4200); return; }
+    var mime = pickRecorderMime();
+    var ext = recExtension(mime);
+    var stream = null;
+    try { stream = canvas.captureStream(30); } catch (e) { stream = null; }
+    if (!stream) { toast(t('player.saveUnsupported'), 4200); return; }
+    var audioTrack = null;
+    try {
+      if (Player.audio && Player.audio.createMediaStreamDestination && Player.gain) {
+        var dest = Player.audio.createMediaStreamDestination();
+        Player.gain.connect(dest);
+        Player.recDest = dest;
+        audioTrack = dest.stream && dest.stream.getAudioTracks ? dest.stream.getAudioTracks()[0] : null;
       }
-    });
-
-    var durations = scenes.map(sceneDuration);
-    var targetMs = Player.totalMs || durations.reduce(function (a, b) { return a + b; }, 0);
-    var mime = '';
+    } catch (e) { audioTrack = null; }
+    var recordStream = stream;
     try {
-      ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'].some(function (m) {
-        if (window.MediaRecorder.isTypeSupported && window.MediaRecorder.isTypeSupported(m)) { mime = m; return true; }
-        return false;
-      });
-    } catch (e) { mime = ''; }
-
-    var chunks = [];
-    var rec;
+      if (audioTrack && typeof window.MediaStream === 'function' && stream.getVideoTracks) {
+        recordStream = new window.MediaStream([stream.getVideoTracks()[0], audioTrack]);
+      }
+    } catch (e) { recordStream = stream; }
+    var rec = null;
     try {
-      var stream = canvas.captureStream(30);
-      rec = new window.MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 2600000 } : undefined);
-    } catch (e) { toast(t('player.recordUnsupported'), 3200); return; }
-
+      rec = new window.MediaRecorder(recordStream, mime ? { mimeType: mime, videoBitsPerSecond: 4200000 } : undefined);
+    } catch (e) { rec = null; }
+    if (!rec) { cleanupRecDest(); toast(t('player.saveFailed'), 3800); return; }
     Player.recorder = rec;
+    Player.recording = true;
+    Player.exporting = true;
+    Player.recStarted = nowMs();
+    Player.recTotal = Player.film.totalMs;
+    var chunks = [];
+    var fileName = exportFileName(Player.activity, ext);
     var btn = el.modal.querySelector('[data-action="player-record"]');
-    if (btn) { btn.textContent = '●'; btn.setAttribute('disabled', 'disabled'); }
-
+    if (btn) { btn.setAttribute('disabled', 'disabled'); btn.classList.add('is-recording'); }
+    showRecProgress(0);
+    setAmbientLevel();
     rec.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
-    rec.onstop = function () {
-      Player.recorder = null;
-      if (btn) { btn.textContent = '⤓'; btn.removeAttribute('disabled'); }
-      try {
-        var blob = new Blob(chunks, { type: 'video/webm' });
-        var url = URL.createObjectURL(blob);
-        var a = document.createElement('a');
-        a.href = url;
-        a.download = 'seasonal-' + ((Player.activity && Player.activity.season) || 'moment') + '-' +
-          new Date().toISOString().slice(0, 10) + '.webm';
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setTimeout(function () { try { URL.revokeObjectURL(url); } catch (e) { /* ignore */ } }, 3000);
-        toast(t('player.recordDone'), 3000);
-      } catch (e) { toast(t('player.recordUnsupported'), 3200); }
-    };
-
-    try { rec.start(); } catch (e) { Player.recorder = null; toast(t('player.recordUnsupported'), 3200); return; }
-
-    var started = nowMs();
-    var season = (Player.activity && Player.activity.season) || 'spring';
-    var cycle = durations.reduce(function (a, b) { return a + b; }, 0) || 1;
-    var frame = function () {
-      if (!Player.recorder) return;
-      var t = nowMs() - started;
-      if (t >= targetMs) { try { rec.stop(); } catch (e) { /* ignore */ } return; }
-      var looped = t % cycle;
-      var acc = 0;
-      var idx = 0;
-      for (var i = 0; i < durations.length; i++) {
-        if (looped < acc + durations[i]) { idx = i; break; }
-        acc += durations[i];
+    rec.onstop = function () { finishRecording(chunks, mime, fileName); };
+    try {
+      rec.start(1000);
+    } catch (e) {
+      try { rec.start(); } catch (e2) {
+        Player.recorder = null;
+        Player.recording = false;
+        Player.exporting = false;
+        cleanupRecDest();
+        hideRecProgress();
+        if (btn) { btn.removeAttribute('disabled'); btn.classList.remove('is-recording'); }
+        toast(t('player.saveFailed'), 3600);
+        return;
       }
-      var local = (looped - acc) / Math.max(1, durations[idx]);
-      drawSceneFrame(g, W, H, scenes[idx], media[scenes[idx].id], local, season);
-      if (btn) btn.textContent = Math.min(99, Math.round((t / Math.max(1, targetMs)) * 100)) + '%';
-      try { window.requestAnimationFrame(frame); } catch (e) { /* ignore */ }
+    }
+    var tick = function () {
+      if (!Player.recording || !Player.recorder) return;
+      var elapsed = nowMs() - Player.recStarted;
+      if (elapsed >= Player.recTotal) { stopRecording(); return; }
+      try { drawFrame(g, W, H, Player.film, elapsed); } catch (e) { /* 한 프레임 실패는 넘어감 */ }
+      showRecProgress(elapsed / Math.max(1, Player.recTotal));
+      try { Player.exportRaf = window.requestAnimationFrame(tick); } catch (e) { Player.exportRaf = null; }
     };
-    try { window.requestAnimationFrame(frame); } catch (e) { /* ignore */ }
+    try { Player.exportRaf = window.requestAnimationFrame(tick); } catch (e) { Player.exportRaf = null; }
+  }
+  function stopRecording() {
+    if (Player.exportRaf) {
+      try { window.cancelAnimationFrame(Player.exportRaf); } catch (e) { /* ignore */ }
+      Player.exportRaf = null;
+    }
+    if (Player.recorder) {
+      try { Player.recorder.stop(); } catch (e) { finishRecording([], '', ''); }
+    }
+  }
+  function finishRecording(chunks, mime, fileName) {
+    Player.recording = false;
+    Player.exporting = false;
+    Player.recorder = null;
+    cleanupRecDest();
+    hideRecProgress();
+    var btn = el.modal.querySelector('[data-action="player-record"]');
+    if (btn) { btn.removeAttribute('disabled'); btn.classList.remove('is-recording'); }
+    var type = /mp4/i.test(mime || '') ? 'video/mp4' : 'video/webm';
+    try {
+      var blob = new Blob(chunks, { type: type });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = fileName || ('forever-family.' + recExtension(mime));
+      a.rel = 'noopener';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(function () { try { URL.revokeObjectURL(url); } catch (e) { /* ignore */ } }, 5000);
+      toast(t('player.saveDone', { name: a.download }), 4800);
+    } catch (e) {
+      toast(t('player.saveFailed'), 3600);
+    }
+    setAmbientLevel();
+    Player.dirty = true;
   }
 
   function teardownPlayer() {
-    if (Player.recorder) { try { Player.recorder.stop(); } catch (e) { /* ignore */ } Player.recorder = null; }
-    clearTimeout(Player.timer);
-    Player.timer = null;
-    if (Player.raf) { try { window.cancelAnimationFrame(Player.raf); } catch (e) { /* ignore */ } Player.raf = null; }
+    if (Player.recorder) {
+      Player.recording = false;
+      try { Player.recorder.stop(); } catch (e) { /* ignore */ }
+      Player.recorder = null;
+    }
+    Player.recording = false;
+    Player.exporting = false;
+    cleanupRecDest();
+    if (Player.exportRaf) {
+      try { window.cancelAnimationFrame(Player.exportRaf); } catch (e) { /* ignore */ }
+      Player.exportRaf = null;
+    }
+    if (Player.raf) {
+      try { window.cancelAnimationFrame(Player.raf); } catch (e) { /* ignore */ }
+      Player.raf = null;
+    }
     var v = el.modal.querySelector('[data-pl-video]');
     if (v) safePause(v);
     stopAmbient();
@@ -3960,9 +4719,15 @@
     Player.playing = false;
     Player.activity = null;
     Player.scenes = [];
+    Player.film = null;
     Player.index = 0;
     Player.elapsed = 0;
     Player.played = 0;
+    Player.playhead = 0;
+    Player.media = {};
+    Player.frame = null;
+    Player.canvas = null;
+    Player.ctx = null;
   }
 
   function closePlayer() { closeModal(); }
@@ -4319,11 +5084,24 @@
           captureSeasonForm();
           S.seasonDraft.season = trigger.getAttribute('data-season');
           S.seasonDraft.activityId = '';
+          S.seasonDraft.sceneLine = '';
+          S.seasonDraft.sceneVariant = 0;
+          S.seasonDraft.sceneEdited = false;
           seasonalSheet(trigger);
           break;
         case 'seasonal-activity':
           captureSeasonForm();
           S.seasonDraft.activityId = trigger.getAttribute('data-act');
+          S.seasonDraft.sceneLine = '';
+          S.seasonDraft.sceneVariant = 0;
+          S.seasonDraft.sceneEdited = false;
+          seasonalSheet(trigger);
+          break;
+        case 'seasonal-scene-another':
+          captureSeasonForm();
+          S.seasonDraft.sceneVariant = (Number(S.seasonDraft.sceneVariant) || 0) + 1;
+          S.seasonDraft.sceneLine = '';
+          S.seasonDraft.sceneEdited = false;
           seasonalSheet(trigger);
           break;
         case 'seasonal-mode':
@@ -4382,6 +5160,7 @@
           break;
         case 'player-mute': toggleMute(); break;
         case 'player-record': startRecording(); break;
+        case 'player-record-stop': stopRecording(); break;
         case 'player-tap':
           if (Player.playing) playerNext(false); else playerPlay();
           break;
@@ -4636,6 +5415,8 @@
   // 디버그/테스트용
   window.PFM = {
     state: S, Data: Data, Local: Local, Player: Player, openPlayer: openPlayer, closePlayer: closePlayer,
+    // 시네마틱 플레이어 검증용: 특정 시점으로 이동
+    seekPlayer: function (ms) { seek(ms); },
     mirror: mirrorStore,
     // 추천 프롬프트 은행(테스트·검증용): 계절×활동 장면과 생성기
     Prompts: { scenes: promptScenes, build: buildAiPrompt, label: promptLabel, bank: PROMPT_BANK, petBank: PROMPT_BANK_PET },

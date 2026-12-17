@@ -574,6 +574,7 @@ function publicActivity(activity) {
     activityLabel: activity.activityLabel,
     title: activity.title,
     note: activity.note || '',
+    sceneLine: activity.sceneLine || '',
     mode: activity.mode || 'real',
     durationSec: Number(activity.durationSec) || 60,
     music: activity.music || 'warm',
@@ -630,6 +631,9 @@ function readActivityBody(body, memorial, current) {
   }
   if (body.note !== undefined || !current) {
     out.note = clip(body.note, 200);
+  }
+  if (body.sceneLine !== undefined || !current) {
+    out.sceneLine = clip(body.sceneLine, 200);
   }
   if (body.mode !== undefined || !current) {
     const mode = clip(body.mode, 8) || 'real';
@@ -690,6 +694,7 @@ app.post('/api/memorials/:id/seasonal-activities', asyncRoute(async (req, res) =
     activityLabel: fields.activityLabel,
     title: fields.title || fields.activityLabel,
     note: fields.note || '',
+    sceneLine: fields.sceneLine || '',
     mode: fields.mode,
     durationSec: fields.durationSec,
     music: fields.music,
@@ -718,6 +723,7 @@ app.patch('/api/memorials/:id/seasonal-activities/:activityId', asyncRoute(async
   if (fields.memoryIds !== undefined) activity.memoryIds = fields.memoryIds;
   if (fields.title !== undefined) activity.title = fields.title || activity.activityLabel;
   if (fields.note !== undefined) activity.note = fields.note;
+  if (fields.sceneLine !== undefined) activity.sceneLine = fields.sceneLine;
   if (fields.mode !== undefined) activity.mode = fields.mode;
   if (fields.durationSec !== undefined) activity.durationSec = fields.durationSec;
   if (fields.music !== undefined) activity.music = fields.music;

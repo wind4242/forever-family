@@ -568,6 +568,18 @@ html[lang="en"] .season-chip, html[lang="es"] .season-chip { font-size: 11px; le
 body[data-theme="global-starlight"] .badge.ai { color: #c3b2ff; border-color: rgba(195, 178, 255, .4); }
 .chip-row { display: flex; flex-wrap: wrap; gap: 6px; }
 .opt-chip { flex: 0 0 auto; }
+
+/* 추억 동영상 시트 — 장면 분위기·자막 문구 */
+.scene-line { margin-top: 4px; }
+.scene-line-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.scene-line-head h3 { margin: 14px 0 0; }
+.scene-line .scene-another { flex: 0 0 auto; font-size: 12px; padding: 7px 11px; }
+.scene-line textarea { min-height: 66px; margin-top: 6px; font-family: var(--font-serif); }
+.scene-line-hint { margin: 6px 2px 0; }
+.s-line {
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  font-family: var(--font-serif); font-size: 12.5px; line-height: 1.5; opacity: .82; margin-top: 4px;
+}
 .opt-chip[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); font-weight: 600; background: color-mix(in srgb, var(--accent) 8%, var(--surface)); }
 
 /* 플레이어: AI 상상 장면 */
@@ -605,12 +617,35 @@ body[data-theme="global-starlight"] .badge.ai { color: #c3b2ff; border-color: rg
 }
 .pl-stage { position: relative; flex: 1; overflow: hidden; background: #000; }
 .pl-media { position: absolute; inset: 0; }
+.pl-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.pl-fallback { position: absolute; inset: 0; }
+.pl-fallback[hidden] { display: none; }
 .pl-media img, .pl-media video {
   width: 100%; height: 100%; object-fit: cover; display: block;
   animation: kenburns 9s ease-out both;
 }
 @keyframes kenburns { from { transform: scale(1.01); } to { transform: scale(1.12); } }
 .pl-empty { display: grid; place-items: center; height: 100%; font-size: 42px; opacity: .7; }
+/* 캔버스가 영상의 자막·오프닝·엔딩을 직접 그리므로 겹치는 DOM 자막은 감춥니다. */
+.player.is-canvas .pl-caption { display: none; }
+.player.is-canvas .pl-media::after { display: none; }
+.pl-a11y {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+/* 캔버스를 못 쓰는 브라우저의 오프닝·엔딩 카드 */
+.pl-card {
+  position: absolute; inset: 0; display: grid; place-content: center; gap: 10px; text-align: center;
+  padding: 24px; background: linear-gradient(160deg, #101019, #1b1b28 55%, #0a0a11);
+}
+.pl-card-kicker { font-size: 11.5px; letter-spacing: .18em; opacity: .6; }
+.pl-card strong { font-family: var(--font-serif); font-size: 30px; line-height: 1.3; }
+.pl-card-sub { font-size: 13px; opacity: .8; }
+.pl-card-line { font-family: var(--font-serif); font-size: 14px; line-height: 1.7; opacity: .92; max-width: 30ch; margin: 8px auto 0; }
+.pl-line {
+  font-family: var(--font-serif); font-size: 14px; line-height: 1.65; opacity: .95; margin-top: 8px;
+  max-width: 32ch; margin-left: auto; margin-right: auto; text-shadow: 0 1px 10px rgba(0,0,0,.7);
+}
 .player[data-season="spring"] .pl-media::after,
 .player[data-season="summer"] .pl-media::after,
 .player[data-season="autumn"] .pl-media::after,
@@ -660,9 +695,33 @@ body[data-theme="global-starlight"] .badge.ai { color: #c3b2ff; border-color: rg
 .pl-hint { position: absolute; left: 0; right: 0; top: 50%; text-align: center; font-size: 11px; opacity: 0; transition: opacity .3s ease; pointer-events: none; }
 .pl-stage:active .pl-hint { opacity: .6; }
 .pl-controls {
-  display: flex; align-items: center; gap: 8px; padding: 12px 14px max(64px, calc(32px + env(safe-area-inset-bottom, 0px)));
+  display: flex; flex-direction: column; align-items: stretch; gap: 8px;
+  padding: 10px 14px max(64px, calc(32px + env(safe-area-inset-bottom, 0px)));
   background: linear-gradient(to top, rgba(6,6,10,.96), rgba(6,6,10,.72));
   backdrop-filter: blur(14px);
+}
+.pl-row { display: flex; align-items: center; gap: 8px; }
+.pl-save-btn {
+  width: 100%; min-height: 46px; border-radius: 14px; font-size: 15px; font-weight: 600;
+  color: #16161c; background: rgba(255,255,255,.94); border: 1px solid rgba(255,255,255,.5);
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+}
+.pl-save-btn:active { transform: scale(.99); }
+.pl-save-btn[disabled] { opacity: .55; }
+.pl-save-btn.is-recording { background: rgba(255,232,150,.9); }
+.pl-rec {
+  position: absolute; left: 50%; top: 64px; transform: translateX(-50%);
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  padding: 10px 14px; border-radius: 14px; background: rgba(10,10,16,.72);
+  border: 1px solid rgba(255,255,255,.2); backdrop-filter: blur(10px); min-width: 210px;
+}
+.pl-rec[hidden] { display: none; }
+.pl-rec-text { font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.pl-rec-bar { width: 180px; height: 4px; border-radius: 999px; background: rgba(255,255,255,.24); overflow: hidden; }
+.pl-rec-bar > i { display: block; height: 100%; width: 0; background: #ffe08a; border-radius: 999px; }
+.pl-rec-stop {
+  font-size: 12px; padding: 6px 12px; border-radius: 999px;
+  background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.24); color: #fff;
 }
 .pl-btn {
   color: #fff; font-size: 15px; width: 38px; height: 38px; border-radius: 50%;
@@ -679,6 +738,9 @@ body[data-theme="global-starlight"] .badge.ai { color: #c3b2ff; border-color: rg
 /* ── 좁은 화면(플레이어 컨트롤) ─────────────────────── */
 @media (max-width: 420px) {
   .pl-controls { gap: 6px; padding-left: 10px; padding-right: 10px; }
+  .pl-row { gap: 6px; }
+  .pl-save-btn { min-height: 44px; font-size: 14px; }
+  .pl-rec { top: 58px; min-width: 180px; }
   .pl-btn { width: 34px; height: 34px; font-size: 14px; }
   .pl-count { display: none; }
   .pl-time { font-size: 9.5px; }
