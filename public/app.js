@@ -3473,6 +3473,7 @@
     recStarted: 0,
     recTotal: 0,
     exportRaf: null,
+    exportTimer: null,
     media: {},
     canvas: null,
     ctx: null,
@@ -3963,7 +3964,8 @@
   /** 엔딩 타이틀 — 고른 장면 문구와 마지막 인사 */
   function drawEndCard(g, W, H, film, season, seg, local) {
     var p = clamp01(local / Math.max(1, seg.ms));
-    var alpha = clamp01(Math.min(p / 0.18, (1 - p) / 0.16) + 0.08);
+    // 엔딩 카드는 영상이 끝나면 그대로 머무르므로 흐려지지 않고 서서히 나타난 뒤 유지합니다.
+    var alpha = clamp01(p / 0.18 + 0.1);
     var texts = film.texts;
     var u = Math.min(W, H);
     var bg = g.createLinearGradient(0, 0, 0, H);
@@ -4007,7 +4009,7 @@
     }
     g.font = '400 ' + Math.round(u * 0.022) + 'px "Noto Sans KR", sans-serif';
     g.fillStyle = 'rgba(255,255,255,0.6)';
-    g.fillText(texts.closing, W / 2, H * 0.9);
+    g.fillText(texts.closing, W / 2, H * 0.88);
     g.restore();
   }
   /** 장면 위 자막 — 시트에서 고른 장면 문구 + 사진 설명 */
@@ -4140,6 +4142,7 @@
           '<div class="pl-rec" data-pl-rec hidden>' +
             '<div class="pl-rec-text" data-pl-rec-text></div>' +
             '<div class="pl-rec-bar"><i data-pl-rec-bar></i></div>' +
+            '<span class="pl-rec-hint">' + esc(t('player.saveKeepAwake')) + '</span>' +
             '<button class="pl-rec-stop" type="button" data-action="player-record-stop">' + esc(t('player.saveStop')) + '</button>' +
           '</div>' +
         '</div>' +
@@ -4648,17 +4651,34 @@
         return;
       }
     }
-    var tick = function () {
-      if (!Player.recording || !Player.recorder) return;
+    var lastDrawn = 0;
+    var drawOnce = function () {
+      if (!Player.recording || !Player.recorder) return false;
       var elapsed = nowMs() - Player.recStarted;
-      if (elapsed >= Player.recTotal) { stopRecording(); return; }
+      if (elapsed >= Player.recTotal) { stopRecording(); return false; }
       try { drawFrame(g, W, H, Player.film, elapsed); } catch (e) { /* 한 프레임 실패는 넘어감 */ }
+      lastDrawn = nowMs();
       showRecProgress(elapsed / Math.max(1, Player.recTotal));
+      return true;
+    };
+    var tick = function () {
+      if (!Player.recording) return;
+      if (!drawOnce()) return;
       try { Player.exportRaf = window.requestAnimationFrame(tick); } catch (e) { Player.exportRaf = null; }
     };
     try { Player.exportRaf = window.requestAnimationFrame(tick); } catch (e) { Player.exportRaf = null; }
+    /* 화면이 가려지면 requestAnimationFrame 이 멈추므로, 타이머로도 조금씩 그려 영상이 끊기지 않게 합니다. */
+    if (Player.exportTimer) { try { window.clearInterval(Player.exportTimer); } catch (e) { /* ignore */ } }
+    Player.exportTimer = window.setInterval(function () {
+      if (!Player.recording) return;
+      if (nowMs() - lastDrawn > 220) drawOnce();
+    }, 140);
   }
   function stopRecording() {
+    if (Player.exportTimer) {
+      try { window.clearInterval(Player.exportTimer); } catch (e) { /* ignore */ }
+      Player.exportTimer = null;
+    }
     if (Player.exportRaf) {
       try { window.cancelAnimationFrame(Player.exportRaf); } catch (e) { /* ignore */ }
       Player.exportRaf = null;
@@ -4671,6 +4691,10 @@
     Player.recording = false;
     Player.exporting = false;
     Player.recorder = null;
+    if (Player.exportTimer) {
+      try { window.clearInterval(Player.exportTimer); } catch (e) { /* ignore */ }
+      Player.exportTimer = null;
+    }
     cleanupRecDest();
     hideRecProgress();
     var btn = el.modal.querySelector('[data-action="player-record"]');
@@ -4704,6 +4728,10 @@
     Player.recording = false;
     Player.exporting = false;
     cleanupRecDest();
+    if (Player.exportTimer) {
+      try { window.clearInterval(Player.exportTimer); } catch (e) { /* ignore */ }
+      Player.exportTimer = null;
+    }
     if (Player.exportRaf) {
       try { window.cancelAnimationFrame(Player.exportRaf); } catch (e) { /* ignore */ }
       Player.exportRaf = null;

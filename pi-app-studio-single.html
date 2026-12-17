@@ -732,6 +732,7 @@ body[data-theme="global-starlight"] .badge.ai { color: #c3b2ff; border-color: rg
 .pl-rec-text { font-size: 12.5px; font-variant-numeric: tabular-nums; }
 .pl-rec-bar { width: 180px; height: 4px; border-radius: 999px; background: rgba(255,255,255,.24); overflow: hidden; }
 .pl-rec-bar > i { display: block; height: 100%; width: 0; background: #ffe08a; border-radius: 999px; }
+.pl-rec-hint { font-size: 10.5px; opacity: .72; text-align: center; }
 .pl-rec-stop {
   font-size: 12px; padding: 6px 12px; border-radius: 999px;
   background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.24); color: #fff;
@@ -1259,6 +1260,7 @@ html[lang="en"] .ai-prompt .prompt-acts .chip { font-size: 10.5px; letter-spacin
       'player.saveVideo': '영상 파일로 저장',
       'player.saving': '영상 저장 중… {n}%',
       'player.saveStop': '중지하고 저장',
+      'player.saveKeepAwake': '저장하는 동안 화면을 켜 두세요.',
       'player.saveDone': '{name} 저장을 마쳤어요.',
       'player.saveUnsupported': '이 브라우저에서는 영상 파일 저장을 지원하지 않아요. Chrome·Safari 최신 버전에서 다시 열어 주세요.',
       'player.saveFailed': '영상 저장을 시작하지 못했어요.',
@@ -1618,6 +1620,7 @@ html[lang="en"] .ai-prompt .prompt-acts .chip { font-size: 10.5px; letter-spacin
       'player.saveVideo': 'Save as video file',
       'player.saving': 'Saving video… {n}%',
       'player.saveStop': 'Stop and save',
+      'player.saveKeepAwake': 'Keep this screen on while it saves.',
       'player.saveDone': 'Saved {name}.',
       'player.saveUnsupported': 'This browser cannot save a video file. Please open it in the latest Chrome or Safari.',
       'player.saveFailed': 'Could not start saving the video.',
@@ -1977,6 +1980,7 @@ html[lang="en"] .ai-prompt .prompt-acts .chip { font-size: 10.5px; letter-spacin
       'player.saveVideo': '動画ファイルとして保存',
       'player.saving': '動画を保存中… {n}%',
       'player.saveStop': '停止して保存',
+      'player.saveKeepAwake': '保存中は画面を消さないでください。',
       'player.saveDone': '{name} を保存しました。',
       'player.saveUnsupported': 'このブラウザでは動画ファイルの保存に対応していません。最新の Chrome・Safari で開いてください。',
       'player.saveFailed': '動画の保存を開始できませんでした。',
@@ -2336,6 +2340,7 @@ html[lang="en"] .ai-prompt .prompt-acts .chip { font-size: 10.5px; letter-spacin
       'player.saveVideo': '保存为视频文件',
       'player.saving': '正在保存视频… {n}%',
       'player.saveStop': '停止并保存',
+      'player.saveKeepAwake': '保存期间请保持屏幕常亮。',
       'player.saveDone': '已保存 {name}。',
       'player.saveUnsupported': '此浏览器不支持保存视频文件。请使用最新版 Chrome 或 Safari 打开。',
       'player.saveFailed': '无法开始保存视频。',
@@ -2695,6 +2700,7 @@ html[lang="en"] .ai-prompt .prompt-acts .chip { font-size: 10.5px; letter-spacin
       'player.saveVideo': 'Guardar como archivo de vídeo',
       'player.saving': 'Guardando vídeo… {n}%',
       'player.saveStop': 'Detener y guardar',
+      'player.saveKeepAwake': 'Mantén la pantalla encendida mientras se guarda.',
       'player.saveDone': 'Se guardó {name}.',
       'player.saveUnsupported': 'Este navegador no puede guardar archivos de vídeo. Ábrelo en la última versión de Chrome o Safari.',
       'player.saveFailed': 'No se pudo empezar a guardar el vídeo.',
@@ -7043,6 +7049,7 @@ html[lang="en"] .ai-prompt .prompt-acts .chip { font-size: 10.5px; letter-spacin
     recStarted: 0,
     recTotal: 0,
     exportRaf: null,
+    exportTimer: null,
     media: {},
     canvas: null,
     ctx: null,
@@ -7533,7 +7540,8 @@ html[lang="en"] .ai-prompt .prompt-acts .chip { font-size: 10.5px; letter-spacin
   /** 엔딩 타이틀 — 고른 장면 문구와 마지막 인사 */
   function drawEndCard(g, W, H, film, season, seg, local) {
     var p = clamp01(local / Math.max(1, seg.ms));
-    var alpha = clamp01(Math.min(p / 0.18, (1 - p) / 0.16) + 0.08);
+    // 엔딩 카드는 영상이 끝나면 그대로 머무르므로 흐려지지 않고 서서히 나타난 뒤 유지합니다.
+    var alpha = clamp01(p / 0.18 + 0.1);
     var texts = film.texts;
     var u = Math.min(W, H);
     var bg = g.createLinearGradient(0, 0, 0, H);
@@ -7577,7 +7585,7 @@ html[lang="en"] .ai-prompt .prompt-acts .chip { font-size: 10.5px; letter-spacin
     }
     g.font = '400 ' + Math.round(u * 0.022) + 'px "Noto Sans KR", sans-serif';
     g.fillStyle = 'rgba(255,255,255,0.6)';
-    g.fillText(texts.closing, W / 2, H * 0.9);
+    g.fillText(texts.closing, W / 2, H * 0.88);
     g.restore();
   }
   /** 장면 위 자막 — 시트에서 고른 장면 문구 + 사진 설명 */
@@ -7710,6 +7718,7 @@ html[lang="en"] .ai-prompt .prompt-acts .chip { font-size: 10.5px; letter-spacin
           '<div class="pl-rec" data-pl-rec hidden>' +
             '<div class="pl-rec-text" data-pl-rec-text></div>' +
             '<div class="pl-rec-bar"><i data-pl-rec-bar></i></div>' +
+            '<span class="pl-rec-hint">' + esc(t('player.saveKeepAwake')) + '</span>' +
             '<button class="pl-rec-stop" type="button" data-action="player-record-stop">' + esc(t('player.saveStop')) + '</button>' +
           '</div>' +
         '</div>' +
@@ -8218,17 +8227,34 @@ html[lang="en"] .ai-prompt .prompt-acts .chip { font-size: 10.5px; letter-spacin
         return;
       }
     }
-    var tick = function () {
-      if (!Player.recording || !Player.recorder) return;
+    var lastDrawn = 0;
+    var drawOnce = function () {
+      if (!Player.recording || !Player.recorder) return false;
       var elapsed = nowMs() - Player.recStarted;
-      if (elapsed >= Player.recTotal) { stopRecording(); return; }
+      if (elapsed >= Player.recTotal) { stopRecording(); return false; }
       try { drawFrame(g, W, H, Player.film, elapsed); } catch (e) { /* 한 프레임 실패는 넘어감 */ }
+      lastDrawn = nowMs();
       showRecProgress(elapsed / Math.max(1, Player.recTotal));
+      return true;
+    };
+    var tick = function () {
+      if (!Player.recording) return;
+      if (!drawOnce()) return;
       try { Player.exportRaf = window.requestAnimationFrame(tick); } catch (e) { Player.exportRaf = null; }
     };
     try { Player.exportRaf = window.requestAnimationFrame(tick); } catch (e) { Player.exportRaf = null; }
+    /* 화면이 가려지면 requestAnimationFrame 이 멈추므로, 타이머로도 조금씩 그려 영상이 끊기지 않게 합니다. */
+    if (Player.exportTimer) { try { window.clearInterval(Player.exportTimer); } catch (e) { /* ignore */ } }
+    Player.exportTimer = window.setInterval(function () {
+      if (!Player.recording) return;
+      if (nowMs() - lastDrawn > 220) drawOnce();
+    }, 140);
   }
   function stopRecording() {
+    if (Player.exportTimer) {
+      try { window.clearInterval(Player.exportTimer); } catch (e) { /* ignore */ }
+      Player.exportTimer = null;
+    }
     if (Player.exportRaf) {
       try { window.cancelAnimationFrame(Player.exportRaf); } catch (e) { /* ignore */ }
       Player.exportRaf = null;
@@ -8241,6 +8267,10 @@ html[lang="en"] .ai-prompt .prompt-acts .chip { font-size: 10.5px; letter-spacin
     Player.recording = false;
     Player.exporting = false;
     Player.recorder = null;
+    if (Player.exportTimer) {
+      try { window.clearInterval(Player.exportTimer); } catch (e) { /* ignore */ }
+      Player.exportTimer = null;
+    }
     cleanupRecDest();
     hideRecProgress();
     var btn = el.modal.querySelector('[data-action="player-record"]');
@@ -8274,6 +8304,10 @@ html[lang="en"] .ai-prompt .prompt-acts .chip { font-size: 10.5px; letter-spacin
     Player.recording = false;
     Player.exporting = false;
     cleanupRecDest();
+    if (Player.exportTimer) {
+      try { window.clearInterval(Player.exportTimer); } catch (e) { /* ignore */ }
+      Player.exportTimer = null;
+    }
     if (Player.exportRaf) {
       try { window.cancelAnimationFrame(Player.exportRaf); } catch (e) { /* ignore */ }
       Player.exportRaf = null;

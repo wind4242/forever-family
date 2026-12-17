@@ -245,7 +245,7 @@ async function main() {
     'player.next', 'player.prev', 'player.mute', 'player.unmute', 'player.record', 'player.close', 'seasonal.create',
     'seasonal.watch', 'seasonal.useAll', 'seasonal.noMemories',
     'player.saveVideo', 'player.saving', 'player.saveStop', 'player.saveDone', 'player.saveUnsupported',
-    'player.saveFailed', 'player.saveAria', 'player.opening', 'player.endingTitle', 'player.endingLine',
+    'player.saveFailed', 'player.saveAria', 'player.saveKeepAwake', 'player.opening', 'player.endingTitle', 'player.endingLine',
     'seasonal.sceneLine', 'seasonal.sceneAnother', 'seasonal.sceneAnotherAria', 'seasonal.sceneHint',
     'seasonal.sceneNeedAct', 'seasonal.scenePh',
     'ai.prompt.langKo', 'ai.prompt.langEn', 'ai.prompt.aria',
