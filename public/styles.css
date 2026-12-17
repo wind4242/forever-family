@@ -708,46 +708,30 @@ body[data-theme="global-starlight"] .badge.ai { color: #c3b2ff; border-color: rg
   .welcome h1 { font-size: 36px; }
   .tabbar { bottom: 20px; }
 }
-/* ── AI 영상 만들기 (외부 사이트 바로가기) ────────────── */
+/* ── 외부 AI 사이트로 영상 만들기 (① → ② → ③) ───────────── */
 .ai-hub {
-  margin-top: 14px; padding: 14px 14px 12px;
+  margin-top: 12px; padding: 12px 12px 10px;
   border: 1px dashed color-mix(in srgb, var(--accent) 34%, var(--line));
   border-radius: 18px; background: color-mix(in srgb, var(--accent) 5%, var(--surface));
 }
-.ai-hub-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
-.ai-hub-head h3 { font-size: 15px; }
-.ai-site-list { display: grid; gap: 8px; margin-top: 10px; }
-.ai-site {
-  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 7px 8px; align-items: center;
-  background: var(--surface-solid); border: 1px solid var(--line); border-radius: 14px; padding: 9px 10px;
+.ai-hub-head h3 { margin: 0; font-size: 14.5px; line-height: 1.3; }
+.ai-hub-desc { margin: 2px 0 0; font-size: 11.5px; line-height: 1.45; }
+/* ①②③ 단계 — 동그라미 번호와 한 줄 제목만 */
+.ai-step {
+  display: flex; align-items: center; gap: 6px;
+  margin: 11px 0 4px; font-size: 12.5px; font-weight: 700; color: var(--accent);
 }
-.ai-site-link { grid-column: 1 / -1; min-width: 0; display: grid; gap: 1px; text-decoration: none; color: var(--ink); }
-.ai-site-nm { font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 6px; }
-.ai-site-nm::after { content: '↗'; font-size: 11px; color: var(--accent); }
-.ai-site-desc { font-size: 11.5px; color: var(--ink-soft); }
-.ai-site-url { font-size: 10.5px; color: var(--accent); word-break: break-all; }
-.ai-site-open { grid-column: 1; white-space: normal; line-height: 1.25; }
-.ai-site-share { grid-column: 2; white-space: normal; line-height: 1.25; }
-.ai-site-minirow { grid-column: 1 / -1; display: flex; justify-content: flex-end; align-items: center; gap: 12px; }
-.ai-site-mini {
-  background: none; border: 0; padding: 0; font: inherit; font-size: 10.5px; line-height: 1.3;
-  color: var(--ink-soft); text-decoration: underline; text-underline-offset: 2px; cursor: pointer;
+.ai-step .n {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 16px; height: 16px; border-radius: 50%; flex: 0 0 auto;
+  background: var(--accent); color: #fff; font-size: 10.5px; font-weight: 700;
 }
-.ai-site-mini:hover { color: var(--accent); }
-.ai-site-del { color: var(--ink-soft); }
-.ai-sites-title { margin: 14px 0 0; font-weight: 600; }
-.ai-note { margin-top: 9px; font-size: 11px; line-height: 1.5; }
+.ai-step-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ai-step-row .ai-step { margin: 11px 0 4px; }
 
-/* ── 추천 프롬프트 (계절·활동에 맞춰 자동 생성) ─────────── */
-.ai-prompt {
-  margin-top: 12px; padding: 12px 12px 11px;
-  border: 1px solid color-mix(in srgb, var(--accent) 26%, var(--line));
-  border-radius: 16px; background: var(--surface-solid);
-}
-.ai-prompt-head { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
-.ai-prompt-head h3 { font-size: 14.5px; }
-.ai-prompt .prompt-picks { display: grid; gap: 5px; margin: 10px 0 2px; }
-.ai-prompt .prompt-picks .small { font-size: 11.5px; }
+/* ① 계절·활동 */
+.ai-prompt { margin-top: 2px; }
+.ai-prompt .prompt-picks { display: grid; gap: 5px; }
 .ai-prompt .prompt-picks .chip-row { gap: 5px; }
 /* 계절 4개(봄·여름·가을·겨울)는 모바일 360~430px에서도 한 줄 — 4칸 그리드 */
 .ai-prompt .prompt-picks .chip-row.prompt-seasons {
@@ -762,32 +746,64 @@ html[lang="en"] .ai-prompt .prompt-seasons .chip,
 html[lang="es"] .ai-prompt .prompt-seasons .chip { font-size: 10.5px; letter-spacing: -0.03em; }
 html[lang="ja"] .ai-prompt .prompt-seasons .chip,
 html[lang="zh"] .ai-prompt .prompt-seasons .chip { font-size: 11.5px; }
-.ai-prompt .prompt-langs { margin: 10px 0 0; gap: 6px; }
-.ai-prompt .prompt-langs .chip { font-size: 12px; }
-/* 「🔄 다른 장면」 — 언어 버튼 옆에서 같은 계절·활동의 다른 분위기로 */
+.ai-prompt .prompt-acts {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px;
+}
+.ai-prompt .prompt-acts .chip {
+  width: 100%; min-width: 0; padding: 6px 4px; text-align: center;
+  font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+html[lang="en"] .ai-prompt .prompt-acts .chip { font-size: 10.5px; letter-spacing: -0.02em; }
+.ai-prompt .field { margin: 6px 0 0; }
+/* ② 언어 · 다른 장면 · 복사 · 문구 */
+.ai-prompt .prompt-langs { margin: 6px 0 0; gap: 5px; }
+.ai-prompt .prompt-langs .chip { font-size: 11.5px; padding: 6px 9px; }
 .ai-prompt .prompt-langs .prompt-another {
   border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
   color: var(--accent); font-weight: 600; white-space: nowrap;
 }
 .ai-prompt .prompt-langs .prompt-another:active { transform: scale(0.97); }
+.ai-prompt .prompt-copy {
+  flex: 0 0 auto; margin: 0; padding: 4px 10px;
+  font-size: 11.5px; font-weight: 600;
+  border-color: color-mix(in srgb, var(--accent) 40%, var(--line)); color: var(--accent);
+}
+.ai-prompt .prompt-copy.copied { background: color-mix(in srgb, var(--accent) 16%, var(--surface-solid)); }
 .ai-prompt .prompt-text {
-  margin-top: 8px; min-height: 118px; font-size: 12.5px; line-height: 1.6;
-  background: var(--surface);
+  margin-top: 6px; min-height: 92px; font-size: 12.5px; line-height: 1.55;
+  background: var(--surface-solid);
 }
-.ai-prompt .prompt-copy { width: 100%; margin-top: 8px; }
-.ai-prompt .prompt-copy.copied { background: color-mix(in srgb, var(--accent) 20%, var(--surface-solid)); color: var(--accent); }
-.ai-prompt .field { margin-bottom: 0; }
-.sheet .ai-prompt { margin: 14px 0 4px; }
 
-/* ── 내가 쓰는 AI 사이트 주소 저장 ────────────────────── */
-.ai-custom {
-  margin-top: 12px; padding: 12px;
-  border: 1px dashed color-mix(in srgb, var(--accent) 30%, var(--line));
-  border-radius: 16px;
+/* ③ 사이트 — 이름·설명 한 줄 + 「프롬프트 복사 + 열기」·「공유」 한 줄 */
+.ai-site-list { display: grid; gap: 6px; }
+.ai-site {
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; align-items: center;
+  background: var(--surface-solid); border: 1px solid var(--line); border-radius: 14px; padding: 8px 10px;
 }
-.ai-custom-title { font-size: 13.5px; margin-bottom: 4px; }
-.ai-custom .ai-site-save { width: 100%; }
-.ai-owned-list { margin-top: 4px; }
+.ai-site-own { grid-template-columns: minmax(0, 1fr) auto; }
+.ai-site-link { display: flex; align-items: baseline; gap: 6px; min-width: 0; text-decoration: none; color: var(--ink); }
+.ai-site-nm { font-size: 13.5px; font-weight: 600; white-space: nowrap; display: inline-flex; align-items: center; gap: 5px; }
+.ai-site-nm::after { content: '↗'; font-size: 10.5px; color: var(--accent); }
+.ai-site-desc { font-size: 11px; color: var(--ink-soft); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ai-site-del {
+  grid-column: 2; grid-row: 1; border: 0; background: none; padding: 0 2px;
+  color: var(--ink-soft); font-size: 13px; line-height: 1; cursor: pointer;
+}
+.ai-site-actions { grid-column: 1 / -1; display: flex; gap: 6px; }
+.ai-site-open { flex: 1 1 auto; min-width: 0; padding: 7px 8px; font-size: 12px; line-height: 1.2; white-space: normal; }
+.ai-site-share { flex: 0 0 auto; padding: 7px 10px; font-size: 12px; }
+.ai-note { margin-top: 8px; font-size: 10.5px; line-height: 1.45; }
+
+/* ── 내 AI 사이트 — 평소엔 「＋ 추가」 버튼만, 누를 때만 입력칸 ── */
+.ai-custom { margin-top: 8px; display: grid; gap: 6px; }
+.ai-owned-list { margin: 0; }
+.ai-custom-toggle { justify-self: start; font-size: 11.5px; padding: 6px 11px; border-style: dashed; }
+.ai-custom-form {
+  display: grid; gap: 8px; padding: 10px;
+  border: 1px dashed color-mix(in srgb, var(--accent) 30%, var(--line)); border-radius: 14px;
+}
+.ai-custom-form .field { margin: 0; }
+.ai-custom-form .ai-site-save { justify-self: start; }
 .field-error { color: var(--danger); margin: -2px 0 8px; }
 
 

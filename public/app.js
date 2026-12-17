@@ -437,9 +437,10 @@
     seasonal: [],
     seasonalFilter: 'all',
     seasonDraft: null,
-    aiPrompt: {},             // loc('hub'|'sheet') 별 추천 프롬프트 상태
+    aiPrompt: {},             // 외부 AI 사이트용 추천 프롬프트 상태(loc 'hub')
     aiSiteDraft: { name: '', url: '' },
-    aiSiteError: ''
+    aiSiteError: '',
+    aiCustomOpen: false       // 「＋ 내 AI 사이트 추가」 입력칸 펼침 여부
   };
 
   var mediaUrls = {};
@@ -2606,20 +2607,6 @@
       return false;
     }
   }
-  function copyToClipboard(text) {
-    if (!text) return;
-    var done = function () { toast(t('ai.copied'), 2800); };
-    var failed = function () { toast(t('ai.copyFailed', { url: text }), 5200); };
-    try {
-      var clip = window.navigator && window.navigator.clipboard;
-      if (clip && typeof clip.writeText === 'function') {
-        clip.writeText(text).then(done, function () { if (legacyCopy(text)) done(); else failed(); });
-        return;
-      }
-    } catch (e) { /* 아래 fallback */ }
-    if (legacyCopy(text)) done(); else failed();
-  }
-
   function uploadSheet() {
     S.pendingFiles = [];
     var max = S.config.maxUploadMb || 100;
@@ -2784,45 +2771,32 @@
     try { window.localStorage.setItem(AI_SITES_KEY, JSON.stringify(list)); } catch (e) { /* 저장 불가(사생활 보호 모드 등) */ }
   }
 
+  /** 내 AI 사이트 — 저장한 사이트 목록 + 「＋ 내 AI 사이트 추가」로만 펼쳐지는 입력칸 */
   function aiCustomSitesHtml() {
-    var list = customSites();
-    var draft = S.aiSiteDraft || { name: '', url: '' };
-    var rows = list.map(function (site) {
-      return '<div class="ai-site ai-site-own" data-own-site="' + esc(site.url) + '">' +
-        '<a class="ai-site-link" href="' + esc(site.url) + '" target="_blank" rel="noopener noreferrer" data-own-link="' + esc(site.url) + '">' +
-          '<span class="ai-site-nm">' + esc(site.name) + '</span>' +
-          '<span class="ai-site-url">' + esc(site.url.replace(/^https:\/\//, '')) + '</span>' +
-        '</a>' +
-        '<button class="btn btn-small btn-primary ai-site-open" type="button" data-action="prompt-open-site"' +
-          ' data-url="' + esc(site.url) + '" data-name="' + esc(site.name) + '">' + esc(t('ai.openSite')) + '</button>' +
-        '<button class="btn btn-small btn-ghost ai-site-share" type="button" data-action="share-ai-site"' +
-          ' data-url="' + esc(site.url) + '" data-name="' + esc(site.name) + '">' + esc(t('ai.shareSite')) + '</button>' +
-        '<div class="ai-site-minirow">' +
-          '<button class="ai-site-mini" type="button" data-action="copy-ai-site" data-url="' + esc(site.url) + '">' +
-            '🔗 ' + esc(t('ai.copy')) + '</button>' +
-          '<button class="ai-site-mini ai-site-del" type="button" data-action="delete-ai-site"' +
-            ' data-url="' + esc(site.url) + '" data-tip="tip.siteDelete" aria-label="' + esc(site.name + ' ' + t('common.delete')) + '">' +
-            esc(t('common.delete')) + '</button>' +
-        '</div>' +
-      '</div>';
+    var rows = customSites().map(function (site) {
+      return aiSiteCardHtml({ name: site.name, url: site.url, desc: siteHostLabel(site.url), own: true });
     }).join('');
+    var draft = S.aiSiteDraft || { name: '', url: '' };
+    var form = S.aiCustomOpen
+      ? '<div class="ai-custom-form">' +
+          '<div class="field"><label for="ai-site-name">' + esc(t('ai.custom.name')) +
+            ' <span>' + esc(t('common.optional')) + '</span></label>' +
+            '<input id="ai-site-name" type="text" maxlength="40" placeholder="' + esc(t('ai.custom.namePh')) +
+            '" value="' + esc(draft.name || '') + '" /></div>' +
+          '<div class="field"><label for="ai-site-url">' + esc(t('ai.custom.url')) + '</label>' +
+            '<input id="ai-site-url" type="text" inputmode="url" maxlength="300" placeholder="' + esc(t('ai.custom.urlPh')) +
+            '" value="' + esc(draft.url || '') + '" /></div>' +
+          (S.aiSiteError ? '<p class="small field-error" role="alert">' + esc(S.aiSiteError) + '</p>' : '') +
+          '<button class="btn btn-small ai-site-save" type="button" data-action="save-ai-site" data-tip="tip.siteSave">＋ ' +
+            esc(t('ai.custom.save')) + '</button>' +
+        '</div>'
+      : '';
     return '<div class="ai-custom" id="aiCustom">' +
-      '<h3 class="ai-custom-title">' + esc(t('ai.custom.title')) + '</h3>' +
-      '<p class="small muted">' + esc(t('ai.custom.desc')) + '</p>' +
-      '<div class="field" style="margin-top:10px"><label for="ai-site-name">' + esc(t('ai.custom.name')) +
-        ' <span>' + esc(t('common.optional')) + '</span></label>' +
-        '<input id="ai-site-name" type="text" maxlength="40" placeholder="' + esc(t('ai.custom.namePh')) +
-        '" value="' + esc(draft.name || '') + '" /></div>' +
-      '<div class="field" style="margin-bottom:8px"><label for="ai-site-url">' + esc(t('ai.custom.url')) + '</label>' +
-        '<input id="ai-site-url" type="text" inputmode="url" maxlength="300" placeholder="' + esc(t('ai.custom.urlPh')) +
-        '" value="' + esc(draft.url || '') + '" /></div>' +
-      (S.aiSiteError ? '<p class="small field-error" role="alert">' + esc(S.aiSiteError) + '</p>' : '') +
-      '<button class="btn ai-site-save" type="button" data-action="save-ai-site" data-tip="tip.siteSave">＋ ' +
-        esc(t('ai.custom.save')) + '</button>' +
-      (rows
-        ? '<h3 class="small muted" style="margin:14px 0 6px">' + esc(t('ai.custom.listTitle')) + '</h3>' +
-          '<div class="ai-site-list ai-owned-list">' + rows + '</div>'
-        : '') +
+      (rows ? '<div class="ai-site-list ai-owned-list">' + rows + '</div>' : '') +
+      '<button class="chip ai-custom-toggle" type="button" data-action="toggle-ai-custom"' +
+        ' aria-expanded="' + Boolean(S.aiCustomOpen) + '">' +
+        (S.aiCustomOpen ? '✕ ' + esc(t('common.close')) : '＋ ' + esc(t('ai.custom.add'))) + '</button>' +
+      form +
     '</div>';
   }
 
@@ -2853,6 +2827,7 @@
     saveCustomSites(list);
     S.aiSiteError = '';
     S.aiSiteDraft = { name: '', url: '' };
+    S.aiCustomOpen = false;
     refreshHub();
     toast(t('ai.custom.saved'), 2400);
   }
@@ -2879,12 +2854,9 @@
     if (typeof pd.variant !== 'number') pd.variant = 0;
     return pd;
   }
-  /** 프롬프트에 쓸 계절·활동: 시트는 작성 중인 초안, 허브는 프롬프트 카드에서 고른 값 */
+  /** 프롬프트에 쓸 계절·활동: 외부 AI 사이트용 카드에서 고른 값(기본은 지금 계절) */
   function promptSource(loc) {
     var pd = promptState(loc);
-    if (loc === 'sheet' && S.seasonDraft) {
-      return { season: S.seasonDraft.season, activityId: S.seasonDraft.activityId, customLabel: S.seasonDraft.customLabel || '' };
-    }
     if (!pd.season) {
       pd.season = currentSeasonId();
       var presets = presetsFor(pd.season) || [];
@@ -2992,49 +2964,64 @@
   /** 「🔄 다른 장면」 — 같은 계절·활동 안에서 다음 분위기의 장면으로 넘깁니다.
      화면 전체를 다시 그리지 않고 프롬프트 카드만 갱신해 스크롤이 튀지 않습니다. */
   function anotherPromptScene(loc, anchor) {
-    if (loc === 'sheet') captureSeasonForm();
-    else capturePrompt('hub', document.getElementById('ai-prompt-hub'));
+    capturePrompt(loc, document.getElementById('ai-prompt-' + loc));
     var pd = promptState(loc);
     var source = promptSource(loc);
     var list = promptScenes(source.season, source.activityId, source.customLabel);
     pd.variant = promptSceneIndex(list, (Number(pd.variant) || 0) + 1);
     pd.edited = false;
     pd.sig = '';
-    if (loc === 'sheet') seasonalSheet(anchor || null);
-    else refreshHub(anchor || null);
+    refreshHub(anchor || null);
   }
 
-  function aiPromptHtml(loc, opts) {
-    opts = opts || {};
+  /** ①②③ 단계 표시 — 동그라미 번호 + 한 줄 제목(설명 문장 없이 바로 다음 행동으로) */
+  function aiStepHtml(n, title) {
+    return '<h4 class="ai-step"><span class="n">' + n + '</span> ' + esc(title) + '</h4>';
+  }
+
+  /** 사이트 카드 — 이름·설명 한 줄 + 「프롬프트 복사 + 열기」와 「공유」 한 줄 */
+  function aiSiteCardHtml(site) {
+    var open = '<button class="btn btn-small btn-primary ai-site-open" type="button" data-action="prompt-open-site"' +
+      (site.id ? ' data-site="' + esc(site.id) + '"' : '') +
+      ' data-url="' + esc(site.url) + '" data-name="' + esc(site.name) + '" data-tip="tip.promptOpen">' +
+      esc(t('ai.openSite')) + '</button>';
+    var share = '<button class="btn btn-small btn-ghost ai-site-share" type="button" data-action="share-ai-site"' +
+      (site.id ? ' data-site="' + esc(site.id) + '"' : '') +
+      ' data-url="' + esc(site.url) + '" data-name="' + esc(site.name) + '" data-tip="tip.siteShare">' +
+      esc(t('ai.shareSite')) + '</button>';
+    return '<div class="ai-site' + (site.own ? ' ai-site-own' : '') + '"' +
+      (site.id ? ' data-site="' + esc(site.id) + '"' : '') +
+      (site.own ? ' data-own-site="' + esc(site.url) + '"' : '') + '>' +
+      '<a class="ai-site-link" href="' + esc(site.url) + '" target="_blank" rel="noopener noreferrer"' +
+        (site.id ? ' data-ai-link="' + esc(site.id) + '"' : ' data-own-link="' + esc(site.url) + '"') + '>' +
+        '<span class="ai-site-nm">' + esc(site.name) + '</span>' +
+        '<span class="ai-site-desc">' + esc(site.desc) + '</span>' +
+      '</a>' +
+      (site.own
+        ? '<button class="ai-site-del" type="button" data-action="delete-ai-site" data-url="' + esc(site.url) + '"' +
+          ' data-tip="tip.siteDelete" aria-label="' + esc(site.name + ' ' + t('common.delete')) + '">✕</button>'
+        : '') +
+      '<div class="ai-site-actions">' + open + share + '</div>' +
+    '</div>';
+  }
+
+  /** ① 계절·활동 ② 프롬프트 확인 — 외부 AI 사이트에 붙여넣을 문구 카드 */
+  function aiPromptHtml(loc) {
     var state = promptText(loc);
     var pd = promptState(loc);
-    var picks = '';
-    if (!opts.compact) {
-      var seasonChips = SEASONS.map(function (s) {
-        return '<button class="chip opt-chip" type="button" data-action="prompt-season" data-loc="' + loc + '"' +
-          ' data-season="' + s.id + '" aria-pressed="' + (state.source.season === s.id) + '">' +
-          s.icon + ' ' + esc(t('season.' + s.id)) + '</button>';
-      }).join('');
-      var actChips = (presetsFor(state.source.season) || []).map(function (pid) {
-        return '<button class="chip opt-chip" type="button" data-action="prompt-activity" data-loc="' + loc + '"' +
-          ' data-act="' + esc(pid) + '" aria-pressed="' + (state.source.activityId === pid) + '">' +
-          esc(t(activityKey(state.source.season, pid))) + '</button>';
-      }).join('') +
-        '<button class="chip opt-chip" type="button" data-action="prompt-activity" data-loc="' + loc + '"' +
-        ' data-act="custom" aria-pressed="' + (state.source.activityId === 'custom') + '">✏️ ' +
-        esc(t('ai.prompt.custom')) + '</button>';
-      picks = '<div class="prompt-picks">' +
-        '<span class="small muted">' + esc(t('ai.prompt.season')) + '</span>' +
-        '<div class="chip-row prompt-seasons">' + seasonChips + '</div>' +
-        '<span class="small muted">' + esc(t('ai.prompt.activity')) + '</span>' +
-        '<div class="chip-row">' + actChips + '</div>' +
-        (state.source.activityId === 'custom'
-          ? '<div class="field" style="margin:8px 0 0"><label for="ai-prompt-custom-' + loc + '">' + esc(t('ai.prompt.activity')) + '</label>' +
-            '<input id="ai-prompt-custom-' + loc + '" class="prompt-custom" type="text" maxlength="60" data-loc="' + loc + '"' +
-            ' placeholder="' + esc(t('ai.prompt.customPh')) + '" value="' + esc(state.source.customLabel || '') + '" /></div>'
-          : '') +
-      '</div>';
-    }
+    var seasonChips = SEASONS.map(function (s) {
+      return '<button class="chip opt-chip" type="button" data-action="prompt-season" data-loc="' + loc + '"' +
+        ' data-season="' + s.id + '" aria-pressed="' + (state.source.season === s.id) + '">' +
+        s.icon + ' ' + esc(t('season.' + s.id)) + '</button>';
+    }).join('');
+    var actChips = (presetsFor(state.source.season) || []).map(function (pid) {
+      return '<button class="chip opt-chip" type="button" data-action="prompt-activity" data-loc="' + loc + '"' +
+        ' data-act="' + esc(pid) + '" aria-pressed="' + (state.source.activityId === pid) + '">' +
+        esc(t(activityKey(state.source.season, pid))) + '</button>';
+    }).join('') +
+      '<button class="chip opt-chip" type="button" data-action="prompt-activity" data-loc="' + loc + '"' +
+      ' data-act="custom" aria-pressed="' + (state.source.activityId === 'custom') + '">✏️ ' +
+      esc(t('ai.prompt.custom')) + '</button>';
     var langBtns = ['ko', 'en'].map(function (l) {
       return '<button class="chip opt-chip prompt-lang" type="button" data-action="prompt-lang" data-loc="' + loc + '"' +
         ' data-lang="' + l + '" aria-pressed="' + (pd.lang === l) + '" data-tip="tip.promptLang">' +
@@ -3045,49 +3032,37 @@
       ' data-tip="tip.promptAnother" aria-label="' + esc(t('ai.prompt.anotherAria')) + '">' +
       esc(t('ai.prompt.another')) + '</button>';
     return '<div class="ai-prompt" data-prompt-card="' + loc + '">' +
-      '<div class="ai-prompt-head"><h3>' + esc(t('ai.prompt.title')) + '</h3>' +
-        '<span class="badge ai">✨ ' + esc(t('ai.prompt.badge')) + '</span></div>' +
-      '<p class="small muted">' + esc(t('ai.prompt.desc')) + '</p>' +
-      picks +
+      aiStepHtml(1, t('ai.step1')) +
+      '<div class="prompt-picks">' +
+        '<div class="chip-row prompt-seasons">' + seasonChips + '</div>' +
+        '<div class="chip-row prompt-acts">' + actChips + '</div>' +
+        (state.source.activityId === 'custom'
+          ? '<div class="field"><label for="ai-prompt-custom-' + loc + '">' + esc(t('ai.prompt.activity')) + '</label>' +
+            '<input id="ai-prompt-custom-' + loc + '" class="prompt-custom" type="text" maxlength="60" data-loc="' + loc + '"' +
+            ' placeholder="' + esc(t('ai.prompt.customPh')) + '" value="' + esc(state.source.customLabel || '') + '" /></div>'
+          : '') +
+      '</div>' +
+      '<div class="ai-step-row">' + aiStepHtml(2, t('ai.step2')) +
+        '<button class="chip prompt-copy" type="button" data-action="prompt-copy" data-loc="' + loc + '"' +
+        ' data-tip="tip.promptCopy">📋 ' + esc(t('ai.prompt.copy')) + '</button>' +
+      '</div>' +
       '<div class="chip-row prompt-langs">' + langBtns + '</div>' +
       '<textarea id="ai-prompt-' + loc + '" class="prompt-text" data-loc="' + loc + '" data-sig="' + esc(state.sig) + '"' +
-        ' rows="6" maxlength="700" aria-label="' + esc(t('ai.prompt.aria')) + '">' + esc(state.text) + '</textarea>' +
-      '<button class="btn btn-primary prompt-copy" type="button" data-action="prompt-copy" data-loc="' + loc + '"' +
-        ' data-tip="tip.promptCopy">' + esc(t('ai.prompt.copy')) + '</button>' +
+        ' rows="4" maxlength="700" aria-label="' + esc(t('ai.prompt.aria')) + '">' + esc(state.text) + '</textarea>' +
     '</div>';
   }
 
-  /* AI 영상 만들기 — 「프롬프트 복사 + 열기」 주 버튼 · 「프롬프트+주소 보내기」 · 작은 주소 복사 */
+  /* 외부 AI 사이트로 영상 만들기 — ① 계절·활동 → ② 프롬프트 → ③ 사이트 열기 */
   function aiHubHtml() {
     if (!AI_SITES.length) return '';
     var sites = AI_SITES.map(function (site) {
-      return '<div class="ai-site" data-site="' + esc(site.id) + '">' +
-        '<a class="ai-site-link" href="' + esc(site.url) + '" target="_blank" rel="noopener noreferrer"' +
-          ' data-ai-link="' + esc(site.id) + '">' +
-          '<span class="ai-site-nm">' + esc(site.name) + '</span>' +
-          '<span class="ai-site-desc">' + esc(t('ai.site.' + site.id)) + '</span>' +
-          '<span class="ai-site-url">' + esc(site.host) + '</span>' +
-        '</a>' +
-        '<button class="btn btn-small btn-primary ai-site-open" type="button" data-action="prompt-open-site"' +
-          ' data-site="' + esc(site.id) + '" data-url="' + esc(site.url) + '" data-name="' + esc(site.name) + '"' +
-          ' data-tip="tip.promptOpen">' + esc(t('ai.openSite')) + '</button>' +
-        '<button class="btn btn-small btn-ghost ai-site-share" type="button" data-action="share-ai-site"' +
-          ' data-site="' + esc(site.id) + '" data-url="' + esc(site.url) + '" data-name="' + esc(site.name) + '"' +
-          ' data-tip="tip.siteShare">' + esc(t('ai.shareSite')) + '</button>' +
-        '<div class="ai-site-minirow">' +
-          '<button class="ai-site-mini" type="button" data-action="copy-ai-site"' +
-            ' data-site="' + esc(site.id) + '" data-url="' + esc(site.url) + '">🔗 ' + esc(t('ai.copy')) + '</button>' +
-        '</div>' +
-      '</div>';
+      return aiSiteCardHtml({ id: site.id, name: site.name, url: site.url, desc: t('ai.site.' + site.id) });
     }).join('');
     return '<div class="ai-hub" id="aiHub">' +
-      '<div class="ai-hub-head">' +
-        '<h3>' + esc(t('ai.title')) + '</h3>' +
-        '<span class="badge ai">' + esc(t('ai.badge')) + '</span>' +
-      '</div>' +
-      '<p class="small muted">' + esc(t('ai.desc')) + '</p>' +
+      '<div class="ai-hub-head"><h3>' + esc(t('ai.title')) + '</h3></div>' +
+      '<p class="small muted ai-hub-desc">' + esc(t('ai.desc')) + '</p>' +
       aiPromptHtml('hub') +
-      '<p class="small muted ai-sites-title">' + esc(t('ai.sites')) + '</p>' +
+      aiStepHtml(3, t('ai.step3')) +
       '<div class="ai-site-list">' + sites + '</div>' +
       aiCustomSitesHtml() +
       '<p class="ai-note small muted">' + esc(t('ai.note')) + '</p>' +
@@ -3139,7 +3114,7 @@
       pd.timer = setTimeout(function () {
         if (button.parentNode) {
           button.classList.remove('copied');
-          button.textContent = t('ai.prompt.copy');
+          button.textContent = '📋 ' + t('ai.prompt.copy');
         }
       }, 2400);
     });
@@ -3333,7 +3308,6 @@
         '<div class="season-opts">' + seasonBtns + '</div>' +
         '<h3 class="small muted" style="margin:14px 0 6px">' + esc(t('seasonal.activity')) + '</h3>' +
         '<div class="act-opts">' + acts + '</div>' + customField +
-        aiPromptHtml('sheet', { compact: true }) +
         '<h3 class="small muted" style="margin:16px 0 6px">' + esc(t('seasonal.mode')) + '</h3>' +
         modeOpts + aiNote +
         '<h3 class="small muted" style="margin:14px 0 6px">' + esc(t('seasonal.length')) + '</h3>' +
@@ -3368,7 +3342,6 @@
     if (note) d.note = note.value;
     var custom = document.getElementById('s-custom');
     if (custom) d.customLabel = custom.value;
-    capturePrompt('sheet', document.getElementById('ai-prompt-sheet'));
   }
 
   async function submitSeasonal() {
@@ -4247,7 +4220,7 @@
           }
           break;
         }
-        case 'copy-ai-site': copyToClipboard(trigger.getAttribute('data-url')); break;
+        case 'toggle-ai-custom': S.aiCustomOpen = !S.aiCustomOpen; S.aiSiteError = ''; refreshHub(trigger); break;
         case 'prompt-open-site': copyPromptAndOpen(trigger.getAttribute('data-url'), trigger.getAttribute('data-name') || ''); break;
         case 'share-ai-site': sharePromptAndSite(trigger.getAttribute('data-url'), trigger.getAttribute('data-name') || ''); break;
         case 'prompt-another': {
@@ -4255,19 +4228,15 @@
           break;
         }
         case 'prompt-lang': {
-          var langLoc = trigger.getAttribute('data-loc') || 'hub';
-          if (langLoc === 'sheet') captureSeasonForm();
-          var langPd = promptState(langLoc);
+          var langPd = promptState(trigger.getAttribute('data-loc') || 'hub');
           langPd.lang = trigger.getAttribute('data-lang') === 'en' ? 'en' : 'ko';
           langPd.langTouched = true;
           langPd.edited = false;
-          if (langLoc === 'sheet') seasonalSheet(trigger); else refreshHub(trigger);
+          refreshHub(trigger);
           break;
         }
         case 'prompt-season': {
-          var sLoc = trigger.getAttribute('data-loc') || 'hub';
-          if (sLoc === 'sheet') captureSeasonForm();
-          var sPd = promptState(sLoc);
+          var sPd = promptState(trigger.getAttribute('data-loc') || 'hub');
           sPd.season = trigger.getAttribute('data-season') || currentSeasonId();
           var sPresets = presetsFor(sPd.season) || [];
           // 활동은 계절과 상관없이 같으므로, 고른 활동이 있으면 그대로 둡니다.
@@ -4278,18 +4247,16 @@
           // 계절이 바뀌면 다른 분위기의 장면부터 보여 줍니다(같은 계절·활동에서는 「다른 장면」으로 순환).
           sPd.variant = (Number(sPd.variant) || 0) + 1;
           sPd.edited = false;
-          if (sLoc === 'sheet') seasonalSheet(trigger); else refreshHub(trigger);
+          refreshHub(trigger);
           break;
         }
         case 'prompt-activity': {
-          var aLoc = trigger.getAttribute('data-loc') || 'hub';
-          if (aLoc === 'sheet') captureSeasonForm();
-          var aPd = promptState(aLoc);
+          var aPd = promptState(trigger.getAttribute('data-loc') || 'hub');
           aPd.activityId = trigger.getAttribute('data-act') || '';
           aPd.customLabel = '';
           aPd.variant = (Number(aPd.variant) || 0) + 1;
           aPd.edited = false;
-          if (aLoc === 'sheet') seasonalSheet(trigger); else refreshHub(trigger);
+          refreshHub(trigger);
           break;
         }
         case 'prompt-copy': copyPrompt(trigger.getAttribute('data-loc') || 'hub', trigger); break;
@@ -4499,11 +4466,10 @@
       }
       // 추천 프롬프트의 「직접 입력」 활동명은 입력을 마칠 때 반영합니다.
       if (e.target && e.target.classList && e.target.classList.contains('prompt-custom')) {
-        var customLoc = e.target.getAttribute('data-loc') || 'hub';
-        var customPd = promptState(customLoc);
+        var customPd = promptState(e.target.getAttribute('data-loc') || 'hub');
         customPd.customLabel = e.target.value;
         customPd.edited = false;
-        if (customLoc === 'sheet') syncPromptArea('sheet'); else refreshHub();
+        refreshHub();
       }
     });
 
@@ -4527,9 +4493,6 @@
       }
       if (node.id === 's-custom') {
         if (S.seasonDraft) S.seasonDraft.customLabel = node.value;
-        var sheetPd = promptState('sheet');
-        sheetPd.edited = false;
-        syncPromptArea('sheet');
         return;
       }
       if (node.classList.contains('prompt-custom')) {

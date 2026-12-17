@@ -160,11 +160,12 @@ async function main() {
   const requiredKeys = ['mem.seasonal', 'mem.timeline', 'mem.guestbook', 'season.all', 'player.play', 'player.pause',
     'player.next', 'player.prev', 'player.mute', 'player.unmute', 'player.record', 'player.close', 'seasonal.create',
     'seasonal.watch', 'seasonal.useAll', 'seasonal.noMemories',
-    'ai.prompt.title', 'ai.prompt.badge', 'ai.prompt.desc', 'ai.prompt.langKo', 'ai.prompt.langEn', 'ai.prompt.aria',
-    'ai.prompt.copy', 'ai.prompt.copied', 'ai.prompt.copyFailed', 'ai.prompt.generic', 'ai.prompt.season',
-    'ai.prompt.activity', 'ai.prompt.custom', 'ai.prompt.another', 'ai.prompt.anotherAria', 'ai.sites',
-    'ai.custom.title', 'ai.custom.desc', 'ai.custom.name', 'ai.custom.url', 'ai.custom.save', 'ai.custom.saved',
-    'ai.custom.deleted', 'ai.custom.badUrl', 'ai.custom.dup', 'ai.custom.full', 'ai.custom.listTitle',
+    'ai.prompt.langKo', 'ai.prompt.langEn', 'ai.prompt.aria',
+    'ai.prompt.copy', 'ai.prompt.copied', 'ai.prompt.copyFailed', 'ai.prompt.generic',
+    'ai.prompt.activity', 'ai.prompt.custom', 'ai.prompt.another', 'ai.prompt.anotherAria',
+    'ai.title', 'ai.desc', 'ai.step1', 'ai.step2', 'ai.step3', 'ai.openSite', 'ai.shareSite', 'ai.note',
+    'ai.custom.add', 'ai.custom.name', 'ai.custom.url', 'ai.custom.save', 'ai.custom.saved',
+    'ai.custom.deleted', 'ai.custom.badUrl', 'ai.custom.dup', 'ai.custom.full',
     'tip.promptCopy', 'tip.promptLang', 'tip.siteSave', 'tip.siteDelete'];
   const missing = [];
   langs.forEach((lang) => {
@@ -307,7 +308,7 @@ async function main() {
     !('ai.site.kling' in I18N.STRINGS.ko), aiSites.map((s) => s.id).join(','));
   const aiMissing = [];
   langs.forEach((lang) => {
-    ['ai.title', 'ai.badge', 'ai.desc', 'ai.copy', 'ai.copied', 'ai.copyFailed', 'ai.note',
+    ['ai.title', 'ai.desc', 'ai.step1', 'ai.step2', 'ai.step3', 'ai.note',
       'ai.openSite', 'ai.openCopied', 'ai.openBlocked', 'ai.shareSite', 'ai.shareCopied', 'ai.shareFailed',
       'privacy.title', 'privacy.short', 'privacy.footer', 'privacy.updated', 'privacy.summary',
       'privacy.openWeb', 'privacy.close'].forEach((key) => {
@@ -589,7 +590,17 @@ async function main() {
     ui.text('[data-action="tab"][data-tab="timeline"]') + ' / ' + seasonalTabLabel);
   check('계절 탭 빈 상태 안내', ui.text('.empty').length > 0 || ui.query('.s-grid'), 'ok');
 
-  /* ── AI 영상 만들기: 외부 사이트 바로가기 + 주소 복사 ── */
+  /* ── 외부 AI 사이트로 영상 만들기: 3단계 · 카드 한 줄 · 내 사이트 접기 ── */
+  check('허브 제목으로 위쪽 「＋ 추억 동영상 만들기」와 역할 구분',
+    ui.text('#aiHub h3') === '외부 AI 사이트로 영상 만들기' &&
+    ui.text('[data-action="seasonal-new"]').includes('추억 동영상 만들기'),
+    ui.text('#aiHub h3') + ' / ' + ui.text('[data-action="seasonal-new"]'));
+  check('허브에 ①②③ 3단계가 한눈에',
+    ui.all('#aiHub .ai-step').length === 3 &&
+    ui.text('#aiHub .ai-step').length > 0 &&
+    ui.all('#aiHub .ai-step').map((n) => n.textContent.replace(/\s+/g, ' ').trim()).join(' / ') ===
+      '1 계절·활동 고르기 / 2 프롬프트 확인 / 3 사이트 열기',
+    ui.all('#aiHub .ai-step').map((n) => n.textContent.replace(/\s+/g, ' ').trim()).join(' / '));
   check('AI 영상 사이트 3곳 표시', ui.all('#aiHub a[data-ai-link]').length === 3,
     ui.all('#aiHub a[data-ai-link]').map((a) => a.textContent.replace(/\s+/g, ' ').trim()).join(' / ').slice(0, 80));
   const aiHrefs = ui.all('#aiHub a[data-ai-link]').map((a) => a.getAttribute('href'));
@@ -601,29 +612,40 @@ async function main() {
   check('새 창(target=_blank) · noopener 로 열림',
     canvaLink.getAttribute('target') === '_blank' && (canvaLink.getAttribute('rel') || '').includes('noopener'),
     canvaLink.getAttribute('target') + ' / ' + canvaLink.getAttribute('rel'));
-  check('기본 사이트 주소 복사 버튼 3개', ui.all('#aiHub [data-site] [data-action="copy-ai-site"]').length === 3);
   check('사이트마다 「프롬프트 복사 + 열기」 주 버튼 3개',
     ui.all('#aiHub [data-site] [data-action="prompt-open-site"]').length === 3 &&
     ui.text('#aiHub [data-action="prompt-open-site"][data-site="canva"]').includes('프롬프트 복사 + 열기'),
     ui.text('#aiHub [data-action="prompt-open-site"][data-site="canva"]'));
-  check('사이트마다 「프롬프트+주소 보내기」 버튼 3개',
+  check('사이트마다 「공유」 작은 보조 버튼 3개',
     ui.all('#aiHub [data-site] [data-action="share-ai-site"]').length === 3 &&
-    ui.text('#aiHub [data-action="share-ai-site"][data-site="canva"]').includes('프롬프트+주소 보내기'));
-  check('주소 복사는 주 버튼이 아닌 작은 보조 버튼',
-    ui.query('#aiHub [data-action="copy-ai-site"][data-site="canva"]').classList.contains('ai-site-mini'),
-    ui.query('#aiHub [data-action="copy-ai-site"][data-site="canva"]').className);
-  check('사이트별 안내 라벨', ui.text('#aiHub').includes('사진으로 영상 만들기') && ui.text('#aiHub').includes('외부 사이트'));
+    ui.text('#aiHub [data-action="share-ai-site"][data-site="canva"]') === '공유');
+  check('카드에서 「🔗 주소 복사」 3번째 줄 제거 · 주소(url) 줄도 없음',
+    ui.query('#aiHub [data-action="copy-ai-site"]') === null &&
+    ui.query('#aiHub .ai-site-url') === null &&
+    ui.query('#aiHub .ai-site-minirow') === null, 'ok');
+  check('카드마다 안내 라벨(사진으로 영상 만들기 등)·외부 사이트 안내',
+    ui.text('#aiHub').includes('사진으로 영상 만들기') && ui.text('#aiHub').includes('외부 사이트는 이 앱과 별개 서비스'),
+    ui.text('#aiHub').slice(0, 80));
+  check('「프롬프트 복사」는 작은 복사 칩(거대한 전체 폭 버튼 아님)',
+    Boolean(ui.query('#aiHub .prompt-copy.chip')) && !ui.query('#aiHub .prompt-copy.btn'),
+    ui.text('#aiHub .prompt-copy'));
+
+  /* 내 AI 사이트 — 평소엔 「＋ 내 AI 사이트 추가」만, 누를 때만 입력칸 */
+  check('내 AI 사이트 입력칸은 기본으로 접혀 있음',
+    ui.query('#aiCustom [data-action="toggle-ai-custom"]') !== null &&
+    ui.query('#ai-site-name') === null && ui.query('#ai-site-url') === null,
+    ui.text('#aiCustom .ai-custom-toggle'));
+  ui.click('#aiCustom [data-action="toggle-ai-custom"]');
+  await waitFor(() => ui.query('#ai-site-name'), '내 AI 사이트 입력칸 펼치기');
+  check('버튼을 누르면 입력칸·저장 버튼이 펼쳐짐',
+    Boolean(ui.query('#ai-site-name')) && Boolean(ui.query('#ai-site-url')) &&
+    ui.query('#aiCustom [data-action="toggle-ai-custom"]').getAttribute('aria-expanded') === 'true');
 
   let copiedText = null;
   Object.defineProperty(window.navigator, 'clipboard', {
     value: { writeText: (text) => { copiedText = text; return Promise.resolve(); } },
     configurable: true,
   });
-  ui.click('#aiHub [data-action="copy-ai-site"][data-site="canva"]');
-  await waitFor(() => copiedText, '주소 복사');
-  check('주소 복사 버튼이 Canva 주소를 복사', copiedText === 'https://www.canva.com', copiedText);
-  await waitFor(() => ui.text('#toast').includes('복사'), '복사 안내 토스트');
-  check('복사 안내 토스트', ui.text('#toast').includes('주소를 복사했어요'), ui.text('#toast'));
 
   /* ── 추천 프롬프트: 계절·활동에 맞춰 자동 생성 · 언어 전환 · 수정 · 복사 ── */
   const promptArea = () => ui.query('#ai-prompt-hub');
@@ -699,15 +721,15 @@ async function main() {
   copiedText = null;
   ui.click('#aiHub [data-action="prompt-copy"][data-loc="hub"]');
   await waitFor(() => copiedText, '프롬프트 복사');
-  check('「프롬프트 복사」가 수정한 문구를 클립보드로 복사',
+  check('「복사」가 수정한 문구를 클립보드로 복사',
     copiedText === '수정한 프롬프트: 여름 바다를 걷는 가족', String(copiedText).slice(0, 50));
   await waitFor(() => ui.text('#aiHub [data-action="prompt-copy"][data-loc="hub"]').includes('복사됨!'), '복사됨 표시');
   check('복사하면 버튼이 「복사됨!」으로 바뀜',
     ui.text('#aiHub [data-action="prompt-copy"][data-loc="hub"]').includes('복사됨!'),
     ui.text('#aiHub [data-action="prompt-copy"][data-loc="hub"]'));
   await sleep(2600);
-  check('잠시 뒤 「프롬프트 복사」로 돌아옴',
-    ui.text('#aiHub [data-action="prompt-copy"][data-loc="hub"]').includes('프롬프트 복사'),
+  check('잠시 뒤 「복사」로 돌아옴',
+    ui.text('#aiHub [data-action="prompt-copy"][data-loc="hub"]') === '📋 복사',
     ui.text('#aiHub [data-action="prompt-copy"][data-loc="hub"]'));
 
   /* ── 사이트 카드: 「프롬프트 복사 + 열기」 · 「프롬프트+주소 보내기」 ── */
@@ -740,7 +762,7 @@ async function main() {
   });
   ui.click('#aiHub [data-action="share-ai-site"][data-site="pixverse"]');
   await waitFor(() => shared.length === 1, '공유 시트 호출');
-  check('「프롬프트+주소 보내기」가 프롬프트와 주소를 함께 공유',
+  check('「공유」가 프롬프트와 주소를 함께 공유',
     shared[0].text.includes('수정한 프롬프트: 여름 바다를 걷는 가족') &&
     shared[0].text.includes('https://app.pixverse.ai'), String(shared[0].text).slice(0, 90));
 
@@ -755,10 +777,10 @@ async function main() {
   await waitFor(() => ui.text('#toast').includes('함께 복사'), '함께 복사 안내');
   check('함께 복사 안내 토스트', ui.text('#toast').includes('프롬프트와 주소'), ui.text('#toast'));
 
-  /* ── 내가 쓰는 AI 사이트 주소 저장 (localStorage) ── */
-  check('「내가 쓰는 AI 사이트 주소 저장」 입력칸',
+  /* ── 내 AI 사이트 (localStorage) ── */
+  check('「＋ 내 AI 사이트 추가」 입력칸',
     Boolean(ui.query('#aiCustom #ai-site-name')) && Boolean(ui.query('#aiCustom #ai-site-url')) &&
-    ui.text('#aiCustom').includes('내가 쓰는 AI 사이트 주소 저장'), ui.text('#aiCustom .ai-custom-title'));
+    ui.text('#aiCustom .ai-custom-toggle').includes('닫기'), ui.text('#aiCustom .ai-custom-toggle'));
 
   ui.query('#ai-site-url').value = 'javascript:alert(1)';
   ui.click('[data-action="save-ai-site"]');
@@ -780,15 +802,14 @@ async function main() {
   check('내 사이트가 기기(localStorage)에 저장',
     ownStored.length === 1 && ownStored[0].name === '룸라' && ownStored[0].url === 'https://lumalabs.ai/dream',
     JSON.stringify(ownStored));
-  check('저장 후 입력칸이 비워짐', ui.query('#ai-site-url').value === '' && ui.query('#ai-site-name').value === '');
-  check('내 사이트에 「주소 복사」·「삭제」 버튼',
-    Boolean(ui.query('[data-own-site] [data-action="copy-ai-site"]')) &&
-    ui.text('[data-own-site] [data-action="delete-ai-site"]').includes('삭제'));
-  copiedText = null;
-  ui.click('[data-own-site] [data-action="copy-ai-site"]');
-  await waitFor(() => copiedText === 'https://lumalabs.ai/dream', '내 사이트 주소 복사');
-  check('내 사이트 주소도 복사됨', copiedText === 'https://lumalabs.ai/dream', String(copiedText));
-  check('내 사이트에도 「프롬프트 복사 + 열기」·「프롬프트+주소 보내기」 버튼',
+  check('저장하면 입력칸이 접히고 「＋ 내 AI 사이트 추가」로 돌아옴',
+    ui.query('#ai-site-url') === null &&
+    ui.text('#aiCustom .ai-custom-toggle').includes('내 AI 사이트 추가'),
+    ui.text('#aiCustom .ai-custom-toggle'));
+  check('내 사이트에 작은 「삭제」(✕) 버튼',
+    Boolean(ui.query('[data-own-site] [data-action="delete-ai-site"]')) &&
+    ui.query('[data-own-site] .ai-site-minirow') === null);
+  check('내 사이트에도 「프롬프트 복사 + 열기」·「공유」 버튼',
     Boolean(ui.query('[data-own-site] [data-action="prompt-open-site"]')) &&
     Boolean(ui.query('[data-own-site] [data-action="share-ai-site"]')), 'ok');
   openedWindows.length = 0;
@@ -799,6 +820,10 @@ async function main() {
     openedWindows[0] === 'https://lumalabs.ai/dream' && copiedText.includes('수정한 프롬프트'),
     String(openedWindows[0]) + ' / ' + String(copiedText).slice(0, 40));
 
+  ui.click('#aiCustom [data-action="toggle-ai-custom"]');
+  await waitFor(() => ui.query('#ai-site-url'), '입력칸 다시 펼치기');
+  check('다시 펼치면 이름·주소칸이 비어 있음',
+    ui.query('#ai-site-url').value === '' && ui.query('#ai-site-name').value === '');
   ui.query('#ai-site-name').value = '룸라2';
   ui.query('#ai-site-url').value = 'https://www.canva.com';
   ui.click('[data-action="save-ai-site"]');
@@ -832,22 +857,23 @@ async function main() {
   await waitFor(() => ui.query('[data-action="seasonal-useall"][aria-pressed="true"]'), '전체 장면 선택');
   check('전체 사진·동영상 자동 포함이 기본', ui.query('[data-action="seasonal-useall"]').getAttribute('aria-pressed') === 'true');
 
-  const sheetPromptArea = ui.query('#ai-prompt-sheet');
-  check('「추억 동영상 만들기」 시트에도 추천 프롬프트',
-    Boolean(sheetPromptArea) && sheetPromptArea.value.includes('여름') &&
-    sheetPromptArea.value.includes('산책'),
-    sheetPromptArea ? sheetPromptArea.value.slice(0, 70) : 'none');
-  check('시트 프롬프트 카드에도 「🔄 다른 장면」 버튼',
-    Boolean(ui.query('.sheet [data-action="prompt-another"][data-loc="sheet"]')),
-    ui.text('.sheet [data-action="prompt-another"][data-loc="sheet"]'));
-  copiedText = null;
-  ui.click('.sheet [data-action="prompt-copy"][data-loc="sheet"]');
-  await waitFor(() => copiedText, '시트 프롬프트 복사');
-  check('시트에서 바로 프롬프트 복사', String(copiedText).includes('산책'), String(copiedText).slice(0, 40));
-  await waitFor(() => ui.text('.sheet [data-action="prompt-copy"][data-loc="sheet"]').includes('복사됨!'), '시트 복사됨 표시');
-  check('시트 복사 버튼도 「복사됨!」',
-    ui.text('.sheet [data-action="prompt-copy"][data-loc="sheet"]').includes('복사됨!'),
-    ui.text('.sheet [data-action="prompt-copy"][data-loc="sheet"]'));
+  /* 중복 제거 회귀 — 시트에는 추천 프롬프트가 없고, 앱 내 생성 항목만 남습니다. */
+  check('「추억 동영상 만들기」 시트에서는 중복된 추천 프롬프트를 제거',
+    ui.query('#ai-prompt-sheet') === null &&
+    ui.query('.sheet [data-prompt-card]') === null &&
+    ui.query('.sheet [data-action="prompt-copy"]') === null &&
+    ui.query('.sheet [data-action="prompt-another"]') === null,
+    ui.query('.sheet') ? ui.text('.sheet h2') : 'none');
+  check('시트는 계절·활동·제작 방식·길이·음악·장면·만들기에만 집중',
+    Boolean(ui.query('.sheet [data-action="seasonal-mode"]')) &&
+    Boolean(ui.query('.sheet [data-action="seasonal-length"]')) &&
+    Boolean(ui.query('.sheet [data-action="seasonal-music"]')) &&
+    Boolean(ui.query('.sheet [data-action="seasonal-submit"]')),
+    'ok');
+  check('허브의 추천 프롬프트는 아래쪽 AI 허브에만 남아 있음',
+    Boolean(ui.query('#aiHub [data-prompt-card="hub"]')) &&
+    Boolean(ui.query('#aiHub [data-action="prompt-copy"]')) &&
+    Boolean(ui.query('#aiHub [data-action="prompt-another"]')));
 
   // 제목·자막 입력
   document.getElementById('s-title').value = '여름 바다에서';
@@ -927,11 +953,10 @@ async function main() {
   check('시트 안 칩을 눌러도 시트 스크롤 유지', ui.query('.sheet').scrollTop === 300,
     'scrollTop=' + ui.query('.sheet').scrollTop);
   ui.query('.sheet').scrollTop = 260;
-  const sheetSceneBefore = ui.query('#ai-prompt-sheet').value;
-  ui.click('.sheet [data-action="prompt-another"][data-loc="sheet"]');
-  await sleep(80);
-  check('시트의 「🔄 다른 장면」도 프롬프트를 바꾸고 시트 스크롤을 유지',
-    ui.query('#ai-prompt-sheet').value !== sheetSceneBefore && ui.query('.sheet').scrollTop === 260,
+  ui.click('[data-action="seasonal-activity"][data-act="hiking"]');
+  await waitFor(() => ui.query('[data-action="seasonal-activity"][data-act="hiking"][aria-pressed="true"]'), '시트 활동 재선택');
+  check('시트의 활동 칩을 눌러도 스크롤 유지 · 프롬프트 카드 없음',
+    ui.query('.sheet').scrollTop === 260 && ui.query('#ai-prompt-sheet') === null,
     'scrollTop=' + ui.query('.sheet').scrollTop);
   ui.click('.sheet [data-action="close-modal"]');
   await waitFor(() => !ui.query('.sheet'), '시트 닫기');
@@ -1014,9 +1039,10 @@ async function main() {
   await waitFor(() => ui.query('[data-action="seasonal-activity"][data-act="swimming"]'), '여름 프리셋');
   ui.click('[data-action="seasonal-activity"][data-act="swimming"]');
   await waitFor(() => ui.query('[data-action="seasonal-mode"]'), '제작 방식 선택');
-  check('시트에서 활동을 바꾸면 프롬프트도 바뀜',
-    (ui.query('#ai-prompt-sheet') || {}).value ? ui.query('#ai-prompt-sheet').value.includes('수영') : false,
-    ((ui.query('#ai-prompt-sheet') || {}).value || '').slice(0, 60));
+  check('시트에서 활동을 바꿔도 허브 프롬프트 카드는 섞이지 않음',
+    ui.query('#ai-prompt-sheet') === null &&
+    Boolean(ui.query('#aiHub [data-prompt-card="hub"]')),
+    'sheet=no-prompt, hub=prompt');
   check('제작 방식 2종(실제 · AI 상상)', ui.all('[data-action="seasonal-mode"]').length === 2);
   ui.click('[data-action="seasonal-mode"][data-mode="ai"]');
   await waitFor(() => ui.query('[data-action="seasonal-mode"][data-mode="ai"][aria-pressed="true"]'), 'AI 모드 선택');
@@ -1085,8 +1111,8 @@ async function main() {
   check('말풍선도 바뀐 언어(영어)로 표시',
     document.querySelector('.tip-bubble').textContent === I18N.STRINGS.en['tip.seasonal'],
     document.querySelector('.tip-bubble').textContent);
-  check('AI 영상 허브도 영어로', ui.text('#aiHub h3') === 'Make an AI video' &&
-    ui.text('#aiHub').includes('Copy link'), ui.text('#aiHub h3'));
+  check('AI 영상 허브도 영어로', ui.text('#aiHub h3') === 'Make a video on an external AI site' &&
+    ui.text('#aiHub').includes('Copy'), ui.text('#aiHub h3'));
   check('직접 입력한 제목은 유지', ui.text('.s-card').includes('여름 바다에서'), ui.text('.s-card').slice(0, 40));
   ui.click('[data-action="open-lang"]');
   await waitFor(() => ui.query('[data-action="set-lang"][data-lang="ko"]'), '언어 시트(ko)');
@@ -1123,7 +1149,7 @@ async function main() {
   await waitFor(() => !ui2.query('[data-own-site]'), '내 사이트 삭제');
   check('「삭제」를 누르면 목록·기기 저장에서 함께 지워짐',
     JSON.parse(reborn.window.localStorage.getItem('pfm.aisites.v1') || '[]').length === 0 &&
-    Boolean(ui2.query('#aiCustom #ai-site-url')),
+    Boolean(ui2.query('#aiCustom [data-action="toggle-ai-custom"]')),
     reborn.window.localStorage.getItem('pfm.aisites.v1'));
 
   /* 삭제 */
