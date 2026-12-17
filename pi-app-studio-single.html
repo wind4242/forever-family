@@ -7248,6 +7248,12 @@ html[lang="en"] .ai-prompt .prompt-acts .chip { font-size: 10.5px; letter-spacin
           v.preload = 'auto';
           v.loop = true;
           Player.media[key] = v;
+          v.addEventListener('loadedmetadata', function () {
+            if (isFinite(v.duration) && v.duration > 0) {
+              scene._duration = v.duration;
+              scheduleFilmRefresh();
+            }
+          });
           try { v.load(); } catch (e) { /* ignore */ }
         } else {
           var im = new window.Image();
@@ -7261,6 +7267,24 @@ html[lang="en"] .ai-prompt .prompt-acts .chip { font-size: 10.5px; letter-spacin
     if (!scene) return null;
     var key = scene.id || scene.url;
     return key ? (Player.media[key] || null) : null;
+  }
+  /** 동영상 장면의 실제 길이가 확인되면 타임라인을 다시 짜되, 지금 보던 위치는 유지합니다. */
+  var filmRefreshTimer = null;
+  function scheduleFilmRefresh() {
+    if (filmRefreshTimer) clearTimeout(filmRefreshTimer);
+    filmRefreshTimer = setTimeout(function () {
+      filmRefreshTimer = null;
+      if (!Player.open || !Player.activity) return;
+      var at = Player.playhead;
+      var next = buildFilm(Player.activity);
+      if (!Player.film || next.totalMs !== Player.film.totalMs ||
+        next.segments.length !== Player.film.segments.length) {
+        Player.film = next;
+        Player.playhead = Math.max(0, Math.min(at, next.totalMs));
+        Player.dirty = true;
+        try { renderFrame(); } catch (e) { /* ignore */ }
+      }
+    }, 320);
   }
 
   /* ── 그리기: 장면 한 컷 ── */
@@ -8317,6 +8341,10 @@ html[lang="en"] .ai-prompt .prompt-acts .chip { font-size: 10.5px; letter-spacin
   }
 
   function teardownPlayer() {
+    if (filmRefreshTimer) {
+      clearTimeout(filmRefreshTimer);
+      filmRefreshTimer = null;
+    }
     if (Player.recorder) {
       Player.recording = false;
       try { Player.recorder.stop(); } catch (e) { /* ignore */ }
