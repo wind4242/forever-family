@@ -8178,10 +8178,9 @@ html[lang="en"] .ai-prompt .prompt-acts .chip { font-size: 10.5px; letter-spacin
     canvas.width = W;
     canvas.height = H;
     canvas.className = 'pl-export-canvas';
-    /* 화면 밖 캔버스를 GPU 로 계속 그리면 시간이 지나며 캡처가 멈추는 경우가 있어,
-       CPU 래스터(willReadFrequently)로 그린 캔버스를 문서에 붙여 두고 녹화합니다. */
+    /* 화면 밖 캔버스는 시간이 지나면 캡처가 멈출 수 있어, 문서에 붙인 캔버스에 그려 녹화합니다. */
     var g = null;
-    try { g = canvas.getContext ? canvas.getContext('2d', { alpha: false, willReadFrequently: true }) : null; } catch (e) { g = null; }
+    try { g = canvas.getContext ? canvas.getContext('2d', { alpha: false }) : null; } catch (e) { g = null; }
     if (!g) { try { g = canvas.getContext ? canvas.getContext('2d') : null; } catch (e2) { g = null; } }
     if (!g) { toast(t('player.saveUnsupported'), 4200); return; }
     try { document.body.appendChild(canvas); } catch (e) { /* 문서에 못 붙여도 계속 */ }
