@@ -3292,13 +3292,11 @@ body[data-theme="global-starlight"] .badge.ai { color: #c3b2ff; border-color: rg
     Tip.node = null;
     if (!node) return;
     node.classList.remove('show');
-    if (immediate) {
-      if (node.parentNode) node.parentNode.removeChild(node);
-      return;
-    }
-    setTimeout(function () {
-      if (node.parentNode && !node.classList.contains('show')) node.parentNode.removeChild(node);
-    }, 280);
+    var drop = function () {
+      if (node.parentNode && Tip.node !== node) node.parentNode.removeChild(node);
+    };
+    if (immediate) drop();
+    else setTimeout(drop, 280);
   }
 
   function tipRect(rect) {
@@ -3336,6 +3334,10 @@ body[data-theme="global-starlight"] .badge.ai { color: #c3b2ff; border-color: rg
     if (!rect) return null;
     var node = Tip.node;
     if (!node) {
+      // 감추는 중에 남은 말풍선이 있으면 함께 정리해 항상 하나만 보이게 합니다.
+      Array.prototype.forEach.call(document.querySelectorAll('.tip-bubble'), function (old) {
+        if (old.parentNode) old.parentNode.removeChild(old);
+      });
       node = document.createElement('span');
       node.className = 'tip-bubble';
       node.setAttribute('role', 'status');
@@ -3345,7 +3347,11 @@ body[data-theme="global-starlight"] .badge.ai { color: #c3b2ff; border-color: rg
     node.textContent = text;
     var box = placeTip(node, rect);
     var raf = window.requestAnimationFrame || function (fn) { return setTimeout(fn, 16); };
-    Tip.raf = raf(function () { Tip.raf = 0; node.classList.add('show'); });
+    Tip.raf = raf(function () {
+      Tip.raf = 0;
+      // 그 사이 감춰진 말풍선이면 되살리지 않습니다(중복 말풍선 방지).
+      if (Tip.node === node) node.classList.add('show');
+    });
     if (Tip.timer) clearTimeout(Tip.timer);
     Tip.timer = setTimeout(function () { hideTip(); }, Tip.TTL);
     return { text: text, node: node, left: box.left, top: box.top, width: box.width, height: box.height, arrow: box.arrow, place: box.place };
