@@ -964,6 +964,20 @@ app.get('/privacy', (req, res) => sendLegalPage('privacy', req, res));
 /** 해커톤 제출 폼의 Terms of Service URL 로 씁니다. */
 app.get('/terms', (req, res) => sendLegalPage('terms', req, res));
 
+/**
+ * Pi 검증 키 파일 (/validation-key.txt)
+ * 같은 main 브랜치를 Production·Staging 두 서비스에서 쓰기 위해,
+ * 환경변수 PI_VALIDATION_KEY 가 설정돼 있으면 그 값을,
+ * 없으면 public/validation-key.txt 파일을 그대로 응답합니다.
+ */
+app.get('/validation-key.txt', (req, res, next) => {
+  const envKey = String(process.env.PI_VALIDATION_KEY || '').trim();
+  if (!envKey) return next(); // 설정이 없으면 정적 파일로
+  res.set('Content-Type', 'text/plain; charset=utf-8');
+  res.set('Cache-Control', 'no-cache');
+  res.send(envKey);
+});
+
 /* ───────────────────────── 정적 파일/업로드 서빙 ───────────────────────── */
 app.use('/uploads', express.static(UPLOAD_DIR, {
   maxAge: '7d',
