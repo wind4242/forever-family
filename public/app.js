@@ -2617,23 +2617,26 @@
   function sharePromptAndSite(url, name) {
     var text = hubPromptText();
     var payload = text ? text + '\n\n' + url : url;
-    var copyFallback = function () {
-      copyText(payload).then(function (ok) {
+    /* 공유 시트가 열리지 않거나 취소되어도 클립보드에는 둘 다 남겨 둡니다. */
+    var copyPromise = copyText(payload);
+    var canShare = window.navigator && typeof window.navigator.share === 'function' &&
+      (typeof window.navigator.canShare !== 'function' || window.navigator.canShare({ text: payload }));
+    var useCopy = function () {
+      copyPromise.then(function (ok) {
         toast(ok ? t('ai.shareCopied') : t('ai.shareFailed'), 4800);
       });
     };
-    if (window.navigator && typeof window.navigator.share === 'function') {
-      try {
-        window.navigator.share({ title: name || 'AI video', text: payload }).then(function () {
-          /* 공유 시트에서 처리됨 */
-        }, function (err) {
-          if (err && err.name === 'AbortError') return;   // 사용자가 취소
-          copyFallback();
-        });
-        return;
-      } catch (e) { /* 아래 복사로 대체 */ }
+    if (!canShare) { useCopy(); return; }
+    try {
+      window.navigator.share({ title: name || 'AI video', text: payload }).then(function () {
+        /* 공유 시트에서 처리됨 (클립보드에도 함께 복사됨) */
+      }, function (err) {
+        if (err && err.name === 'AbortError') return;   // 사용자가 취소
+        useCopy();
+      });
+    } catch (e) {
+      useCopy();
     }
-    copyFallback();
   }
 
   function seasonalHtml() {
