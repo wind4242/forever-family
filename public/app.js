@@ -86,6 +86,84 @@
   }
   function unbusy() { el.busy.hidden = true; }
 
+  /* ───────────────── 터치 요약 말풍선(Speech Bubble) ─────────────────
+     [data-tip] 이 붙은 버튼을 터치하면 그 버튼의 실제 위치를 기준으로
+     꼬리(화살표)가 달린 요약 말풍선을 띄웁니다. 화면 밖으로 나가지 않게
+     좌우를 클램핑하고, 위 공간이 모자라면 아래에 붙입니다. */
+  var Tip = { node: null, timer: null, raf: 0, TTL: 2600, GAP: 10, PAD: 8, FALLBACK_W: 220, FALLBACK_H: 36 };
+
+  function tipText(target) {
+    var key = target && target.getAttribute ? target.getAttribute('data-tip') : '';
+    if (!key) return '';
+    var text = t(key);
+    return (text && text !== key) ? text : '';
+  }
+
+  function hideTip(immediate) {
+    if (Tip.timer) { clearTimeout(Tip.timer); Tip.timer = null; }
+    var node = Tip.node;
+    Tip.node = null;
+    if (!node) return;
+    node.classList.remove('show');
+    if (immediate) {
+      if (node.parentNode) node.parentNode.removeChild(node);
+      return;
+    }
+    setTimeout(function () {
+      if (node.parentNode && !node.classList.contains('show')) node.parentNode.removeChild(node);
+    }, 280);
+  }
+
+  function tipRect(rect) {
+    if (!rect || (!rect.width && !rect.height)) return null;
+    var width = rect.width || 0;
+    var height = rect.height || 0;
+    var left = rect.left || 0;
+    var top = rect.top || 0;
+    return { left: left, top: top, width: width, height: height, cx: left + width / 2, bottom: top + height };
+  }
+
+  function placeTip(node, rect) {
+    var vw = window.innerWidth || document.documentElement.clientWidth || 360;
+    var vh = window.innerHeight || document.documentElement.clientHeight || 640;
+    var bw = node.offsetWidth || Tip.FALLBACK_W;
+    var bh = node.offsetHeight || Tip.FALLBACK_H;
+    var left = rect.cx - bw / 2;
+    left = Math.max(Tip.PAD, Math.min(left, vw - bw - Tip.PAD));
+    var below = (rect.top - Tip.GAP - bh) < Tip.PAD;
+    var top = below ? (rect.bottom + Tip.GAP) : (rect.top - Tip.GAP - bh);
+    if (top + bh > vh - Tip.PAD) top = Math.max(Tip.PAD, vh - bh - Tip.PAD);
+    var arrow = Math.max(14, Math.min(rect.cx - left, bw - 14));
+    node.className = 'tip-bubble ' + (below ? 'below' : 'above');
+    node.style.left = Math.round(left) + 'px';
+    node.style.top = Math.round(top) + 'px';
+    node.style.setProperty('--arrow-x', Math.round(arrow) + 'px');
+    node.setAttribute('data-place', below ? 'below' : 'above');
+    return { left: left, top: top, width: bw, height: bh, arrow: arrow, place: below ? 'below' : 'above' };
+  }
+
+  function showTip(target) {
+    var text = tipText(target);
+    if (!text) return null;
+    var rect = tipRect(target.getBoundingClientRect ? target.getBoundingClientRect() : null);
+    if (!rect) return null;
+    var node = Tip.node;
+    if (!node) {
+      node = document.createElement('span');
+      node.className = 'tip-bubble';
+      node.setAttribute('role', 'status');
+      document.body.appendChild(node);
+    }
+    Tip.node = node;
+    node.textContent = text;
+    var box = placeTip(node, rect);
+    var raf = window.requestAnimationFrame || function (fn) { return setTimeout(fn, 16); };
+    Tip.raf = raf(function () { Tip.raf = 0; node.classList.add('show'); });
+    if (Tip.timer) clearTimeout(Tip.timer);
+    Tip.timer = setTimeout(function () { hideTip(); }, Tip.TTL);
+    return { text: text, node: node, left: box.left, top: box.top, width: box.width, height: box.height, arrow: box.arrow, place: box.place };
+  }
+
   /* ───────────────── 로컬 저장소(IndexedDB + localStorage) ───────────────── */
   var Local = {
     db: null,
@@ -1401,7 +1479,7 @@
     var cover = m.cover ? '<img src="' + esc(m.cover) + '" alt="" loading="lazy" />' : (themeMeta(m.theme).icon || '🌿');
     var life = [m.birthDate, m.deathDate].filter(Boolean).map(function (d) { return fmtDate(d); }).join(' – ');
     return '' +
-      '<button class="mcard" type="button" data-action="open-memorial" data-id="' + esc(m.id) + '">' +
+      '<button class="mcard" type="button" data-action="open-memorial" data-id="' + esc(m.id) + '" data-tip="tip.openMemorial">' +
         '<span class="mcard-thumb">' + cover + '</span>' +
         '<span class="mcard-body">' +
           '<strong>' + esc(m.title) + '</strong>' +
@@ -1434,8 +1512,8 @@
             esc([m.place, fmtDate(m.takenAt)].filter(Boolean).join(' · ') || m.memorialTitle) +
           '</div>' +
           '<div class="btn-row" style="margin-top:12px">' +
-            '<button class="btn btn-small" type="button" data-action="another-memory">' + esc(t('home.another')) + '</button>' +
-            '<button class="btn btn-small" type="button" data-action="open-memorial" data-id="' + esc(m.memorialId) + '">' + esc(t('mem.timeline')) + '</button>' +
+            '<button class="btn btn-small" type="button" data-action="another-memory" data-tip="tip.another">' + esc(t('home.another')) + '</button>' +
+            '<button class="btn btn-small" type="button" data-action="open-memorial" data-id="' + esc(m.memorialId) + '" data-tip="tip.openMemorial">' + esc(t('mem.timeline')) + '</button>' +
           '</div>' +
         '</div>' +
       '</div>';
@@ -1454,8 +1532,8 @@
           : '<div class="empty"><span class="big">🌱</span><strong>' + esc(t('home.empty')) + '</strong>' +
             '<p class="small" style="margin-top:6px">' + esc(t('home.emptyDesc')) + '</p></div>') +
         '<div class="stack">' +
-          '<button class="btn btn-primary" type="button" data-action="create-open">＋ ' + esc(t('home.create')) + '</button>' +
-          (S.listings.length ? '' : '<button class="btn" type="button" data-action="sample">' + esc(t('home.sample')) + '</button>') +
+          '<button class="btn btn-primary" type="button" data-action="create-open" data-tip="tip.homeNew">＋ ' + esc(t('home.create')) + '</button>' +
+          (S.listings.length ? '' : '<button class="btn" type="button" data-action="sample" data-tip="tip.homeSample">' + esc(t('home.sample')) + '</button>') +
         '</div>' +
       '</section>';
   }
@@ -1484,7 +1562,7 @@
 
     return '' +
       '<section class="fade-up">' +
-        '<button class="chip" type="button" data-action="go-home">← ' + esc(t('common.back')) + '</button>' +
+        '<button class="chip" type="button" data-action="go-home" data-tip="tip.back">← ' + esc(t('common.back')) + '</button>' +
         '<h1 class="form-title">' + esc(t('create.title')) + '</h1>' +
         '<p class="form-sub">' + esc(t('create.sub')) + '</p>' +
         '<h2 class="section-title" style="margin-top:2px">' + esc(t('create.subject')) + '</h2>' +
@@ -1528,7 +1606,7 @@
     var flowerIcon = I18N.FLOWER_BY_THEME[memorial.theme] || '🌼';
     var icons = { flower: flowerIcon, candle: '🕯️', incense: '🪔', star: '✨' };
     return '<div class="rites">' + order.map(function (type, i) {
-      return '<button class="rite' + (i === 0 ? ' primary' : '') + '" type="button" data-action="rite" data-type="' + type + '">' +
+      return '<button class="rite' + (i === 0 ? ' primary' : '') + '" type="button" data-action="rite" data-type="' + type + '" data-tip="tip.' + type + '">' +
         '<span class="ico">' + icons[type] + '</span>' +
         '<span>' + esc(t('mem.' + type)) + '</span>' +
         '<span class="cnt" data-cnt="' + type + '">' + Number(memorial.tributes[type] || 0) + '</span>' +
@@ -1593,9 +1671,9 @@
     var coverStyle = m.cover ? 'background-image:url(\'' + String(m.cover).replace(/'/g, '%27') + '\')' : '';
     var tabs = '' +
       '<div class="segmented" role="tablist">' +
-        '<button type="button" role="tab" data-action="tab" data-tab="timeline" aria-selected="' + (S.tab === 'timeline') + '">' + esc(t('mem.timeline')) + '</button>' +
-        '<button type="button" role="tab" data-action="tab" data-tab="seasonal" aria-selected="' + (S.tab === 'seasonal') + '">' + esc(t('mem.seasonal')) + '</button>' +
-        '<button type="button" role="tab" data-action="tab" data-tab="guestbook" aria-selected="' + (S.tab === 'guestbook') + '">' + esc(t('mem.guestbook')) + '</button>' +
+        '<button type="button" role="tab" data-action="tab" data-tab="timeline" data-tip="tip.timeline" aria-selected="' + (S.tab === 'timeline') + '">' + esc(t('mem.timeline')) + '</button>' +
+        '<button type="button" role="tab" data-action="tab" data-tab="seasonal" data-tip="tip.seasonal" aria-selected="' + (S.tab === 'seasonal') + '">' + esc(t('mem.seasonal')) + '</button>' +
+        '<button type="button" role="tab" data-action="tab" data-tab="guestbook" data-tip="tip.guestbook" aria-selected="' + (S.tab === 'guestbook') + '">' + esc(t('mem.guestbook')) + '</button>' +
       '</div>';
 
     var body;
@@ -1612,7 +1690,7 @@
 
     return '' +
       '<section class="fade-up">' +
-        '<button class="chip" type="button" data-action="go-home" style="margin-bottom:10px">← ' + esc(t('common.back')) + '</button>' +
+        '<button class="chip" type="button" data-action="go-home" data-tip="tip.back" style="margin-bottom:10px">← ' + esc(t('common.back')) + '</button>' +
         '<div class="memorial-hero' + (m.cover ? ' has-cover' : '') + '">' +
           (m.cover ? '<div class="h-cover" style="' + coverStyle + '"></div>' : '') +
           '<div class="h-body">' +
@@ -1625,10 +1703,10 @@
             '</div>' +
             (m.epigraph ? '<p class="epigraph">' + esc(m.epigraph) + '</p>' : '') +
             '<div class="hero-actions">' +
-              '<button class="btn btn-small btn-primary" type="button" data-action="upload-open">＋ ' + esc(t('mem.add')) + '</button>' +
-              (m.isOwner ? '<button class="btn btn-small" type="button" data-action="mem-settings">' + esc(t('mem.settings')) + '</button>' : '') +
-              '<button class="btn btn-small btn-ghost" type="button" data-action="share">' + esc(t('mem.share')) + '</button>' +
-              (m.isOwner ? '<button class="btn btn-small btn-ghost" type="button" data-action="save-device">💾 ' + esc(t('mem.saveDevice')) + '</button>' : '') +
+              '<button class="btn btn-small btn-primary" type="button" data-action="upload-open" data-tip="tip.add">＋ ' + esc(t('mem.add')) + '</button>' +
+              (m.isOwner ? '<button class="btn btn-small" type="button" data-action="mem-settings" data-tip="tip.memSettings">' + esc(t('mem.settings')) + '</button>' : '') +
+              '<button class="btn btn-small btn-ghost" type="button" data-action="share" data-tip="tip.share">' + esc(t('mem.share')) + '</button>' +
+              (m.isOwner ? '<button class="btn btn-small btn-ghost" type="button" data-action="save-device" data-tip="tip.saveDevice">💾 ' + esc(t('mem.saveDevice')) + '</button>' : '') +
             '</div>' +
           '</div>' +
         '</div>' +
@@ -1870,6 +1948,7 @@
     el.modal.classList.remove('modal-full');
   }
   function openSheet(html) {
+    hideTip(true);   // 시트/모달 뒤에 말풍선이 겹쳐 보이지 않도록 정리합니다.
     el.modal.innerHTML = '<div class="modal-backdrop" data-action="close-modal"></div>' + html;
     el.modal.hidden = false;
     var scroller = el.modal.querySelector('.sheet');
@@ -2129,7 +2208,8 @@
     var chips = filters.map(function (id) {
       var label = id === 'all' ? t('season.all') : t('season.' + id);
       var icon = id === 'all' ? '🗓' : seasonMeta(id).icon;
-      return '<button class="chip season-chip" type="button" data-action="season-filter" data-season="' + id + '"' +
+      var tipKey = id === 'all' ? 'tip.seasonAll' : 'tip.season' + id.charAt(0).toUpperCase() + id.slice(1);
+      return '<button class="chip season-chip" type="button" data-action="season-filter" data-season="' + id + '" data-tip="' + tipKey + '"' +
         ' aria-pressed="' + (S.seasonalFilter === id) + '">' + icon + ' ' + esc(label) + '</button>';
     }).join('');
     var list = (S.seasonal || []).filter(function (a) {
@@ -2146,12 +2226,13 @@
         '<p class="small muted">' + esc(t('seasonal.sub')) + '</p>' +
       '</div>' +
       '<div class="season-filters">' + chips + '</div>' +
-      cards +
-      aiHubHtml() +
+      // 계절 필터 바로 아래에 추억 동영상 만들기 버튼을 붙여, 스크롤·하단 바에 가리지 않게 합니다.
       (S.memorial && S.memorial.isOwner
-        ? '<div class="stack"><button class="btn btn-primary" type="button" data-action="seasonal-new">＋ ' +
+        ? '<div class="stack season-create"><button class="btn btn-primary" type="button" data-action="seasonal-new" data-tip="tip.seasonalCreate">＋ ' +
           esc(t('seasonal.create')) + '</button></div>'
-        : '');
+        : '') +
+      cards +
+      aiHubHtml();
   }
 
   function seasonalSheet() {
@@ -3144,6 +3225,9 @@
   function bindEvents() {
     document.addEventListener('click', function (event) {
       var trigger = event.target.closest('[data-action]');
+      // 터치한 요소에 요약 문구가 있으면, 동작을 막지 않고 말풍선만 띄웁니다.
+      var tipTarget = event.target.closest ? event.target.closest('[data-tip]') : null;
+      if (tipTarget) showTip(tipTarget);
       if (!trigger) return;
       var action = trigger.getAttribute('data-action');
       var id = trigger.getAttribute('data-id');
@@ -3380,6 +3464,9 @@
       }
       if (e.key === 'Escape' && !el.modal.hidden) closeModal();
     });
+
+    // 스크롤하면 말풍선이 붙어 있던 자리가 어긋나므로 바로 감춥니다.
+    window.addEventListener('scroll', function () { hideTip(); }, { passive: true });
 
     window.addEventListener('hashchange', function () {
       var match = location.hash.match(/#\/m\/([\w-]+)/);

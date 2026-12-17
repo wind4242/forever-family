@@ -132,6 +132,23 @@ async function main() {
   });
   check('계절·취미·플레이어 문구 5개 언어 완비', missing.length === 0, missing.slice(0, 6).join(', '));
 
+  /* ── 터치 요약 말풍선 문구(5개 언어) ── */
+  const tipKeys = Object.keys(I18N.STRINGS.ko).filter((key) => key.indexOf('tip.') === 0);
+  const tipMissing = [];
+  langs.forEach((lang) => {
+    tipKeys.forEach((key) => {
+      const value = I18N.STRINGS[lang][key];
+      if (value == null || !String(value).trim()) tipMissing.push(lang + ':' + key);
+    });
+  });
+  check('말풍선 요약 문구가 5개 언어 모두 있음',
+    tipKeys.length >= 20 && tipKeys.includes('tip.timeline') && tipKeys.includes('tip.seasonal') &&
+    tipKeys.includes('tip.guestbook') && tipKeys.includes('tip.flower') && tipMissing.length === 0,
+    tipKeys.length + '개 키 · ' + tipMissing.slice(0, 5).join(', '));
+  const tipKeySets = langs.map((lang) => Object.keys(I18N.STRINGS[lang]).sort().join('|'));
+  check('말풍선 추가 후에도 5개 언어 키 세트 동일', tipKeySets.every((set) => set === tipKeySets[0]),
+    langs.map((lang) => lang + ':' + Object.keys(I18N.STRINGS[lang]).length).join(' '));
+
   const backupKeys = ['settings.backup', 'settings.autoSave', 'settings.autoSaveOn', 'settings.autoSaveDesc',
     'settings.saveDevice', 'settings.loadBackup', 'settings.backupCount', 'create.autoSaveNote',
     'mem.autoSaveNote', 'mem.saveDevice', 'backup.working', 'backup.saved', 'backup.empty', 'backup.reading',
@@ -277,6 +294,104 @@ async function main() {
   check('홈에서 내 정원 클릭 → 첫 추모관 상세 · 내 정원 탭 음영',
     window.PFM.state.view === 'memorial' && currentTab() === 'garden',
     window.PFM.state.view + ' / ' + currentTab());
+
+  /* ── 터치 요약 말풍선: 표시·위치·꼬리·클램핑·이동·자동 숨김 ──
+     jsdom 에는 실제 레이아웃이 없으므로 버튼 위치(390×844 화면 기준)를 흘내 냅니다. */
+  Object.defineProperty(window, 'innerWidth', { configurable: true, value: 390 });
+  Object.defineProperty(window, 'innerHeight', { configurable: true, value: 844 });
+  const TIP_W = 220;   // jsdom 은 offsetWidth 가 0 이라 app.js 의 대체 너비를 씁니다
+  const fakeRects = new WeakMap();
+  const setRect = (el, rect) => { fakeRects.set(el, rect); return el; };
+  window.Element.prototype.getBoundingClientRect = function () {
+    const r = fakeRects.get(this) || { left: 100, top: 400, width: 90, height: 40 };
+    return {
+      left: r.left, top: r.top, width: r.width, height: r.height,
+      right: r.left + r.width, bottom: r.top + r.height, x: r.left, y: r.top,
+      toJSON() { return { left: r.left, top: r.top, width: r.width, height: r.height }; }
+    };
+  };
+  const tipInfo = () => {
+    const node = document.querySelector('.tip-bubble');
+    if (!node) return null;
+    return {
+      text: node.textContent,
+      place: node.getAttribute('data-place'),
+      left: parseFloat(node.style.left),
+      top: parseFloat(node.style.top),
+      arrow: parseFloat(node.style.getPropertyValue('--arrow-x')),
+      shown: node.classList.contains('show')
+    };
+  };
+
+  /* 1) 탭 터치 → 버튼 위에 말풍선, 꼬리는 버튼 가운데 */
+  const timelineTab = setRect(ui.query('[data-action="tab"][data-tab="timeline"]'),
+    { left: 20, top: 320, width: 110, height: 44 });
+  ui.click(timelineTab);
+  await waitFor(() => { const tip = tipInfo(); return tip && tip.shown; }, '말풍선 표시');
+  const tipA = tipInfo();
+  check('탭 터치 시 요약 말풍선이 뜸', tipA.text === I18N.STRINGS.ko['tip.timeline'], tipA.text);
+  check('말풍선은 버튼 위(above)에 붙고 꼬리가 버튼 중앙을 가리킴',
+    tipA.place === 'above' && Math.abs((tipA.left + tipA.arrow) - (20 + 55)) < 1.5 && tipA.top < 320,
+    `${tipA.place} left=${tipA.left} top=${tipA.top} arrow=${tipA.arrow}`);
+  check('말풍선이 화면 왼쪽 밖으로 잘리지 않음(클램핑)',
+    tipA.left >= 8 && tipA.left + TIP_W <= 390 - 8 + 0.5, `left=${tipA.left}`);
+  check('말풍선이 떠도 탭 전환은 그대로 동작', window.PFM.state.tab === 'timeline', window.PFM.state.tab);
+
+  /* 2) 위 공간이 없으르 버튼 아래 + 다른 버튼을 누르면 그 자리로 이동(같은 노드 재사용) */
+  const tipNodeA = document.querySelector('.tip-bubble');
+  ui.click(setRect(ui.query('[data-action="tab"][data-tab="seasonal"]'),
+    { left: 140, top: 2, width: 110, height: 44 }));
+  await waitFor(() => ui.query('[data-action="seasonal-new"]'), '계절 탭 전환');
+  const tipB = tipInfo();
+  check('위 공간이 모자라면 버튼 아래(below)에 배치',
+    tipB.place === 'below' && Math.abs(tipB.top - (46 + 10)) < 1.5, `${tipB.place} top=${tipB.top}`);
+  check('다른 버튼을 터치하면 말풍선이 새 위치로 이동',
+    document.querySelector('.tip-bubble') === tipNodeA && tipB.text === I18N.STRINGS.ko['tip.seasonal'], tipB.text);
+
+  /* 3) 오른쪽 끝 버튼도 화면 안으로 클램핑 + 필터 동작 유지 */
+  ui.click(setRect(ui.query('[data-action="season-filter"][data-season="winter"]'),
+    { left: 300, top: 400, width: 82, height: 30 }));
+  await waitFor(() => window.PFM.state.seasonalFilter === 'winter', '계절 필터 적용');
+  const tipC = tipInfo();
+  check('오른쪽 끝 버튼도 화면 안에 들어오도록 클램핑',
+    tipC.left >= 8 && tipC.left + TIP_W <= 390 - 8 + 0.5 &&
+    Math.abs((tipC.left + tipC.arrow) - (300 + 41)) < 1.5,
+    `left=${tipC.left} arrow=${tipC.arrow}`);
+  check('계절 필터 말풍선 문구(겨울)', tipC.text === I18N.STRINGS.ko['tip.seasonWinter'], tipC.text);
+  check('말풍선이 떠도 계절 필터는 적용됨', window.PFM.state.seasonalFilter === 'winter', window.PFM.state.seasonalFilter);
+
+  /* 4) 계절 필터 바로 아래에 추억 동영상 만들기 버튼 */
+  const filtersBox = ui.query('.season-filters');
+  const createBtn = ui.query('.season-create [data-action="seasonal-new"]');
+  const nextAfterFilters = filtersBox.nextElementSibling;
+  check('계절 필터 바로 아래에 추억 동영상 만들기 버튼',
+    Boolean(createBtn) && nextAfterFilters && nextAfterFilters.contains(createBtn),
+    nextAfterFilters ? nextAfterFilters.className : 'none');
+  check('추억 동영상 만들기 버튼이 목록·AI 허브보다 위',
+    Boolean(createBtn) && Boolean(ui.query('.s-grid, .empty')) &&
+    (createBtn.compareDocumentPosition(ui.query('.s-grid, .empty')) & 4) === 4,
+    'order ok');
+
+  ui.click(ui.query('[data-action="season-filter"][data-season="all"]'));
+  await waitFor(() => window.PFM.state.seasonalFilter === 'all', '전체 필터 복귀');
+
+  /* 5) 시트를 여는 버튼을 누르면 말풍선은 정리(시트 뒤 보임 방지) */
+  ui.click(ui.query('[data-action="upload-open"]'));
+  await waitFor(() => ui.query('.sheet'), '업로드 시트');
+  check('시트가 열리면 말풍선은 정리됨', document.querySelector('.tip-bubble') === null);
+  ui.click(ui.query('.sheet [data-action="close-modal"]'));
+  await waitFor(() => !ui.query('.sheet'), '업로드 시트 닫기');
+
+  /* 6) 약 2.6초 뒤 자동으로 사라집니다 */
+  ui.click(setRect(ui.query('[data-action="tab"][data-tab="guestbook"]'),
+    { left: 250, top: 320, width: 110, height: 44 }));
+  await waitFor(() => { const tip = tipInfo(); return tip && tip.shown; }, '말풍선 재표시');
+  check('방명록 탭 말풍선 문구', tipInfo().text === I18N.STRINGS.ko['tip.guestbook'], tipInfo().text);
+  await sleep(3000);
+  check('약 2.6초 뒤 말풍선이 부드럽게 사라짐', document.querySelector('.tip-bubble') === null,
+    document.querySelector('.tip-bubble') ? 'still visible' : 'removed');
+  check('말풍선은 대화상자·탭 요소를 가로막지 않음(pointer-events: none)',
+    /\n\.tip-bubble \{[^}]*pointer-events: none/.test(html), 'css');
 
   /* 계절 탭 */
   ui.click('[data-action="tab"][data-tab="seasonal"]');
@@ -469,6 +584,14 @@ async function main() {
   await waitFor(() => ui.query('.s-card'), '영어 계절 카드');
   check('영어 UI 전환(계절 탭)', ui.text('[data-action="tab"][data-tab="seasonal"]') === 'Seasons',
     ui.text('[data-action="tab"][data-tab="seasonal"]'));
+  ui.click('[data-action="tab"][data-tab="seasonal"]');
+  await waitFor(() => {
+    const node = document.querySelector('.tip-bubble');
+    return node && node.textContent === I18N.STRINGS.en['tip.seasonal'];
+  }, '영어 말풍선');
+  check('말풍선도 바뀐 언어(영어)로 표시',
+    document.querySelector('.tip-bubble').textContent === I18N.STRINGS.en['tip.seasonal'],
+    document.querySelector('.tip-bubble').textContent);
   check('AI 영상 허브도 영어로', ui.text('#aiHub h3') === 'Make an AI video' &&
     ui.text('#aiHub').includes('Copy link'), ui.text('#aiHub h3'));
   check('직접 입력한 제목은 유지', ui.text('.s-card').includes('여름 바다에서'), ui.text('.s-card').slice(0, 40));

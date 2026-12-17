@@ -471,6 +471,26 @@ textarea { resize: vertical; min-height: 90px; line-height: 1.65; }
   box-shadow: 0 8px 26px rgba(0,0,0,.25); animation: fadeUp .25s ease both;
 }
 .toast[hidden] { display: none; }
+
+/* ── 터치 요약 말풍선 ──────────────────────────────────── */
+.tip-bubble {
+  position: fixed; z-index: 96; left: 0; top: 0;
+  max-width: min(268px, calc(100vw - 24px)); width: max-content;
+  padding: 9px 13px; border-radius: 14px;
+  background: var(--ink); color: var(--bg);
+  font-size: 12.5px; line-height: 1.5; letter-spacing: -0.01em; text-align: center;
+  box-shadow: 0 10px 28px rgba(0,0,0,.28);
+  pointer-events: none; opacity: 0; transform: translateY(4px) scale(.97);
+  transition: opacity .2s ease, transform .22s cubic-bezier(.2,.8,.3,1);
+  will-change: opacity, transform;
+}
+.tip-bubble.show { opacity: 1; transform: none; }
+.tip-bubble::after {
+  content: ''; position: absolute; left: var(--arrow-x, 50%); width: 12px; height: 12px;
+  margin-left: -6px; background: inherit; border-radius: 3px; transform: rotate(45deg);
+}
+.tip-bubble.above::after { bottom: -5px; }
+.tip-bubble.below::after { top: -5px; }
 .busy {
   position: fixed; inset: 0; z-index: 130; display: grid; place-items: center; align-content: center; gap: 12px;
   background: rgba(0,0,0,.28); backdrop-filter: blur(2px); color: #fff; font-size: 13.5px;
@@ -491,9 +511,17 @@ textarea { resize: vertical; min-height: 90px; line-height: 1.65; }
 }
 .season-head { margin: 4px 2px 10px; }
 .season-head .section-title { margin: 0 0 4px; }
-.season-filters { display: flex; gap: 6px; overflow-x: auto; padding: 2px 2px 6px; margin-bottom: 10px; -webkit-overflow-scrolling: touch; }
-.season-filters::-webkit-scrollbar { display: none; }
-.season-chip { flex: 0 0 auto; white-space: nowrap; }
+.season-filters {
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px; padding: 2px 0 4px; margin-bottom: 10px;
+}
+.season-chip {
+  min-width: 0; display: inline-flex; align-items: center; justify-content: center; gap: 2px;
+  padding: 7px 2px; font-size: 12.5px; white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis;
+}
+html[lang="en"] .season-chip, html[lang="es"] .season-chip { font-size: 11px; letter-spacing: -0.03em; }
+.season-create { margin-top: 0; margin-bottom: 12px; }
 .season-chip[aria-pressed="true"] { border-color: color-mix(in srgb, var(--accent) 55%, transparent); color: var(--accent); font-weight: 600; background: color-mix(in srgb, var(--accent) 8%, var(--surface)); }
 .s-grid { display: grid; gap: 12px; }
 .s-card {
@@ -672,6 +700,8 @@ body[data-theme="global-starlight"] .badge.ai { color: #c3b2ff; border-color: rg
 }
 @media (max-width: 380px) {
   .hero-actions .btn-small { padding: 9px 10px; font-size: 12.5px; }
+  .season-chip { font-size: 11.5px; padding: 6px 1px; }
+  html[lang="en"] .season-chip, html[lang="es"] .season-chip { font-size: 10px; }
 }
 
 /* ── 데스크톱 ───────────────────────────────────────────── */
@@ -749,8 +779,8 @@ body[data-theme="global-starlight"] .badge.ai { color: #c3b2ff; border-color: rg
         </span>
       </button>
       <div class="top-actions">
-        <button class="chip" type="button" data-action="open-lang" id="langBtn">한국어</button>
-        <button class="chip chip-icon" type="button" data-action="go-settings" aria-label="settings">⚙️</button>
+        <button class="chip" type="button" data-action="open-lang" id="langBtn" data-tip="tip.lang">한국어</button>
+        <button class="chip chip-icon" type="button" data-action="go-settings" aria-label="settings" data-tip="tip.navSettings">⚙️</button>
       </div>
     </header>
 
@@ -766,13 +796,13 @@ body[data-theme="global-starlight"] .badge.ai { color: #c3b2ff; border-color: rg
     </footer>
 
     <nav class="tabbar" id="tabbar" hidden>
-      <button type="button" data-action="go-home" class="tab" data-tab="home">
+      <button type="button" data-action="go-home" class="tab" data-tab="home" data-tip="tip.navHome">
         <span class="tab-ico">🏡</span><span data-i18n="nav.home">홈</span>
       </button>
-      <button type="button" data-action="go-garden" class="tab" data-tab="garden">
+      <button type="button" data-action="go-garden" class="tab" data-tab="garden" data-tip="tip.navGarden">
         <span class="tab-ico">🌿</span><span data-i18n="nav.garden">내 정원</span>
       </button>
-      <button type="button" data-action="go-settings" class="tab" data-tab="settings">
+      <button type="button" data-action="go-settings" class="tab" data-tab="settings" data-tip="tip.navSettings">
         <span class="tab-ico">⚙️</span><span data-i18n="nav.settings">설정</span>
       </button>
     </nav>
@@ -968,6 +998,32 @@ body[data-theme="global-starlight"] .badge.ai { color: #c3b2ff; border-color: rg
       'season.summer': '여름',
       'season.autumn': '가을',
       'season.winter': '겨울',
+      'tip.timeline': '사진과 글로 남긴 추억을 시간순으로 모아봐요',
+      'tip.seasonal': '봄·여름·가을·겨울 취미·운동 추억 동영상을 만들어요',
+      'tip.guestbook': '가족·지인이 남긴 따뜻한 인사말을 확인하고 써요',
+      'tip.flower': '꽃을 바쳐 고마운 마음을 전해요',
+      'tip.candle': '촛불을 밝혀 그리운 마음을 전해요',
+      'tip.incense': '향을 피워 정성스러운 마음을 전해요',
+      'tip.star': '별을 띄워 하늘에 안부를 전해요',
+      'tip.add': '사진과 글로 새 추억을 남겨요',
+      'tip.memSettings': '테마와 공개 범위를 바꿔요',
+      'tip.share': '가족에게 이 추모관 링크를 보내요',
+      'tip.saveDevice': '추모관과 사진을 이 기기에 백업해요',
+      'tip.seasonAll': '모든 계절의 추억 동영상을 봐요',
+      'tip.seasonSpring': '봄에 함께한 추억 동영상만 봐요',
+      'tip.seasonSummer': '여름에 함께한 추억 동영상만 봐요',
+      'tip.seasonAutumn': '가을에 함께한 추억 동영상만 봐요',
+      'tip.seasonWinter': '겨울에 함께한 추억 동영상만 봐요',
+      'tip.seasonalCreate': '고른 계절의 사진으로 추억 동영상을 만들어요',
+      'tip.navHome': '추모관 목록으로 돌아가요',
+      'tip.navGarden': '추모관을 열어 추억을 돌봐요',
+      'tip.navSettings': '언어·백업·계정을 설정해요',
+      'tip.homeNew': '가족의 이름과 사진으로 새 추모관을 만들어요',
+      'tip.homeSample': '먼저 예시 추모관을 둘러봐요',
+      'tip.another': '오늘의 추억을 다른 사진으로 바꿔요',
+      'tip.openMemorial': '이 추모관을 열어 추억을 봐요',
+      'tip.back': '이전 화면으로 돌아가요',
+      'tip.lang': '앱 언어를 바꿔요',
       'act.spring.flower-walk': '꽃길 산책',
       'act.spring.light-hike': '가벼운 등산',
       'act.spring.gardening': '화분 가꾸기',
@@ -1255,6 +1311,32 @@ body[data-theme="global-starlight"] .badge.ai { color: #c3b2ff; border-color: rg
       'season.summer': 'Summer',
       'season.autumn': 'Autumn',
       'season.winter': 'Winter',
+      'tip.timeline': 'All the photos and words you left, in time order',
+      'tip.seasonal': 'Memory videos of hobbies and sports, season by season',
+      'tip.guestbook': 'Warm greetings from family and friends',
+      'tip.flower': 'Offer flowers to say thank you',
+      'tip.candle': 'Light a candle to say you miss them',
+      'tip.incense': 'Burn incense to offer a heartfelt greeting',
+      'tip.star': 'Send a star with your news to the sky',
+      'tip.add': 'Add a new memory with a photo and words',
+      'tip.memSettings': 'Change the theme and who can see this memorial',
+      'tip.share': 'Send this memorial link to your family',
+      'tip.saveDevice': 'Back up this memorial and its photos on this device',
+      'tip.seasonAll': 'See memory videos from every season',
+      'tip.seasonSpring': 'Only memory videos from spring',
+      'tip.seasonSummer': 'Only memory videos from summer',
+      'tip.seasonAutumn': 'Only memory videos from autumn',
+      'tip.seasonWinter': 'Only memory videos from winter',
+      'tip.seasonalCreate': 'Make a memory video from the photos of this season',
+      'tip.navHome': 'Back to your list of memorials',
+      'tip.navGarden': 'Open your memorial and tend its memories',
+      'tip.navSettings': 'Language, backup and account',
+      'tip.homeNew': 'Start a new memorial with a name and a photo',
+      'tip.homeSample': 'Look around a sample memorial first',
+      'tip.another': 'Show another photo from today’s memories',
+      'tip.openMemorial': 'Open this memorial and see its memories',
+      'tip.back': 'Go back to the previous screen',
+      'tip.lang': 'Change the app language',
       'act.spring.flower-walk': 'A walk along flower paths',
       'act.spring.light-hike': 'A gentle hike',
       'act.spring.gardening': 'Tending the planters',
@@ -1542,6 +1624,32 @@ body[data-theme="global-starlight"] .badge.ai { color: #c3b2ff; border-color: rg
       'season.summer': '夏',
       'season.autumn': '秋',
       'season.winter': '冬',
+      'tip.timeline': '写真と言葉で残した思い出を時系列で並べます',
+      'tip.seasonal': '春夏秋冬の趣味・運動の思い出動画をつくります',
+      'tip.guestbook': '家族や友人のあたたかい言葉を読み書きします',
+      'tip.flower': '花を捧げて感謝の気持ちを伝えます',
+      'tip.candle': 'ろうそくを灯して会いたい気持ちを伝えます',
+      'tip.incense': '香を焚いて心を込めた挨拶をします',
+      'tip.star': '星を飛ばして空に近況を伝えます',
+      'tip.add': '写真と言葉で新しい思い出を残します',
+      'tip.memSettings': 'テーマと公開範囲を変えます',
+      'tip.share': '家族にこの追悼空間のリンクを送ります',
+      'tip.saveDevice': '追悼空間と写真をこの端末に保存します',
+      'tip.seasonAll': 'すべての季節の思い出動画を見ます',
+      'tip.seasonSpring': '春の思い出動画だけを見ます',
+      'tip.seasonSummer': '夏の思い出動画だけを見ます',
+      'tip.seasonAutumn': '秋の思い出動画だけを見ます',
+      'tip.seasonWinter': '冬の思い出動画だけを見ます',
+      'tip.seasonalCreate': '選んだ季節の写真で思い出動画をつくります',
+      'tip.navHome': '追悼空間の一覧に戻ります',
+      'tip.navGarden': '追悼空間を開いて思い出を手入れします',
+      'tip.navSettings': '言語・バックアップ・アカウントの設定',
+      'tip.homeNew': '名前と写真で新しい追悼空間をつくります',
+      'tip.homeSample': 'まず例の追悼空間を見てみます',
+      'tip.another': '今日の思い出を別の写真に変えます',
+      'tip.openMemorial': 'この追悼空間を開いて思い出を見ます',
+      'tip.back': '前の画面に戻ります',
+      'tip.lang': 'アプリの言語を変えます',
       'act.spring.flower-walk': '花の道さんぽ',
       'act.spring.light-hike': '軽い登山',
       'act.spring.gardening': '鉢植えの手入れ',
@@ -1829,6 +1937,32 @@ body[data-theme="global-starlight"] .badge.ai { color: #c3b2ff; border-color: rg
       'season.summer': '夏',
       'season.autumn': '秋',
       'season.winter': '冬',
+      'tip.timeline': '按时间顺序看照片和文字留下的回忆',
+      'tip.seasonal': '制作春夏秋冬的兴趣与运动回忆视频',
+      'tip.guestbook': '查看并写下家人朋友的温暖问候',
+      'tip.flower': '献上鲜花表达感谢的心意',
+      'tip.candle': '点亮烛光表达思念',
+      'tip.incense': '燃香奉上诚挚的心意',
+      'tip.star': '放一颗星，向天空报平安',
+      'tip.add': '用照片和文字留下新的回忆',
+      'tip.memSettings': '更改主题和公开范围',
+      'tip.share': '把这个纪念空间的链接发给家人',
+      'tip.saveDevice': '把纪念空间和照片备份到本设备',
+      'tip.seasonAll': '查看所有季节的回忆视频',
+      'tip.seasonSpring': '只看春天留下的回忆视频',
+      'tip.seasonSummer': '只看夏天留下的回忆视频',
+      'tip.seasonAutumn': '只看秋天留下的回忆视频',
+      'tip.seasonWinter': '只看冬天留下的回忆视频',
+      'tip.seasonalCreate': '用所选季节的照片制作回忆视频',
+      'tip.navHome': '回到纪念空间列表',
+      'tip.navGarden': '打开纪念空间照看回忆',
+      'tip.navSettings': '语言、备份和账户设置',
+      'tip.homeNew': '用名字和照片建一个新的纪念空间',
+      'tip.homeSample': '先看看示例纪念空间',
+      'tip.another': '换一张今天的回忆照片',
+      'tip.openMemorial': '打开这个纪念空间看回忆',
+      'tip.back': '回到上一个画面',
+      'tip.lang': '切换应用语言',
       'act.spring.flower-walk': '花径漫步',
       'act.spring.light-hike': '轻松登山',
       'act.spring.gardening': '打理花盆',
@@ -2116,6 +2250,32 @@ body[data-theme="global-starlight"] .badge.ai { color: #c3b2ff; border-color: rg
       'season.summer': 'Verano',
       'season.autumn': 'Otoño',
       'season.winter': 'Invierno',
+      'tip.timeline': 'Las fotos y palabras que dejaste, en orden',
+      'tip.seasonal': 'Videos de recuerdos de aficiones y deportes, estación a estación',
+      'tip.guestbook': 'Saludos cálidos de familiares y amigos',
+      'tip.flower': 'Ofrece flores para dar las gracias',
+      'tip.candle': 'Enciende una vela para decir que lo extrañas',
+      'tip.incense': 'Enciende incienso con un saludo sincero',
+      'tip.star': 'Envía una estrella con tus noticias al cielo',
+      'tip.add': 'Añade un recuerdo con una foto y unas palabras',
+      'tip.memSettings': 'Cambia el tema y quién puede verlo',
+      'tip.share': 'Envía este enlace del memorial a tu familia',
+      'tip.saveDevice': 'Guarda el memorial y sus fotos en este dispositivo',
+      'tip.seasonAll': 'Ver videos de recuerdos de todas las estaciones',
+      'tip.seasonSpring': 'Solo videos de recuerdos de primavera',
+      'tip.seasonSummer': 'Solo videos de recuerdos de verano',
+      'tip.seasonAutumn': 'Solo videos de recuerdos de otoño',
+      'tip.seasonWinter': 'Solo videos de recuerdos de invierno',
+      'tip.seasonalCreate': 'Crea un video de recuerdos con las fotos de esta estación',
+      'tip.navHome': 'Volver a tu lista de memoriales',
+      'tip.navGarden': 'Abre tu memorial y cuida sus recuerdos',
+      'tip.navSettings': 'Idioma, copia de seguridad y cuenta',
+      'tip.homeNew': 'Crea un memorial con un nombre y una foto',
+      'tip.homeSample': 'Primero mira un memorial de ejemplo',
+      'tip.another': 'Ver otra foto de los recuerdos de hoy',
+      'tip.openMemorial': 'Abre este memorial y mira sus recuerdos',
+      'tip.back': 'Volver a la pantalla anterior',
+      'tip.lang': 'Cambiar el idioma de la app',
       'act.spring.flower-walk': 'Paseo entre flores',
       'act.spring.light-hike': 'Una caminata suave',
       'act.spring.gardening': 'Cuidar las macetas',
@@ -3111,6 +3271,84 @@ body[data-theme="global-starlight"] .badge.ai { color: #c3b2ff; border-color: rg
     el.busy.hidden = false;
   }
   function unbusy() { el.busy.hidden = true; }
+
+  /* ───────────────── 터치 요약 말풍선(Speech Bubble) ─────────────────
+     [data-tip] 이 붙은 버튼을 터치하면 그 버튼의 실제 위치를 기준으로
+     꼬리(화살표)가 달린 요약 말풍선을 띄웁니다. 화면 밖으로 나가지 않게
+     좌우를 클램핑하고, 위 공간이 모자라면 아래에 붙입니다. */
+  var Tip = { node: null, timer: null, raf: 0, TTL: 2600, GAP: 10, PAD: 8, FALLBACK_W: 220, FALLBACK_H: 36 };
+
+  function tipText(target) {
+    var key = target && target.getAttribute ? target.getAttribute('data-tip') : '';
+    if (!key) return '';
+    var text = t(key);
+    return (text && text !== key) ? text : '';
+  }
+
+  function hideTip(immediate) {
+    if (Tip.timer) { clearTimeout(Tip.timer); Tip.timer = null; }
+    var node = Tip.node;
+    Tip.node = null;
+    if (!node) return;
+    node.classList.remove('show');
+    if (immediate) {
+      if (node.parentNode) node.parentNode.removeChild(node);
+      return;
+    }
+    setTimeout(function () {
+      if (node.parentNode && !node.classList.contains('show')) node.parentNode.removeChild(node);
+    }, 280);
+  }
+
+  function tipRect(rect) {
+    if (!rect || (!rect.width && !rect.height)) return null;
+    var width = rect.width || 0;
+    var height = rect.height || 0;
+    var left = rect.left || 0;
+    var top = rect.top || 0;
+    return { left: left, top: top, width: width, height: height, cx: left + width / 2, bottom: top + height };
+  }
+
+  function placeTip(node, rect) {
+    var vw = window.innerWidth || document.documentElement.clientWidth || 360;
+    var vh = window.innerHeight || document.documentElement.clientHeight || 640;
+    var bw = node.offsetWidth || Tip.FALLBACK_W;
+    var bh = node.offsetHeight || Tip.FALLBACK_H;
+    var left = rect.cx - bw / 2;
+    left = Math.max(Tip.PAD, Math.min(left, vw - bw - Tip.PAD));
+    var below = (rect.top - Tip.GAP - bh) < Tip.PAD;
+    var top = below ? (rect.bottom + Tip.GAP) : (rect.top - Tip.GAP - bh);
+    if (top + bh > vh - Tip.PAD) top = Math.max(Tip.PAD, vh - bh - Tip.PAD);
+    var arrow = Math.max(14, Math.min(rect.cx - left, bw - 14));
+    node.className = 'tip-bubble ' + (below ? 'below' : 'above');
+    node.style.left = Math.round(left) + 'px';
+    node.style.top = Math.round(top) + 'px';
+    node.style.setProperty('--arrow-x', Math.round(arrow) + 'px');
+    node.setAttribute('data-place', below ? 'below' : 'above');
+    return { left: left, top: top, width: bw, height: bh, arrow: arrow, place: below ? 'below' : 'above' };
+  }
+
+  function showTip(target) {
+    var text = tipText(target);
+    if (!text) return null;
+    var rect = tipRect(target.getBoundingClientRect ? target.getBoundingClientRect() : null);
+    if (!rect) return null;
+    var node = Tip.node;
+    if (!node) {
+      node = document.createElement('span');
+      node.className = 'tip-bubble';
+      node.setAttribute('role', 'status');
+      document.body.appendChild(node);
+    }
+    Tip.node = node;
+    node.textContent = text;
+    var box = placeTip(node, rect);
+    var raf = window.requestAnimationFrame || function (fn) { return setTimeout(fn, 16); };
+    Tip.raf = raf(function () { Tip.raf = 0; node.classList.add('show'); });
+    if (Tip.timer) clearTimeout(Tip.timer);
+    Tip.timer = setTimeout(function () { hideTip(); }, Tip.TTL);
+    return { text: text, node: node, left: box.left, top: box.top, width: box.width, height: box.height, arrow: box.arrow, place: box.place };
+  }
 
   /* ───────────────── 로컬 저장소(IndexedDB + localStorage) ───────────────── */
   var Local = {
@@ -4427,7 +4665,7 @@ body[data-theme="global-starlight"] .badge.ai { color: #c3b2ff; border-color: rg
     var cover = m.cover ? '<img src="' + esc(m.cover) + '" alt="" loading="lazy" />' : (themeMeta(m.theme).icon || '🌿');
     var life = [m.birthDate, m.deathDate].filter(Boolean).map(function (d) { return fmtDate(d); }).join(' – ');
     return '' +
-      '<button class="mcard" type="button" data-action="open-memorial" data-id="' + esc(m.id) + '">' +
+      '<button class="mcard" type="button" data-action="open-memorial" data-id="' + esc(m.id) + '" data-tip="tip.openMemorial">' +
         '<span class="mcard-thumb">' + cover + '</span>' +
         '<span class="mcard-body">' +
           '<strong>' + esc(m.title) + '</strong>' +
@@ -4460,8 +4698,8 @@ body[data-theme="global-starlight"] .badge.ai { color: #c3b2ff; border-color: rg
             esc([m.place, fmtDate(m.takenAt)].filter(Boolean).join(' · ') || m.memorialTitle) +
           '</div>' +
           '<div class="btn-row" style="margin-top:12px">' +
-            '<button class="btn btn-small" type="button" data-action="another-memory">' + esc(t('home.another')) + '</button>' +
-            '<button class="btn btn-small" type="button" data-action="open-memorial" data-id="' + esc(m.memorialId) + '">' + esc(t('mem.timeline')) + '</button>' +
+            '<button class="btn btn-small" type="button" data-action="another-memory" data-tip="tip.another">' + esc(t('home.another')) + '</button>' +
+            '<button class="btn btn-small" type="button" data-action="open-memorial" data-id="' + esc(m.memorialId) + '" data-tip="tip.openMemorial">' + esc(t('mem.timeline')) + '</button>' +
           '</div>' +
         '</div>' +
       '</div>';
@@ -4480,8 +4718,8 @@ body[data-theme="global-starlight"] .badge.ai { color: #c3b2ff; border-color: rg
           : '<div class="empty"><span class="big">🌱</span><strong>' + esc(t('home.empty')) + '</strong>' +
             '<p class="small" style="margin-top:6px">' + esc(t('home.emptyDesc')) + '</p></div>') +
         '<div class="stack">' +
-          '<button class="btn btn-primary" type="button" data-action="create-open">＋ ' + esc(t('home.create')) + '</button>' +
-          (S.listings.length ? '' : '<button class="btn" type="button" data-action="sample">' + esc(t('home.sample')) + '</button>') +
+          '<button class="btn btn-primary" type="button" data-action="create-open" data-tip="tip.homeNew">＋ ' + esc(t('home.create')) + '</button>' +
+          (S.listings.length ? '' : '<button class="btn" type="button" data-action="sample" data-tip="tip.homeSample">' + esc(t('home.sample')) + '</button>') +
         '</div>' +
       '</section>';
   }
@@ -4510,7 +4748,7 @@ body[data-theme="global-starlight"] .badge.ai { color: #c3b2ff; border-color: rg
 
     return '' +
       '<section class="fade-up">' +
-        '<button class="chip" type="button" data-action="go-home">← ' + esc(t('common.back')) + '</button>' +
+        '<button class="chip" type="button" data-action="go-home" data-tip="tip.back">← ' + esc(t('common.back')) + '</button>' +
         '<h1 class="form-title">' + esc(t('create.title')) + '</h1>' +
         '<p class="form-sub">' + esc(t('create.sub')) + '</p>' +
         '<h2 class="section-title" style="margin-top:2px">' + esc(t('create.subject')) + '</h2>' +
@@ -4554,7 +4792,7 @@ body[data-theme="global-starlight"] .badge.ai { color: #c3b2ff; border-color: rg
     var flowerIcon = I18N.FLOWER_BY_THEME[memorial.theme] || '🌼';
     var icons = { flower: flowerIcon, candle: '🕯️', incense: '🪔', star: '✨' };
     return '<div class="rites">' + order.map(function (type, i) {
-      return '<button class="rite' + (i === 0 ? ' primary' : '') + '" type="button" data-action="rite" data-type="' + type + '">' +
+      return '<button class="rite' + (i === 0 ? ' primary' : '') + '" type="button" data-action="rite" data-type="' + type + '" data-tip="tip.' + type + '">' +
         '<span class="ico">' + icons[type] + '</span>' +
         '<span>' + esc(t('mem.' + type)) + '</span>' +
         '<span class="cnt" data-cnt="' + type + '">' + Number(memorial.tributes[type] || 0) + '</span>' +
@@ -4619,9 +4857,9 @@ body[data-theme="global-starlight"] .badge.ai { color: #c3b2ff; border-color: rg
     var coverStyle = m.cover ? 'background-image:url(\'' + String(m.cover).replace(/'/g, '%27') + '\')' : '';
     var tabs = '' +
       '<div class="segmented" role="tablist">' +
-        '<button type="button" role="tab" data-action="tab" data-tab="timeline" aria-selected="' + (S.tab === 'timeline') + '">' + esc(t('mem.timeline')) + '</button>' +
-        '<button type="button" role="tab" data-action="tab" data-tab="seasonal" aria-selected="' + (S.tab === 'seasonal') + '">' + esc(t('mem.seasonal')) + '</button>' +
-        '<button type="button" role="tab" data-action="tab" data-tab="guestbook" aria-selected="' + (S.tab === 'guestbook') + '">' + esc(t('mem.guestbook')) + '</button>' +
+        '<button type="button" role="tab" data-action="tab" data-tab="timeline" data-tip="tip.timeline" aria-selected="' + (S.tab === 'timeline') + '">' + esc(t('mem.timeline')) + '</button>' +
+        '<button type="button" role="tab" data-action="tab" data-tab="seasonal" data-tip="tip.seasonal" aria-selected="' + (S.tab === 'seasonal') + '">' + esc(t('mem.seasonal')) + '</button>' +
+        '<button type="button" role="tab" data-action="tab" data-tab="guestbook" data-tip="tip.guestbook" aria-selected="' + (S.tab === 'guestbook') + '">' + esc(t('mem.guestbook')) + '</button>' +
       '</div>';
 
     var body;
@@ -4638,7 +4876,7 @@ body[data-theme="global-starlight"] .badge.ai { color: #c3b2ff; border-color: rg
 
     return '' +
       '<section class="fade-up">' +
-        '<button class="chip" type="button" data-action="go-home" style="margin-bottom:10px">← ' + esc(t('common.back')) + '</button>' +
+        '<button class="chip" type="button" data-action="go-home" data-tip="tip.back" style="margin-bottom:10px">← ' + esc(t('common.back')) + '</button>' +
         '<div class="memorial-hero' + (m.cover ? ' has-cover' : '') + '">' +
           (m.cover ? '<div class="h-cover" style="' + coverStyle + '"></div>' : '') +
           '<div class="h-body">' +
@@ -4651,10 +4889,10 @@ body[data-theme="global-starlight"] .badge.ai { color: #c3b2ff; border-color: rg
             '</div>' +
             (m.epigraph ? '<p class="epigraph">' + esc(m.epigraph) + '</p>' : '') +
             '<div class="hero-actions">' +
-              '<button class="btn btn-small btn-primary" type="button" data-action="upload-open">＋ ' + esc(t('mem.add')) + '</button>' +
-              (m.isOwner ? '<button class="btn btn-small" type="button" data-action="mem-settings">' + esc(t('mem.settings')) + '</button>' : '') +
-              '<button class="btn btn-small btn-ghost" type="button" data-action="share">' + esc(t('mem.share')) + '</button>' +
-              (m.isOwner ? '<button class="btn btn-small btn-ghost" type="button" data-action="save-device">💾 ' + esc(t('mem.saveDevice')) + '</button>' : '') +
+              '<button class="btn btn-small btn-primary" type="button" data-action="upload-open" data-tip="tip.add">＋ ' + esc(t('mem.add')) + '</button>' +
+              (m.isOwner ? '<button class="btn btn-small" type="button" data-action="mem-settings" data-tip="tip.memSettings">' + esc(t('mem.settings')) + '</button>' : '') +
+              '<button class="btn btn-small btn-ghost" type="button" data-action="share" data-tip="tip.share">' + esc(t('mem.share')) + '</button>' +
+              (m.isOwner ? '<button class="btn btn-small btn-ghost" type="button" data-action="save-device" data-tip="tip.saveDevice">💾 ' + esc(t('mem.saveDevice')) + '</button>' : '') +
             '</div>' +
           '</div>' +
         '</div>' +
@@ -4896,6 +5134,7 @@ body[data-theme="global-starlight"] .badge.ai { color: #c3b2ff; border-color: rg
     el.modal.classList.remove('modal-full');
   }
   function openSheet(html) {
+    hideTip(true);   // 시트/모달 뒤에 말풍선이 겹쳐 보이지 않도록 정리합니다.
     el.modal.innerHTML = '<div class="modal-backdrop" data-action="close-modal"></div>' + html;
     el.modal.hidden = false;
     var scroller = el.modal.querySelector('.sheet');
@@ -5155,7 +5394,8 @@ body[data-theme="global-starlight"] .badge.ai { color: #c3b2ff; border-color: rg
     var chips = filters.map(function (id) {
       var label = id === 'all' ? t('season.all') : t('season.' + id);
       var icon = id === 'all' ? '🗓' : seasonMeta(id).icon;
-      return '<button class="chip season-chip" type="button" data-action="season-filter" data-season="' + id + '"' +
+      var tipKey = id === 'all' ? 'tip.seasonAll' : 'tip.season' + id.charAt(0).toUpperCase() + id.slice(1);
+      return '<button class="chip season-chip" type="button" data-action="season-filter" data-season="' + id + '" data-tip="' + tipKey + '"' +
         ' aria-pressed="' + (S.seasonalFilter === id) + '">' + icon + ' ' + esc(label) + '</button>';
     }).join('');
     var list = (S.seasonal || []).filter(function (a) {
@@ -5172,12 +5412,13 @@ body[data-theme="global-starlight"] .badge.ai { color: #c3b2ff; border-color: rg
         '<p class="small muted">' + esc(t('seasonal.sub')) + '</p>' +
       '</div>' +
       '<div class="season-filters">' + chips + '</div>' +
-      cards +
-      aiHubHtml() +
+      // 계절 필터 바로 아래에 추억 동영상 만들기 버튼을 붙여, 스크롤·하단 바에 가리지 않게 합니다.
       (S.memorial && S.memorial.isOwner
-        ? '<div class="stack"><button class="btn btn-primary" type="button" data-action="seasonal-new">＋ ' +
+        ? '<div class="stack season-create"><button class="btn btn-primary" type="button" data-action="seasonal-new" data-tip="tip.seasonalCreate">＋ ' +
           esc(t('seasonal.create')) + '</button></div>'
-        : '');
+        : '') +
+      cards +
+      aiHubHtml();
   }
 
   function seasonalSheet() {
@@ -6170,6 +6411,9 @@ body[data-theme="global-starlight"] .badge.ai { color: #c3b2ff; border-color: rg
   function bindEvents() {
     document.addEventListener('click', function (event) {
       var trigger = event.target.closest('[data-action]');
+      // 터치한 요소에 요약 문구가 있으면, 동작을 막지 않고 말풍선만 띄웁니다.
+      var tipTarget = event.target.closest ? event.target.closest('[data-tip]') : null;
+      if (tipTarget) showTip(tipTarget);
       if (!trigger) return;
       var action = trigger.getAttribute('data-action');
       var id = trigger.getAttribute('data-id');
@@ -6406,6 +6650,9 @@ body[data-theme="global-starlight"] .badge.ai { color: #c3b2ff; border-color: rg
       }
       if (e.key === 'Escape' && !el.modal.hidden) closeModal();
     });
+
+    // 스크롤하면 말풍선이 붙어 있던 자리가 어긋나므로 바로 감춥니다.
+    window.addEventListener('scroll', function () { hideTip(); }, { passive: true });
 
     window.addEventListener('hashchange', function () {
       var match = location.hash.match(/#\/m\/([\w-]+)/);
