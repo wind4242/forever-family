@@ -1009,6 +1009,12 @@
     el.view.innerHTML = html;
     document.body.dataset.theme = (S.view === 'memorial' && S.memorial) ? S.memorial.theme : (S.lastTheme || 'kr-hanji');
     el.langBtn.textContent = (LANGS.filter(function (l) { return l.code === S.lang; })[0] || LANGS[0]).label;
+    Array.prototype.forEach.call(document.querySelectorAll('[data-i18n]'), function (node) {
+      var key = node.getAttribute('data-i18n');
+      var text = t(key);
+      if (text && text !== key) node.textContent = text;
+    });
+    try { document.title = t('brand') + ' · Pi Family Memorial'; } catch (e) { /* ignore */ }
     if (el.privacyLink) el.privacyLink.textContent = t('privacy.footer');
     el.tabbar.hidden = S.view === 'welcome';
     Array.prototype.forEach.call(el.tabbar.querySelectorAll('.tab'), function (btn) {
@@ -1200,7 +1206,7 @@
         '<label class="dropzone" for="file-input">' +
           '<span class="big">📷</span>' +
           '<strong>' + esc(t('upload.pick')) + '</strong>' +
-          '<div class="small" style="margin-top:4px">' + esc(t('upload.pickHint', { mb: max })) + '</div>' +
+          '<span class="small" style="display:block;margin-top:4px">' + esc(t('upload.pickHint', { mb: max })) + '</span>' +
         '</label>' +
         '<input id="file-input" type="file" accept="image/*,video/*" multiple hidden />' +
         '<div class="preview-grid" id="preview-grid"></div>' +
