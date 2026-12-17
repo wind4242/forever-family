@@ -360,21 +360,25 @@ async function main() {
   check('계절 필터 말풍선 문구(겨울)', tipC.text === I18N.STRINGS.ko['tip.seasonWinter'], tipC.text);
   check('말풍선이 떠도 계절 필터는 적용됨', window.PFM.state.seasonalFilter === 'winter', window.PFM.state.seasonalFilter);
 
-  /* 3-1) 같은 순간에 감추면 늦게 도착한 프레임이 말풍선을 되살리지 않음 */
+  /* 3-1) 감춤과 프레임이 겹쳐도 말풍선은 하나 · 스크롤하면 버튼을 따라감 */
   ui.click(setRect(ui.query('[data-action="tab"][data-tab="timeline"]'),
     { left: 20, top: 320, width: 110, height: 44 }));
   window.dispatchEvent(new window.Event('scroll'));
-  await sleep(450);
-  check('감춘 뒤 늦은 프레임에도 말풍선 잔상이 남지 않음',
-    document.querySelectorAll('.tip-bubble').length === 0,
-    document.querySelectorAll('.tip-bubble').length + '개');
   ui.click(setRect(ui.query('[data-action="tab"][data-tab="seasonal"]'),
     { left: 300, top: 320, width: 110, height: 44 }));
   await waitFor(() => { const tip = tipInfo(); return tip && tip.shown; }, '말풍선(잔상 확인 뒤)');
   await sleep(450);
-  check('다시 터치하면 말풍선은 하나만',
+  check('감춤과 프레임이 겹쳐도 말풍선은 하나만',
     document.querySelectorAll('.tip-bubble').length === 1,
     document.querySelectorAll('.tip-bubble').length + '개');
+  setRect(ui.query('[data-action="tab"][data-tab="seasonal"]'),
+    { left: 40, top: 420, width: 110, height: 44 });
+  window.dispatchEvent(new window.Event('scroll'));
+  await sleep(80);
+  const moved = tipInfo();
+  check('스크롤·재렌더 뒤에도 말풍선이 버튼을 따라감',
+    moved && Math.abs((moved.left + moved.arrow) - (40 + 55)) < 1.5,
+    moved ? `left=${moved.left} arrow=${moved.arrow}` : 'none');
 
   /* 4) 계절 필터 바로 아래에 추억 동영상 만들기 버튼 */
   const filtersBox = ui.query('.season-filters');

@@ -3277,7 +3277,7 @@ body[data-theme="global-starlight"] .badge.ai { color: #c3b2ff; border-color: rg
      [data-tip] 이 붙은 버튼을 터치하면 그 버튼의 실제 위치를 기준으로
      꼬리(화살표)가 달린 요약 말풍선을 띄웁니다. 화면 밖으로 나가지 않게
      좌우를 클램핑하고, 위 공간이 모자라면 아래에 붙입니다. */
-  var Tip = { node: null, timer: null, raf: 0, TTL: 2600, GAP: 10, PAD: 8, FALLBACK_W: 220, FALLBACK_H: 36 };
+  var Tip = { node: null, timer: null, raf: 0, key: '', TTL: 2600, GAP: 10, PAD: 8, FALLBACK_W: 220, FALLBACK_H: 36 };
 
   function tipText(target) {
     var key = target && target.getAttribute ? target.getAttribute('data-tip') : '';
@@ -3319,12 +3319,31 @@ body[data-theme="global-starlight"] .badge.ai { color: #c3b2ff; border-color: rg
     var top = below ? (rect.bottom + Tip.GAP) : (rect.top - Tip.GAP - bh);
     if (top + bh > vh - Tip.PAD) top = Math.max(Tip.PAD, vh - bh - Tip.PAD);
     var arrow = Math.max(14, Math.min(rect.cx - left, bw - 14));
-    node.className = 'tip-bubble ' + (below ? 'below' : 'above');
+    node.classList.toggle('below', below);
+    node.classList.toggle('above', !below);
     node.style.left = Math.round(left) + 'px';
     node.style.top = Math.round(top) + 'px';
     node.style.setProperty('--arrow-x', Math.round(arrow) + 'px');
     node.setAttribute('data-place', below ? 'below' : 'above');
     return { left: left, top: top, width: bw, height: bh, arrow: arrow, place: below ? 'below' : 'above' };
+  }
+
+  /** 터치한 버튼을 다시 찾을 수 있는 선택자(화면이 다시 그려져도 같은 버튼). */
+  function tipKeyOf(target) {
+    return ['data-action', 'data-tip', 'data-tab', 'data-season', 'data-type', 'data-id']
+      .filter(function (name) { return target.hasAttribute && target.hasAttribute(name); })
+      .map(function (name) { return '[' + name + '="' + String(target.getAttribute(name)).replace(/"/g, '\\"') + '"]'; })
+      .join('');
+  }
+
+  /** 스크롤·재렌더 뒤에도 말풍선이 원래 버튼 위에 머물도록 다시 붙입니다. */
+  function reanchorTip() {
+    if (!Tip.node || !Tip.key) return false;
+    var target = document.querySelector(Tip.key);
+    var rect = target ? tipRect(target.getBoundingClientRect()) : null;
+    if (!rect) return false;
+    placeTip(Tip.node, rect);
+    return true;
   }
 
   function showTip(target) {
@@ -3344,6 +3363,7 @@ body[data-theme="global-starlight"] .badge.ai { color: #c3b2ff; border-color: rg
       document.body.appendChild(node);
     }
     Tip.node = node;
+    Tip.key = tipKeyOf(target);
     node.textContent = text;
     var box = placeTip(node, rect);
     var raf = window.requestAnimationFrame || function (fn) { return setTimeout(fn, 16); };
@@ -6658,8 +6678,12 @@ body[data-theme="global-starlight"] .badge.ai { color: #c3b2ff; border-color: rg
       if (e.key === 'Escape' && !el.modal.hidden) closeModal();
     });
 
-    // 스크롤하면 말풍선이 붙어 있던 자리가 어긋나므로 바로 감춥니다.
-    window.addEventListener('scroll', function () { hideTip(); }, { passive: true });
+    // 화면을 다시 그리거나 스크롤해도 버튼을 따라가고, 버튼이 사라졌으면 감춥니다.
+    window.addEventListener('scroll', function () {
+      if (!Tip.node) return;
+      if (reanchorTip()) return;
+      hideTip();
+    }, { passive: true });
 
     window.addEventListener('hashchange', function () {
       var match = location.hash.match(/#\/m\/([\w-]+)/);
