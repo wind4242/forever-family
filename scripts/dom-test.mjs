@@ -59,6 +59,22 @@ async function boot(html, storage, lang, options = {}) {
     pretendToBeVisual: true,
     virtualConsole: vc,
     beforeParse(window) {
+      // jsdom 은 스크롤을 구현하지 않으므로 스크롤 위치를 기억하는 최소 셰임을 넣습니다.
+      // (스크롤 위치 보존 회귀 테스트가 실제 값으로 확인할 수 있게 합니다.)
+      let scrollY = 0;
+      try {
+        Object.defineProperty(window, 'scrollY', { configurable: true, get: () => scrollY });
+        Object.defineProperty(window, 'pageYOffset', { configurable: true, get: () => scrollY });
+        window.scrollTo = (x, ny) => {
+          const top = (x && typeof x === 'object') ? Number(x.top || 0) : Number(ny || 0);
+          const next = Math.max(0, Math.round(top || 0));
+          if (next === scrollY) return;
+          scrollY = next;
+          window.dispatchEvent(new window.Event('scroll'));
+        };
+      } catch (e) { /* 스크롤 셰임을 넣지 못해도 부팅은 계속 */ }
+      window.__setScrollY = (value) => { scrollY = Math.max(0, Math.round(Number(value) || 0)); };
+      window.__scrollY = () => scrollY;
       if (options.onWindow) options.onWindow(window);
       if (options.fetchShim) window.fetch = options.fetchShim;
       try { if (lang) window.localStorage.setItem('pfm.lang', lang); } catch (e) { /* ignore */ }
@@ -750,6 +766,73 @@ async function main() {
   const stored = window.PFM.Local.read().seasonalActivities;
   check('로컬 저장(IndexedDB/localStorage)에 기록', stored.length === 1 && stored[0].season === 'summer' && stored[0].memoryIds.length === 2,
     stored.length ? stored[0].season + ' · scenes=' + stored[0].memoryIds.length : 'none');
+
+  /* ── 스크롤 위치 보존: 같은 화면에서 필터·탭·칩·헌화를 눌러도 맨 위로 튀지 않음 ── */
+  const getY = () => window.__scrollY();
+  const setY = (y) => window.__setScrollY(y);
+  const keepsScroll = (label, selector, y) => {
+    setY(y);
+    const before = getY();
+    ui.click(selector);
+    const after = getY();
+    check('스크롤 유지 · ' + label, before === y && after === y, before + ' → ' + after);
+    return after;
+  };
+
+  ui.click('[data-action="tab"][data-tab="seasonal"]');
+  await waitFor(() => ui.query('.season-filters'), '계절 탭');
+  keepsScroll('계절 필터 봄', '[data-action="season-filter"][data-season="spring"]', 900);
+  keepsScroll('계절 필터 여름', '[data-action="season-filter"][data-season="summer"]', 900);
+  keepsScroll('계절 필터 가을', '[data-action="season-filter"][data-season="autumn"]', 900);
+  keepsScroll('계절 필터 겨울', '[data-action="season-filter"][data-season="winter"]', 900);
+  keepsScroll('계절 필터 전체', '[data-action="season-filter"][data-season="all"]', 900);
+  keepsScroll('탭 · 방명록', '[data-action="tab"][data-tab="guestbook"]', 760);
+  keepsScroll('탭 · 사진', '[data-action="tab"][data-tab="timeline"]', 760);
+  keepsScroll('탭 · 동영상', '[data-action="tab"][data-tab="seasonal"]', 760);
+  await waitFor(() => ui.query('#aiHub'), '동영상 탭 AI 허브');
+  keepsScroll('프롬프트 계절 · 가을', '[data-action="prompt-season"][data-loc="hub"][data-season="autumn"]', 1400);
+  keepsScroll('프롬프트 활동 · 낚시', '[data-action="prompt-activity"][data-loc="hub"][data-act="fishing"]', 1400);
+  keepsScroll('프롬프트 언어 · EN', '[data-action="prompt-lang"][data-loc="hub"][data-lang="en"]', 1400);
+  keepsScroll('헌화 · 촛불', '[data-action="rite"][data-type="candle"]', 520);
+
+  /* 언어를 바꿔 화면 전체를 다시 그려도 스크롤은 그대로 */
+  setY(880);
+  ui.click('#langBtn');
+  await waitFor(() => ui.query('[data-action="set-lang"][data-lang="en"]'), '언어 시트');
+  ui.click('[data-action="set-lang"][data-lang="en"]');
+  await waitFor(() => ui.text('[data-action="tab"][data-tab="timeline"]') === 'Photos', '영어 전환');
+  check('언어를 바꿔 전될 다시 그려도 스크롤 유지', getY() === 880, 'scrollY=' + getY());
+  ui.click('#langBtn');
+  await waitFor(() => ui.query('[data-action="set-lang"][data-lang="ko"]'), '언어 시트(복귀)');
+  ui.click('[data-action="set-lang"][data-lang="ko"]');
+  await waitFor(() => ui.text('[data-action="tab"][data-tab="timeline"]') === '사진', '한국어 복귀');
+  await waitFor(() => ui.query('[data-action="tab"][data-tab="seasonal"]'), '추모관 화면');
+  ui.click('[data-action="tab"][data-tab="seasonal"]');
+  await waitFor(() => ui.query('.season-filters'), '계절 탭 복귀');
+
+  /* 시트 안의 칩을 눌러도 시트가 맨 위로 튀지 않음 */
+  ui.click('[data-action="seasonal-new"]');
+  await waitFor(() => ui.query('.season-opts'), '계절 선택 시트');
+  ui.query('.sheet').scrollTop = 300;
+  ui.click('[data-action="seasonal-season"][data-season="autumn"]');
+  await waitFor(() => ui.query('[data-action="seasonal-activity"]'), '시트 다시 그리기');
+  check('시트 안 칩을 눌러도 시트 스크롤 유지', ui.query('.sheet').scrollTop === 300,
+    'scrollTop=' + ui.query('.sheet').scrollTop);
+  ui.click('.sheet [data-action="close-modal"]');
+  await waitFor(() => !ui.query('.sheet'), '시트 닫기');
+
+  /* 화면 자체가 바뀔 때는 맨 위로 */
+  setY(1000);
+  ui.click('#tabbar [data-action="go-home"]');
+  await waitFor(() => ui.query('[data-action="open-memorial"]'), '홈 화면');
+  check('홈으로 나가면 맨 위로', getY() === 0, 'scrollY=' + getY());
+  setY(1000);
+  ui.click('[data-action="open-memorial"]');
+  await waitFor(() => ui.query('[data-action="tab"][data-tab="seasonal"]'), '추모관 다시 열기');
+  check('추모관을 열면 맨 위로', getY() === 0, 'scrollY=' + getY());
+
+  ui.click('[data-action="tab"][data-tab="seasonal"]');
+  await waitFor(() => ui.query('.s-card'), '계절 기록 카드');
 
   /* 시청 플레이어 */
   ui.click('.s-card [data-action="watch-seasonal"]');

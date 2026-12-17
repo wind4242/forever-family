@@ -213,7 +213,7 @@ npm start                 # https 로 서비스하려면 리버스 프록시(Ngi
 ```bash
 cd pi-family-memorial
 npm install
-npm test                # 문법 검사 + 서버 API 77개 + 화면(jsdom) 224개 = 301개 항목
+npm test                # 문법 검사 + 서버 API 77개 + 화면(jsdom) 240개 = 317개 항목
 npm run build:single    # pi-app-studio-single.html 최신화 (public/ 수정 후 필수)
 curl -s http://localhost:3000/privacy | head -5     # 방침 페이지 확인
 ```

@@ -128,6 +128,8 @@ p { margin: 0; }
 /* ── 뷰 ────────────────────────────────────────────────── */
 .view { padding: 4px 16px 24px; }
 .fade-up { animation: fadeUp .45s cubic-bezier(.2,.7,.3,1) both; }
+/* 같은 화면에서 필터·탭만 바꿀 때는 다시 나타나는 움직임 없이 그 자리에 그대로 둡니다. */
+.view.is-instant .fade-up { animation: none; }
 @keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 .muted { color: var(--ink-soft); }
 .small { font-size: 12.5px; }

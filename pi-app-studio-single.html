@@ -141,6 +141,8 @@ p { margin: 0; }
 /* ── 뷰 ────────────────────────────────────────────────── */
 .view { padding: 4px 16px 24px; }
 .fade-up { animation: fadeUp .45s cubic-bezier(.2,.7,.3,1) both; }
+/* 같은 화면에서 필터·탭만 바꿀 때는 다시 나타나는 움직임 없이 그 자리에 그대로 둡니다. */
+.view.is-instant .fade-up { animation: none; }
 @keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 .muted { color: var(--ink-soft); }
 .small { font-size: 12.5px; }
@@ -5008,7 +5010,7 @@ html[lang="zh"] .ai-prompt .prompt-seasons .chip { font-size: 11.5px; }
       '<section class="fade-up">' +
         '<h1 class="form-title" style="font-size:23px">' + esc(t('home.greet', { name: name || 'Pioneer' })) + '</h1>' +
         '<p class="muted small">' + esc(t('home.sub')) + '</p>' +
-        todayCardHtml() +
+        (S.todayMemory ? '<div id="todayCard">' + todayCardHtml() + '</div>' : '') +
         '<h2 class="section-title">' + esc(t('home.mine')) + '</h2>' +
         (S.listings.length
           ? '<div class="mlist">' + S.listings.map(memorialCardHtml).join('') + '</div>'
@@ -5019,6 +5021,13 @@ html[lang="zh"] .ai-prompt .prompt-seasons .chip { font-size: 11.5px; }
           (S.listings.length ? '' : '<button class="btn" type="button" data-action="sample" data-tip="tip.homeSample">' + esc(t('home.sample')) + '</button>') +
         '</div>' +
       '</section>';
+  }
+
+  /** 「다른 추억 보기」 — 오늘의 추억 카드만 바꿔 화면이 맨 위로 튀지 않게 합니다. */
+  function refreshTodayCard() {
+    var host = el.view.querySelector('#todayCard');
+    if (host && S.todayMemory) { host.innerHTML = todayCardHtml(); refreshTip(); return; }
+    render({ keepScroll: true });
   }
 
   function createHtml() {
@@ -5141,6 +5150,19 @@ html[lang="zh"] .ai-prompt .prompt-seasons .chip { font-size: 11.5px; }
     return form + list;
   }
 
+  /** 추모관 본문(탭 아래 내용)만 문자열로 만듭니다 — 탭을 누를 때 본문만 갈아끼움. */
+  function memorialBodyHtml() {
+    if (S.tab === 'timeline') {
+      var meta = S.memorial ? themeMeta(S.memorial.theme) : { icon: '🌿' };
+      return S.memories.length
+        ? '<div class="timeline">' + S.memories.map(memoryCardHtml).join('') + '</div>'
+        : '<div class="empty"><span class="big">' + (meta.icon || '🌿') + '</span><strong>' + esc(t('mem.noMem')) + '</strong>' +
+          '<p class="small" style="margin-top:6px">' + esc(t('mem.noMemDesc')) + '</p></div>';
+    }
+    if (S.tab === 'seasonal') return seasonalHtml();
+    return guestbookHtml();
+  }
+
   function memorialHtml() {
     var m = S.memorial;
     if (!m) return '<div class="empty">' + esc(t('common.loading')) + '</div>';
@@ -5157,17 +5179,7 @@ html[lang="zh"] .ai-prompt .prompt-seasons .chip { font-size: 11.5px; }
         '<button type="button" role="tab" data-action="tab" data-tab="guestbook" data-tip="tip.guestbook" aria-selected="' + (S.tab === 'guestbook') + '">' + esc(t('mem.guestbook')) + '</button>' +
       '</div>';
 
-    var body;
-    if (S.tab === 'timeline') {
-      body = S.memories.length
-        ? '<div class="timeline">' + S.memories.map(memoryCardHtml).join('') + '</div>'
-        : '<div class="empty"><span class="big">' + (meta.icon || '🌿') + '</span><strong>' + esc(t('mem.noMem')) + '</strong>' +
-          '<p class="small" style="margin-top:6px">' + esc(t('mem.noMemDesc')) + '</p></div>';
-    } else if (S.tab === 'seasonal') {
-      body = seasonalHtml();
-    } else {
-      body = guestbookHtml();
-    }
+    var body = memorialBodyHtml();
 
     return '' +
       '<section class="fade-up">' +
@@ -5193,7 +5205,7 @@ html[lang="zh"] .ai-prompt .prompt-seasons .chip { font-size: 11.5px; }
         '</div>' +
         riteButtonsHtml(m) +
         tabs +
-        body +
+        '<div class="mem-panel" id="memBody">' + body + '</div>' +
       '</section>';
   }
 
@@ -5267,7 +5279,117 @@ html[lang="zh"] .ai-prompt .prompt-seasons .chip { font-size: 11.5px; }
       '</section>';
   }
 
-  function render() {
+  /* ───────────────── 스크롤 위치 보존 ─────────────────
+     같은 화면 안에서 계절 필터·탭·칩·헌화를 눌렀을 때 화면이 맨 위로 튀지 않도록,
+     다시 그리기 직전의 스크롤 위치와 '누른 버튼의 화면상 위치'를 기억했다가 그대로
+     되돌립니다. 화면 자체가 바뀔 때(홈 ↔ 추모관 ↔ 설정)만 맨 위로 올라갑니다. */
+  var ViewMemo = { view: null, memorialId: null };
+  var scrollSeq = 0;   // 늦게 도착한 보정이 다음 화면 스크롤을 건드리지 않도록 하는 순번
+
+  function scrollTopNow() {
+    try { return Math.max(0, Math.round(window.scrollY || window.pageYOffset || 0)); } catch (e) { return 0; }
+  }
+
+  function setScrollTop(y) {
+    var target = Math.max(0, Math.round(Number(y) || 0));
+    try { window.scrollTo(0, target); } catch (e) { /* ignore */ }
+    try {
+      var de = document.scrollingElement || document.documentElement;
+      if (de && Math.abs((de.scrollTop || 0) - target) > 1) de.scrollTop = target;
+    } catch (e) { /* ignore */ }
+  }
+
+  /** 다시 그려도 같은 버튼을 찾을 수 있는 선택자(화면상 위치 보정용). */
+  function nodeSelector(node) {
+    if (!node || !node.getAttribute) return '';
+    if (node.id) {
+      try {
+        return '#' + (window.CSS && window.CSS.escape ? window.CSS.escape(node.id) : node.id.replace(/([^\w-])/g, '\\$1'));
+      } catch (e) { /* 아래 속성 선택자로 */ }
+    }
+    var names = ['data-action', 'data-tab', 'data-season', 'data-type', 'data-id', 'data-lang',
+      'data-loc', 'data-act', 'data-theme', 'data-vis', 'data-subject', 'data-sec', 'data-music', 'data-mode'];
+    var parts = [];
+    names.forEach(function (name) {
+      if (!node.hasAttribute(name)) return;
+      parts.push('[' + name + '="' + String(node.getAttribute(name)).replace(/(["\\])/g, '\\$1') + '"]');
+    });
+    if (!parts.length) return '';
+    return String(node.tagName || '*').toLowerCase() + parts.join('');
+  }
+
+  function scrollMemo(scroller, anchor) {
+    var memo = { y: 0, sel: '', top: 0, live: false };
+    memo.y = scroller ? Math.max(0, Math.round(scroller.scrollTop || 0)) : scrollTopNow();
+    if (anchor && anchor.getBoundingClientRect) {
+      memo.sel = nodeSelector(anchor);
+      var rect = anchor.getBoundingClientRect();
+      memo.top = Math.round(rect.top || 0);
+      memo.live = Boolean((rect.width || 0) + (rect.height || 0));
+    }
+    return memo;
+  }
+
+  /** 기억한 위치로 되돌립니다. 누른 버튼이 있으면 그 버튼의 화면 위치를 기준으로 보정합니다. */
+  function applyScrollMemo(memo, scroller) {
+    if (!memo) return;
+    var token = ++scrollSeq;
+    var box = scroller || null;
+    var getY = function () {
+      if (box) { try { return Math.max(0, Math.round(box.scrollTop || 0)); } catch (e) { return 0; } }
+      return scrollTopNow();
+    };
+    var setY = function (value) {
+      var target = Math.max(0, Math.round(Number(value) || 0));
+      if (box) { try { box.scrollTop = target; } catch (e) { /* ignore */ } }
+      else setScrollTop(target);
+    };
+    setY(memo.y);
+    var raf = window.requestAnimationFrame || function (fn) { return setTimeout(fn, 16); };
+    var fix = function () {
+      if (token !== scrollSeq) return;   // 그 사이 화면이 바뀌었으면 건드리지 않습니다.
+      var want = memo.y;
+      if (memo.sel && memo.live) {
+        var node = null;
+        try { node = document.querySelector(memo.sel); } catch (e) { node = null; }
+        var usable = node && (box ? (node === box || box.contains(node)) : document.body.contains(node));
+        if (usable) {
+          var delta = Math.round(node.getBoundingClientRect().top || 0) - memo.top;
+          if (delta) want = getY() + delta;
+        }
+      }
+      if (Math.abs(getY() - want) > 1) setY(want);
+      if (!box && Tip.node) reanchorTip();
+    };
+    raf(function () { fix(); raf(fix); });
+  }
+
+  /** 다시 그려도 입력 중이던 칸의 커서 위치가 그대로 남도록 기억합니다. */
+  function rememberFocus() {
+    var active = document.activeElement;
+    if (!active || active === document.body || !el.view || !el.view.contains(active)) return null;
+    var sel = nodeSelector(active);
+    if (!sel) return null;
+    var info = { sel: sel, start: null, end: null };
+    try {
+      if (typeof active.selectionStart === 'number') { info.start = active.selectionStart; info.end = active.selectionEnd; }
+    } catch (e) { /* date 등 selection 미지원 입력 */ }
+    return info;
+  }
+
+  function restoreFocus(info) {
+    if (!info || !info.sel) return;
+    var node = null;
+    try { node = document.querySelector(info.sel); } catch (e) { node = null; }
+    if (!node || node === document.activeElement || !node.focus) return;
+    try {
+      node.focus({ preventScroll: true });
+      if (info.start != null && typeof node.setSelectionRange === 'function') node.setSelectionRange(info.start, info.end);
+    } catch (e) { /* ignore */ }
+  }
+
+  function render(opts) {
+    opts = opts || {};
     if (!S.user && S.view !== 'welcome') S.view = 'welcome';
     var html;
     if (S.view === 'welcome') html = welcomeHtml();
@@ -5277,6 +5399,14 @@ html[lang="zh"] .ai-prompt .prompt-seasons .chip { font-size: 11.5px; }
     else if (S.view === 'settings') html = settingsHtml();
     else html = welcomeHtml();
 
+    // 같은 화면을 다시 그리는 것이면 스크롤 위치를 지키고, 화면이 바뀌면 맨 위로 갑니다.
+    var viewNow = S.view === 'memorial' && S.memorial ? 'memorial:' + S.memorial.id : S.view;
+    var sameView = ViewMemo.view === viewNow;
+    var keep = opts.keepScroll === true || (opts.keepScroll !== false && sameView);
+    var memo = keep ? scrollMemo(null, opts.anchor || null) : null;
+    var focus = keep ? rememberFocus() : null;
+
+    if (keep) el.view.classList.add('is-instant'); else el.view.classList.remove('is-instant');
     el.view.innerHTML = html;
     document.body.dataset.theme = (S.view === 'memorial' && S.memorial) ? S.memorial.theme : (S.lastTheme || 'kr-hanji');
     el.langBtn.textContent = (LANGS.filter(function (l) { return l.code === S.lang; })[0] || LANGS[0]).label;
@@ -5296,7 +5426,14 @@ html[lang="zh"] .ai-prompt .prompt-seasons .chip { font-size: 11.5px; }
         : (S.view === 'home' ? tab === (S.navTab || 'home') : (S.view === 'settings' && tab === 'settings'));
       if (current) btn.setAttribute('aria-current', 'true'); else btn.removeAttribute('aria-current');
     });
-    try { window.scrollTo(0, 0); } catch (e) { /* ignore */ }
+    ViewMemo.view = viewNow;
+    if (keep) {
+      restoreFocus(focus);
+      applyScrollMemo(memo, null);
+    } else {
+      scrollSeq++;   // 이전 화면의 늦은 보정을 무효로
+      setScrollTop(0);
+    }
   }
 
   function setHash(hash) {
@@ -5424,12 +5561,18 @@ html[lang="zh"] .ai-prompt .prompt-seasons .chip { font-size: 11.5px; }
     el.modal.innerHTML = '';
     el.modal.classList.remove('modal-full');
   }
-  function openSheet(html) {
+  function openSheet(html, opts) {
+    opts = opts || {};
     hideTip(true);   // 시트/모달 뒤에 말풍선이 겹쳐 보이지 않도록 정리합니다.
+    // 시트의 칩(계절·활동·길이 등)을 눌러 내용만 다시 그릴 때는 시트 스크롤도 지킵니다.
+    var prevSheet = (!el.modal.hidden) ? el.modal.querySelector('.sheet') : null;
+    var memo = (opts.keepScroll && prevSheet) ? scrollMemo(prevSheet, opts.anchor || null) : null;
     el.modal.innerHTML = '<div class="modal-backdrop" data-action="close-modal"></div>' + html;
     el.modal.hidden = false;
     var scroller = el.modal.querySelector('.sheet');
-    if (scroller) scroller.scrollTop = 0;
+    if (!scroller) return;
+    if (memo) applyScrollMemo(memo, scroller);
+    else scroller.scrollTop = 0;
   }
 
   function languageSheet() {
@@ -5460,7 +5603,7 @@ html[lang="zh"] .ai-prompt .prompt-seasons .chip { font-size: 11.5px; }
         '</section>';
     }).join('');
   }
-  function privacySheet() {
+  function privacySheet(anchor) {
     var doc = privacyDoc(S.lang);
     if (!doc) return;
     var langRow = LANGS.map(function (l) {
@@ -5484,7 +5627,7 @@ html[lang="zh"] .ai-prompt .prompt-seasons .chip { font-size: 11.5px; }
         '<div class="btn-row privacy-actions">' + webLink +
           '<button class="btn" type="button" data-action="close-modal">' + esc(t('privacy.close')) + '</button>' +
         '</div>' +
-      '</div>');
+      '</div>', { keepScroll: Boolean(anchor), anchor: anchor || null });
   }
 
   /* 주소 복사 — Pi Browser 등 새 창이 막히는 환경 대비 */
@@ -5959,18 +6102,19 @@ html[lang="zh"] .ai-prompt .prompt-seasons .chip { font-size: 11.5px; }
   }
 
   /** AI 허브만 다시 그립니다(화면 맨 위로 튀지 않게). */
-  function refreshHub() {
+  function refreshHub(anchor) {
     var host = document.getElementById('aiHub');
-    if (!host || !host.parentNode) { render(); return; }
+    if (!host || !host.parentNode) { render({ keepScroll: true, anchor: anchor || null }); return; }
     capturePrompt('hub', document.getElementById('ai-prompt-hub'));
     var wrap = document.createElement('div');
     wrap.innerHTML = aiHubHtml();
     var fresh = wrap.firstElementChild;
-    if (!fresh) { render(); return; }
-    var y = 0;
-    try { y = window.scrollY || window.pageYOffset || 0; } catch (e) { y = 0; }
+    if (!fresh) { render({ keepScroll: true, anchor: anchor || null }); return; }
+    var memo = scrollMemo(null, anchor || null);
+    var focus = rememberFocus();
     host.parentNode.replaceChild(fresh, host);
-    try { window.scrollTo(0, y); } catch (e) { /* ignore */ }
+    restoreFocus(focus);
+    applyScrollMemo(memo, null);
   }
 
   function copyText(text) {
@@ -6064,6 +6208,17 @@ html[lang="zh"] .ai-prompt .prompt-seasons .chip { font-size: 11.5px; }
     }
   }
 
+  /** 계절 기록 목록(카드 그리드·빈 안내)만 문자열로 만듭니다. */
+  function seasonalListHtml() {
+    var list = (S.seasonal || []).filter(function (a) {
+      return S.seasonalFilter === 'all' || a.season === S.seasonalFilter;
+    });
+    return list.length
+      ? '<div class="s-grid">' + list.map(seasonalCardHtml).join('') + '</div>'
+      : '<div class="empty"><span class="big">🍂</span><strong>' + esc(t('seasonal.empty')) + '</strong>' +
+        '<p class="small" style="margin-top:6px">' + esc(t('seasonal.emptyDesc')) + '</p></div>';
+  }
+
   function seasonalHtml() {
     if (!S.memories.length) {
       return '<div class="empty"><span class="big">🌱</span><strong>' + esc(t('seasonal.noMemories')) + '</strong>' +
@@ -6078,13 +6233,6 @@ html[lang="zh"] .ai-prompt .prompt-seasons .chip { font-size: 11.5px; }
       return '<button class="chip season-chip" type="button" data-action="season-filter" data-season="' + id + '" data-tip="' + tipKey + '"' +
         ' aria-pressed="' + (S.seasonalFilter === id) + '">' + icon + ' ' + esc(label) + '</button>';
     }).join('');
-    var list = (S.seasonal || []).filter(function (a) {
-      return S.seasonalFilter === 'all' || a.season === S.seasonalFilter;
-    });
-    var cards = list.length
-      ? '<div class="s-grid">' + list.map(seasonalCardHtml).join('') + '</div>'
-      : '<div class="empty"><span class="big">🍂</span><strong>' + esc(t('seasonal.empty')) + '</strong>' +
-        '<p class="small" style="margin-top:6px">' + esc(t('seasonal.emptyDesc')) + '</p></div>';
     return '' +
       '<div class="season-head">' +
         '<div class="season-brand">' + esc(t('forever.moments')) + '</div>' +
@@ -6097,11 +6245,43 @@ html[lang="zh"] .ai-prompt .prompt-seasons .chip { font-size: 11.5px; }
         ? '<div class="stack season-create"><button class="btn btn-primary" type="button" data-action="seasonal-new" data-tip="tip.seasonalCreate">＋ ' +
           esc(t('seasonal.create')) + '</button></div>'
         : '') +
-      cards +
+      '<div class="s-panel" data-season-panel>' + seasonalListHtml() + '</div>' +
       aiHubHtml();
   }
 
-  function seasonalSheet() {
+  /** 말풍선이 가리키는 버튼이 다시 그려졌으면 새 버튼 위로 옮기고, 사라졌으면 감춥니다. */
+  function refreshTip() {
+    if (!Tip.node) return;
+    if (!reanchorTip()) hideTip();
+  }
+
+  /** 계절 필터를 누를 때 — 칩 상태와 카드 목록만 바꿔 화면이 튀지 않게 합니다. */
+  function refreshSeasonal() {
+    var chips = el.view.querySelectorAll('[data-action="season-filter"]');
+    var panel = el.view.querySelector('[data-season-panel]');
+    if (!chips.length || !panel) { render({ keepScroll: true }); return; }
+    Array.prototype.forEach.call(chips, function (chip) {
+      chip.setAttribute('aria-pressed', String(chip.getAttribute('data-season') === S.seasonalFilter));
+    });
+    panel.innerHTML = seasonalListHtml();
+    refreshTip();
+  }
+
+  /** 추모관 탭(사진·동영상·방명록)을 누를 때 — 탭 아래 본문만 갈아끼움. */
+  function refreshMemorialTab(anchor) {
+    var body = el.view.querySelector('#memBody');
+    var tabs = el.view.querySelectorAll('[data-action="tab"]');
+    if (!body || !tabs.length) { render({ keepScroll: true, anchor: anchor }); return; }
+    var memo = scrollMemo(null, anchor || null);
+    Array.prototype.forEach.call(tabs, function (btn) {
+      btn.setAttribute('aria-selected', String(btn.getAttribute('data-tab') === S.tab));
+    });
+    body.innerHTML = memorialBodyHtml();
+    applyScrollMemo(memo, null);
+    refreshTip();
+  }
+
+  function seasonalSheet(anchor) {
     var d = S.seasonDraft = S.seasonDraft || seasonDraftDefault();
     var seasonBtns = SEASONS.map(function (s) {
       return '<button class="season-opt" type="button" data-action="seasonal-season" data-season="' + s.id + '"' +
@@ -6183,7 +6363,7 @@ html[lang="zh"] .ai-prompt .prompt-seasons .chip { font-size: 11.5px; }
           '<button class="btn" type="button" data-action="close-modal">' + esc(t('common.cancel')) + '</button>' +
           '<button class="btn btn-primary" type="button" data-action="seasonal-submit">' + esc(t('seasonal.create')) + '</button>' +
         '</div>' +
-      '</div>');
+      '</div>', { keepScroll: Boolean(anchor), anchor: anchor || null });
   }
 
   function captureSeasonForm() {
@@ -7069,8 +7249,8 @@ html[lang="zh"] .ai-prompt .prompt-seasons .chip { font-size: 11.5px; }
             S.lang = langCode;
             try { window.localStorage.setItem(LANG_KEY, langCode); } catch (e) { /* ignore */ }
             document.documentElement.lang = langCode;
-            render();
-            privacySheet();
+            render({ anchor: trigger });
+            privacySheet(trigger);
           }
           break;
         }
@@ -7084,7 +7264,7 @@ html[lang="zh"] .ai-prompt .prompt-seasons .chip { font-size: 11.5px; }
           langPd.lang = trigger.getAttribute('data-lang') === 'en' ? 'en' : 'ko';
           langPd.langTouched = true;
           langPd.edited = false;
-          if (langLoc === 'sheet') seasonalSheet(); else refreshHub();
+          if (langLoc === 'sheet') seasonalSheet(trigger); else refreshHub(trigger);
           break;
         }
         case 'prompt-season': {
@@ -7099,7 +7279,7 @@ html[lang="zh"] .ai-prompt .prompt-seasons .chip { font-size: 11.5px; }
             sPd.customLabel = '';
           }
           sPd.edited = false;
-          if (sLoc === 'sheet') seasonalSheet(); else refreshHub();
+          if (sLoc === 'sheet') seasonalSheet(trigger); else refreshHub(trigger);
           break;
         }
         case 'prompt-activity': {
@@ -7109,7 +7289,7 @@ html[lang="zh"] .ai-prompt .prompt-seasons .chip { font-size: 11.5px; }
           aPd.activityId = trigger.getAttribute('data-act') || '';
           aPd.customLabel = '';
           aPd.edited = false;
-          if (aLoc === 'sheet') seasonalSheet(); else refreshHub();
+          if (aLoc === 'sheet') seasonalSheet(trigger); else refreshHub(trigger);
           break;
         }
         case 'prompt-copy': copyPrompt(trigger.getAttribute('data-loc') || 'hub', trigger); break;
@@ -7129,65 +7309,75 @@ html[lang="zh"] .ai-prompt .prompt-seasons .chip { font-size: 11.5px; }
           createHtml._data.theme = themeId;
           // 입력값 보존을 위해 현재 값 저장
           captureCreateForm();
-          render();
+          render({ anchor: trigger });
           break;
         }
         case 'pick-vis':
           createHtml._data = createHtml._data || { theme: 'kr-hanji' };
           createHtml._data.visibility = trigger.getAttribute('data-vis');
           captureCreateForm();
-          render();
+          render({ anchor: trigger });
           break;
         case 'pick-subject':
           createHtml._data = createHtml._data || { theme: 'kr-hanji', visibility: 'private' };
           createHtml._data.subjectType = trigger.getAttribute('data-subject') === 'pet' ? 'pet' : 'person';
           captureCreateForm();
-          render();
+          render({ anchor: trigger });
           break;
         case 'create-submit': createMemorial(); break;
-        case 'tab':
-          S.tab = trigger.getAttribute('data-tab');
+        case 'tab': {
+          var nextTab = trigger.getAttribute('data-tab');
+          S.tab = nextTab;
           S.aiSiteError = '';
           if (S.tab === 'seasonal' && S.memorial) {
+            // 탭 아래 본문만 먼저 바꾸고, 계절 기록 목록은 서버에서 받아 '바뀐 경우에만' 다시 채웁니다.
+            // (늘 다시 그리면 탭을 누를 때 본문이 두 번 갈리며 손가락 밑의 버튼이 사라집니다.)
+            refreshMemorialTab(trigger);
+            var seasonalBefore = JSON.stringify(S.seasonal || []);
             Data.listSeasonal(S.memorial.id).then(function (list) {
               S.seasonal = list;
-              render();
+              if (JSON.stringify(list) !== seasonalBefore) refreshMemorialTab(null);
             }).catch(function (err) { toast(err.message || t('common.error'), 3000); });
+            break;
           }
-          render();
+          refreshMemorialTab(trigger);
           break;
-        case 'season-filter': S.seasonalFilter = trigger.getAttribute('data-season'); render(); break;
+        }
+        case 'season-filter':
+          S.seasonalFilter = trigger.getAttribute('data-season');
+          refreshSeasonal();
+          break;
         case 'seasonal-new': S.seasonDraft = seasonDraftDefault(); seasonalSheet(); break;
         case 'seasonal-season':
           captureSeasonForm();
           S.seasonDraft.season = trigger.getAttribute('data-season');
           S.seasonDraft.activityId = '';
-          seasonalSheet();
+          seasonalSheet(trigger);
           break;
         case 'seasonal-activity':
           captureSeasonForm();
           S.seasonDraft.activityId = trigger.getAttribute('data-act');
-          seasonalSheet();
+          seasonalSheet(trigger);
           break;
         case 'seasonal-mode':
           captureSeasonForm();
           S.seasonDraft.mode = trigger.getAttribute('data-mode') === 'ai' ? 'ai' : 'real';
-          seasonalSheet();
+          seasonalSheet(trigger);
           break;
         case 'seasonal-length':
           captureSeasonForm();
           S.seasonDraft.durationSec = Number(trigger.getAttribute('data-sec')) || 60;
-          seasonalSheet();
+          seasonalSheet(trigger);
           break;
         case 'seasonal-music':
           captureSeasonForm();
           S.seasonDraft.music = trigger.getAttribute('data-music') || 'warm';
-          seasonalSheet();
+          seasonalSheet(trigger);
           break;
         case 'seasonal-useall':
           captureSeasonForm();
           S.seasonDraft.useAll = !S.seasonDraft.useAll;
-          seasonalSheet();
+          seasonalSheet(trigger);
           break;
         case 'seasonal-scene': {
           captureSeasonForm();
@@ -7195,7 +7385,7 @@ html[lang="zh"] .ai-prompt .prompt-seasons .chip { font-size: 11.5px; }
           S.seasonDraft.memoryIds = S.seasonDraft.memoryIds || [];
           var at = S.seasonDraft.memoryIds.indexOf(sid);
           if (at >= 0) S.seasonDraft.memoryIds.splice(at, 1); else S.seasonDraft.memoryIds.push(sid);
-          seasonalSheet();
+          seasonalSheet(trigger);
           break;
         }
         case 'seasonal-submit': submitSeasonal(); break;
@@ -7297,7 +7487,7 @@ html[lang="zh"] .ai-prompt .prompt-seasons .chip { font-size: 11.5px; }
         case 'reset':
           confirmSheet(t('settings.resetConfirm'), resetDemo, t('common.delete'));
           break;
-        case 'another-memory': pickTodayMemory(); render(); break;
+        case 'another-memory': pickTodayMemory(); refreshTodayCard(); break;
         default: break;
       }
     });
