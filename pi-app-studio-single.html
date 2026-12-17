@@ -3276,7 +3276,7 @@ body[data-theme="global-starlight"] .badge.ai { color: #c3b2ff; border-color: rg
      [data-tip] 이 붙은 버튼을 터치하면 그 버튼의 실제 위치를 기준으로
      꼬리(화살표)가 달린 요약 말풍선을 띄웁니다. 화면 밖으로 나가지 않게
      좌우를 클램핑하고, 위 공간이 모자라면 아래에 붙입니다. */
-  var Tip = { node: null, timer: null, raf: 0, TTL: 2600, GAP: 10, PAD: 8, FALLBACK_W: 220, FALLBACK_H: 36 };
+  var Tip = { node: null, timer: null, raf: 0, TTL: 20000, GAP: 10, PAD: 8, FALLBACK_W: 220, FALLBACK_H: 36 };
 
   function tipText(target) {
     var key = target && target.getAttribute ? target.getAttribute('data-tip') : '';
