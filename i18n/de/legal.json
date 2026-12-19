@@ -1,0 +1,201 @@
+{
+ "privacy": {
+  "title": "Datenschutzerklärung",
+  "date": "16. Dezember 2026",
+  "langLabel": "Sprache",
+  "openApp": "Zurück zur App",
+  "otherTitle": "Nutzungsbedingungen",
+  "intro": "FOREVER FAMILY (Erinnerungsgarten) ist ein privater Ort für die Erinnerungen der Familie. Wir verwenden nur Ihre Pi-Anmeldedaten und die Gedenkstättendaten, die Sie selbst hochladen, und nur für Ihren Familienbereich. Wir verkaufen sie nie und geben sie nicht weiter.",
+  "sections": [
+   {
+    "h": "1. Was wir erheben",
+    "p": [
+     "Pi-Anmeldedaten: Ihre Pi-Benutzerkennung (uid) und Ihr Benutzername (username), die wir nur beim Anmelden mit Pi in Pi Browser erhalten.",
+     "Gedenkstättendaten, die Sie selbst hochladen: Foto- und Videodateien, Name, Beziehung, Geburts- und Sterbedatum sowie Worte des Gedenkens der Person oder des Haustiers, Bildunterschriften, Daten, Orte und Schlagwörter sowie Name und Nachricht im Gästebuch.",
+     "Zahlungsdaten: Pi-Zahlungskennung (paymentId), Transaktionsnummer (txid) und Status einer Premium-Zahlung. Kartennummern oder andere Zahlungsdaten erhalten wir nie.",
+     "Auf Ihrem Gerät gespeichert: Spracheinstellung, Demo-Benutzer-ID und Gedenkstättendaten, die in diesem Browser gespeichert sind."
+    ]
+   },
+   {
+    "h": "2. Wofür wir sie verwenden",
+    "p": [
+     "Nur zum Erstellen der Gedenkstätte und der Foto- und Videogalerie Ihrer Familie und zum Anzeigen von Erinnerungsvideos und Gästebüchern.",
+     "Wir verwenden sie nicht für Werbung, Profilbildung oder andere Zwecke."
+    ]
+   },
+   {
+    "h": "3. Kein Verkauf, keine Weitergabe",
+    "p": [
+     "Wir verkaufen, vermieten oder teilen keine personenbezogenen Daten, auch nicht für Werbung.",
+     "Zur Prüfung der Pi-Anmeldung und zur Freigabe von Zahlungen senden wir Ihr Pi-Zugangstoken oder Ihre Zahlungskennung an die Pi Platform API (api.minepi.com).",
+     "Schriftarten werden von Google Fonts und das Pi SDK von sdk.minepi.com geladen; diese Anfragen übermitteln grundlegende Informationen wie Ihre IP-Adresse an diese Dienste.",
+     "Wir geben nichts an andere weiter, außer wenn es gesetzlich vorgeschrieben ist."
+    ]
+   },
+   {
+    "h": "4. Wo und wie lange gespeichert",
+    "p": [
+     "Serverbetrieb: in data/db.json und data/uploads/ auf dem Server, der die App betreibt.",
+     "Lokaler Betrieb: ohne Server nur im Browserspeicher dieses Geräts (IndexedDB und localStorage).",
+     "Das Löschen einer Gedenkstätte löscht auch ihre Foto- und Videodateien, Erinnerungsvideos und das Gästebuch. Verlangen Sie die Löschung Ihres Kontos, löschen wir die Gedenkstättendaten dieses Kontos."
+    ]
+   },
+   {
+    "h": "5. Ihre Rechte",
+    "p": [
+     "Sie können Angaben der Gedenkstätte jederzeit bearbeiten und Foto- und Videodateien, Erinnerungsvideos und das Gästebuch in der App löschen.",
+     "Sie können Ihre Daten in den Einstellungen als JSON-Datei herunterladen („Meine Aufzeichnungen herunterladen“).",
+     "Für eine vollständige Löschung kontaktieren Sie uns unten; nach Bestätigung löschen wir sie."
+    ]
+   },
+   {
+    "h": "6. Wer eine Gedenkstätte sehen kann",
+    "p": [
+     "Für jede Gedenkstätte wählen Sie „Nur ich“ oder „Mit der Familie (alle mit dem Link)“; Standard ist „Nur ich“.",
+     "Eine Gedenkstätte „Mit der Familie“ kann von allen mit dem Link angesehen und ihr Gästebuch beschrieben werden."
+    ]
+   },
+   {
+    "h": "7. KI-Funktionen und externe Seiten",
+    "p": [
+     "Szenen mit dem Kennzeichen „KI-erfundene Erinnerungen“ werden in der App auf Ihrem Gerät gezeichnet; keine Fotos werden an einen externen KI-Dienst gesendet.",
+     "Die Links Canva, PixVerse, Vidu und KI-Seiten, die Sie selbst speichern, sind eigenständige Dienste, die Sie selbst besuchen. Diese App sendet ihnen keine Fotos oder personenbezogenen Daten, und es gelten deren eigene Bedingungen und Datenschutzerklärungen."
+    ]
+   },
+   {
+    "h": "8. Kinder",
+    "p": [
+     "Wir erheben wissentlich keine personenbezogenen Daten von Kindern unter 14 Jahren. Fügen Sie ein Kinderfoto zu einer Gedenkstätte hinzu, tun Sie dies mit Zustimmung der Erziehungsberechtigten."
+    ]
+   },
+   {
+    "h": "9. Änderungen dieser Erklärung",
+    "p": [
+     "Wenn sich diese Erklärung ändert, veröffentlichen wir die neue Fassung mit ihrem Gültigkeitsdatum in der App und unter /privacy. Wesentliche Änderungen werden auch in der App bekannt gegeben."
+    ]
+   },
+   {
+    "h": "10. Kontakt",
+    "p": [
+     "Anfragen zu Auskunft, Berichtigung oder Löschung personenbezogener Daten: {contact}"
+    ]
+   }
+  ],
+  "contactDefault": "die App-Kontaktperson, die für diese App in der Pi Developer Web Console (developers.minepi.com) eingetragen ist"
+ },
+ "terms": {
+  "title": "Nutzungsbedingungen",
+  "date": "16. Dezember 2026",
+  "langLabel": "Sprache",
+  "openApp": "Zurück zur App",
+  "otherTitle": "Datenschutzerklärung",
+  "intro": "Willkommen bei FOREVER FAMILY („FOREVER FAMILY“, „der Dienst“). Durch den Zugriff auf den Dienst oder seine Nutzung stimmen Sie diesen Bedingungen und unserer Datenschutzerklärung zu. Wenn Sie nicht zustimmen, nutzen Sie den Dienst bitte nicht.",
+  "sections": [
+   {
+    "h": "1. Zustimmung und Voraussetzungen",
+    "p": [
+     "Diese Bedingungen sind eine Vereinbarung zwischen Ihnen und dem Betreiber von FOREVER FAMILY („wir“).",
+     "Sie müssen rechtlich in der Lage sein, diesen Bedingungen zuzustimmen. Sind Sie minderjährig, nutzen Sie den Dienst mit Zustimmung der Erziehungsberechtigten.",
+     "Die Nutzung eines Pi Network-Kontos und einer Wallet unterliegt auch den eigenen Bedingungen von Pi Network."
+    ]
+   },
+   {
+    "h": "2. Der Dienst",
+    "p": [
+     "FOREVER FAMILY bietet private Gedenkstätten mit Foto- und Videogalerien, um Fotos, Videos und Geschichten von Familienmitgliedern und Haustieren zu bewahren und zu teilen.",
+     "Zu den Funktionen gehören Erinnerungsvideos, Gästebücher, auf Ihrem Gerät gezeichnete KI-erfundene Szenen und optionale Premium-Funktionen.",
+     "Wir können Funktionen hinzufügen, ändern oder einstellen und über wesentliche Änderungen in der App oder auf dieser Seite informieren. Bitte bewahren Sie eigene Kopien wichtiger Fotos und Aufzeichnungen auf."
+    ]
+   },
+   {
+    "h": "3. Pi-Konto und Sicherheit",
+    "p": [
+     "Sie nutzen den Dienst, indem Sie sich in Pi Browser mit Pi anmelden. Wir erhalten Ihre Pi-Benutzerkennung (uid) und Ihren Benutzernamen (username).",
+     "Sie sind verantwortlich für Ihr Pi-Konto, Ihre Wallet, Ihr Passwort und Ihre Authentifizierungsmethoden. Teilen Sie diese nicht und lassen Sie niemanden Ihr Konto nutzen.",
+     "Vermuten Sie eine unbefugte Nutzung Ihres Kontos, schützen Sie es nach den Verfahren von Pi Network und informieren Sie uns."
+    ]
+   },
+   {
+    "h": "4. Von Ihnen hochgeladene Inhalte",
+    "p": [
+     "Sie oder der ursprüngliche Rechteinhaber behalten alle Rechte an Fotos, Videos, Texten und Gästebucheinträgen, die Sie hochladen.",
+     "Sie erlauben uns, diese Inhalte nur so weit zu speichern, zu vervielfältigen, anzuzeigen und zu verarbeiten, wie es für den Dienst und die Anzeige für von Ihnen erlaubte Personen nötig ist.",
+     "Sie müssen die nötigen Rechte und Einwilligungen haben (einschließlich abgebildeter Personen, der Angehörigen Verstorbener und der Erziehungsberechtigten Minderjähriger) und dürfen nichts hochladen, was Privatsphäre, Recht am Bild, Ruf verletzt oder irreführend ist.",
+     "Auf Ihre Anfrage können wir Inhalte im Zusammenhang mit dem Dienst bearbeiten oder löschen."
+    ]
+   },
+   {
+    "h": "5. Unzulässige Nutzung",
+    "p": [
+     "Nutzen Sie den Dienst nicht für rechtswidrige, schädliche, diskriminierende, belästigende, hasserfüllte, sexuelle, betrügerische, täuschende oder rechtsverletzende Zwecke.",
+     "Greifen Sie nicht ohne Erlaubnis auf fremde Konten oder Gedenkstätten zu, überlasten oder stören Sie keine Server oder Netzwerke, umgehen Sie keine Sicherheitsvorkehrungen und sammeln oder kopieren Sie keine Daten in großem Umfang mit automatisierten Mitteln.",
+     "Kopieren, verändern, analysieren Sie nicht die Software des Dienstes und verkaufen Sie sie nicht ohne Erlaubnis weiter, und nutzen Sie den Dienst nicht zur Umgehung der Regeln von Pi Network.",
+     "Bei festgestellten Verstößen können wir Inhalte verbergen oder löschen und Ihren Zugang beschränken."
+    ]
+   },
+   {
+    "h": "6. Privatsphäre und Teilen",
+    "p": [
+     "Sie wählen für jede Gedenkstätte „Nur ich“ oder „Mit der Familie (alle mit dem Link)“. Standard ist „Nur ich“.",
+     "Eine Gedenkstätte „Mit der Familie“ kann von allen mit dem Link angesehen und ihr Gästebuch beschrieben werden. Sie sind dafür verantwortlich, wem Sie den Link teilen.",
+     "Unsere Datenschutzerklärung gilt zusammen mit diesen Bedingungen. Bei Widersprüchen zu personenbezogenen Daten geht die Datenschutzerklärung vor."
+    ]
+   },
+   {
+    "h": "7. Eigentum und geistiges Eigentum",
+    "p": [
+     "Bildschirme, Gestaltung, Software, Texte, Marken und Logos des Dienstes gehören uns oder ihren rechtmäßigen Inhabern. Sie erhalten nur ein beschränktes, persönliches und nicht gewerbliches Nutzungsrecht.",
+     "Beispiel-Gedenkstätten und von uns bereitgestellte Bilder sind ebenso geschützt und dürfen ohne unsere Erlaubnis nicht kommerziell kopiert, verkauft oder verbreitet werden.",
+     "Wir dürfen Ihr Feedback ohne Geheimhaltungspflicht zur Verbesserung des Dienstes nutzen; Ihre Rechte an Ihren eigenen Inhalten ändern sich dadurch nicht."
+    ]
+   },
+   {
+    "h": "8. Premium-Funktionen und Pi-Zahlungen",
+    "p": [
+     "Einige Funktionen sind optionale Premium-Funktionen, die mit Pi bezahlt werden. Preise, Zahlungsarten und Bedingungen richten sich nach dem Zahlungsbildschirm und den Regeln von Pi Network.",
+     "Wir erhalten keine Kartennummern oder andere Zahlungsdaten; Pi Network wickelt Pi-Zahlungen ab.",
+     "Premium-Funktionen sind digital. Soweit nicht gesetzlich oder durch Pi Network anders geregelt, werden für einen Zeitraum bereits bezahlte Entgelte nicht erstattet.",
+     "Vermuten Sie einen Zahlungsfehler oder eine Doppelbelastung, prüfen Sie Ihre Zahlungsübersicht und kontaktieren Sie uns unten. Bestätigte Fehler korrigieren wir angemessen.",
+     "Wir können Inhalt oder Preis von Premium-Funktionen für die Zukunft ändern; eine Preisänderung gilt nicht rückwirkend für einen bereits bezahlten Zeitraum."
+    ]
+   },
+   {
+    "h": "9. Dienste und Links Dritter",
+    "p": [
+     "Pi-Anmeldung und -Zahlungen werden von Pi Network bereitgestellt und unterliegen dessen Bedingungen und Datenschutzerklärung. Andere externe Dienste wie Schriftarten folgen ihren eigenen Richtlinien.",
+     "Canva, PixVerse, Vidu, von Ihnen gespeicherte KI-Seiten und ähnliche in der App gezeigte Seiten sind eigenständige Seiten, die Sie selbst besuchen. Wir haften nicht für deren Inhalte, Nutzung oder Verfügbarkeit.",
+     "Bitte prüfen Sie Bedingungen und Datenschutzerklärung einer Drittseite, bevor Sie sie nutzen."
+    ]
+   },
+   {
+    "h": "10. Verfügbarkeit und Haftungsbeschränkung",
+    "p": [
+     "Der Dienst wird „wie besehen“ und „wie verfügbar“ bereitgestellt. Wir garantieren keinen unterbrechungs- oder fehlerfreien Betrieb und keine dauerhafte Speicherung von Daten.",
+     "Wir können den Dienst wegen Wartung, Systemausfall, Kommunikationsproblemen oder Umständen bei Pi Network oder unserem Hosting-Anbieter vorübergehend einstellen.",
+     "Soweit gesetzlich zulässig, haften wir nicht für Schäden durch Ereignisse außerhalb unseres Einflusses, durch Ihre Nachlässigkeit bei Gerät oder Konto, durch Dienste Dritter oder durch von Ihnen geteilte Links.",
+     "Soweit gesetzlich maximal zulässig, haften wir nicht für mittelbare, besondere oder Strafschäden oder für Daten- oder Gewinnverluste. Unsere Gesamthaftung für einen Anspruch übersteigt nicht den Betrag, den Sie uns für den Dienst in den 12 Monaten vor dem Anspruch tatsächlich gezahlt haben; bei kostenloser Nutzung kann dieser null sein.",
+     "Diese Regelung beschränkt keine Rechte, die Ihnen zwingende Verbraucherschutzgesetze gewähren."
+    ]
+   },
+   {
+    "h": "11. Sperrung und Kündigung",
+    "p": [
+     "Sie können die Nutzung des Dienstes jederzeit beenden und Gedenkstätten oder Inhalte in der App löschen.",
+     "Wir können Inhalte verbergen oder Ihren Zugang im nötigen Umfang beschränken oder beenden, wenn Sie diese Bedingungen schwer verletzen oder ein rechtliches oder Sicherheitsrisiko besteht.",
+     "Regelungen, die ihrem Wesen nach nach Beendigung fortgelten sollen, insbesondere die Abschnitte 4, 7, 8, 10 und 12, gelten weiter.",
+     "Löschung und Aufbewahrung von Daten richten sich nach der Datenschutzerklärung."
+    ]
+   },
+   {
+    "h": "12. Änderungen, geltendes Recht und Kontakt",
+    "p": [
+     "Wir können diese Bedingungen bei Bedarf aktualisieren. Aktualisierte Bedingungen werden auf dieser Seite mit ihrem Gültigkeitsdatum veröffentlicht; wesentliche Änderungen werden auch in der App bekannt gegeben.",
+     "Nutzen Sie den Dienst nach dem Gültigkeitsdatum weiter, stimmen Sie den aktualisierten Bedingungen zu. Wenn nicht, können Sie die Nutzung beenden und Ihre Inhalte löschen.",
+     "Diese Bedingungen unterliegen dem Recht der Republik Korea. Die Parteien werden zunächst versuchen, Streitigkeiten in gutem Glauben beizulegen; gelingt dies nicht, unterwerfen sie sich den zuständigen Gerichten der Republik Korea. Gewährt das Recht Ihres Wohnsitzes Verbrauchern stärkeren Schutz, gilt dieser Schutz.",
+     "Fragen zu diesen Bedingungen: {contact}"
+    ]
+   }
+  ],
+  "contactDefault": "die App-Kontaktperson, die für diese App in der Pi Developer Web Console (developers.minepi.com) eingetragen ist"
+ }
+}

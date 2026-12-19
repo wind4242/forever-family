@@ -1,0 +1,201 @@
+{
+ "privacy": {
+  "title": "Integritetspolicy",
+  "date": "16 december 2026",
+  "langLabel": "Språk",
+  "openApp": "Tillbaka till appen",
+  "otherTitle": "Användarvillkor",
+  "intro": "FOREVER FAMILY (Minnesträdgården) är en privat plats för familjens minnen. Vi använder bara dina Pi-inloggningsuppgifter och de minnesdata du själv laddar upp, och bara för att driva din familjs yta. Vi säljer eller för över dem aldrig.",
+  "sections": [
+   {
+    "h": "1. Vad vi samlar in",
+    "p": [
+     "Pi-inloggningsuppgifter: ditt Pi-användar-id (uid) och användarnamn (username), som tas emot bara när du loggar in med Pi i Pi Browser.",
+     "Minnesdata som du själv laddar upp: foto- och videofiler, den ihågkomnas namn, relation, födelse- och dödsdatum och minnesord, fotobildtexter, datum, platser och taggar, samt namn och meddelande som du lämnar i gästboken.",
+     "Betalningsuppgifter: Pi-betalnings-id (paymentId), transaktionsnummer (txid) och status för en premiumbetalning. Vi tar aldrig emot kortnummer eller andra betalningsuppgifter.",
+     "Sparat på din enhet: språkinställning, demo-användar-id och minnesdata som sparats i den här webbläsaren."
+    ]
+   },
+   {
+    "h": "2. Vad vi använder det till",
+    "p": [
+     "Bara för att skapa minnesmärket och foto- och videogalleriet för din familj och för att visa minnesvideor och gästböcker.",
+     "Vi använder det inte för reklam, profilering eller något annat ändamål."
+    ]
+   },
+   {
+    "h": "3. Ingen försäljning, inget delande",
+    "p": [
+     "Vi säljer, hyr ut eller delar inte personuppgifter, inte heller för reklam.",
+     "För att verifiera Pi-inloggning och godkänna betalningar skickar vi din Pi-åtkomsttoken eller ditt betalnings-id till Pi Platform API (api.minepi.com).",
+     "Skärmsnittstypsnitt laddas från Google Fonts och Pi SDK från sdk.minepi.com; dessa förfrågningar skickar grundläggande information som din IP-adress till tjänsterna.",
+     "Vi för inte över något till någon annan utom när lagen kräver det."
+    ]
+   },
+   {
+    "h": "4. Var och hur länge det sparas",
+    "p": [
+     "Serverläge: i data/db.json och data/uploads/ på servern som kör appen.",
+     "Lokalt läge: utan server bara i enhetens webbläsarlagring (IndexedDB och localStorage).",
+     "När ett minnesmärke raderas raderas också dess foto- och videofiler, minnesvideor och gästbok. Om du ber om att kontot raderas raderar vi minnesdata för kontot."
+    ]
+   },
+   {
+    "h": "5. Dina rättigheter",
+    "p": [
+     "Du kan när som helst ändra minnesmärkets uppgifter och radera foto- och videofiler, minnesvideor och gästbok i appen.",
+     "Du kan ladda ner dina data som en JSON-fil i Inställningar (”Ladda ner mina uppgifter”).",
+     "Vill du radera allt kontaktar du oss nedan så raderar vi efter bekräftelse."
+    ]
+   },
+   {
+    "h": "6. Vem som kan se ett minnesmärke",
+    "p": [
+     "Varje minnesmärke ställs in på ”Bara jag” eller ”Med familjen (alla med länken)”; standard är ”Bara jag”.",
+     "Ett minnesmärke med ”Med familjen” kan ses och dess gästbok skrivas i av alla med länken."
+    ]
+   },
+   {
+    "h": "7. AI-funktioner och externa sajter",
+    "p": [
+     "Scener märkta ”AI-föreställda minnen” ritas i appen på din enhet; inga foton skickas till en extern AI-tjänst.",
+     "Länkarna Canva, PixVerse, Vidu och AI-sajter du själv sparar är separata tjänster som du besöker själv. Appen skickar inga foton eller personuppgifter dit och deras egna villkor och policyer gäller."
+    ]
+   },
+   {
+    "h": "8. Barn",
+    "p": [
+     "Vi samlar inte medvetet in personuppgifter från barn under 14 år. Lägger du till ett barns foto i ett minnesmärke ska du ha vårdnadshavarens samtycke."
+    ]
+   },
+   {
+    "h": "9. Ändringar i policyn",
+    "p": [
+     "Om policyn ändras publicerar vi den nya versionen med gällandedatum i appen och på /privacy. Viktiga ändringar meddelas också i appen."
+    ]
+   },
+   {
+    "h": "10. Kontakt",
+    "p": [
+     "Begäran om att se, rätta eller radera personuppgifter: {contact}"
+    ]
+   }
+  ],
+  "contactDefault": "appens kontakt som anges i Pi Developer Web Console (developers.minepi.com)"
+ },
+ "terms": {
+  "title": "Användarvillkor",
+  "date": "16 december 2026",
+  "langLabel": "Språk",
+  "openApp": "Tillbaka till appen",
+  "otherTitle": "Integritetspolicy",
+  "intro": "Välkommen till FOREVER FAMILY (”FOREVER FAMILY”, ”Tjänsten”). Genom att öppna eller använda Tjänsten godkänner du dessa Villkor och vår Integritetspolicy. Om du inte godkänner dem ska du inte använda Tjänsten.",
+  "sections": [
+   {
+    "h": "1. Godkännande och behörighet",
+    "p": [
+     "Dessa Villkor är ett avtal mellan dig och den som driver FOREVER FAMILY (”vi”).",
+     "Du måste ha rättslig förmåga att godkänna Villkoren. Är du minderårig ska du använda Tjänsten med vårdnadshavarens samtycke.",
+     "Användning av ett Pi Network-konto och en plånbok styrs också av Pi Networks egna villkor."
+    ]
+   },
+   {
+    "h": "2. Tjänsten",
+    "p": [
+     "FOREVER FAMILY erbjuder privata minnesmärken med foto- och videogallerier för att bevara och dela foton, videor och berättelser om familjemedlemmar och husdjur.",
+     "Funktioner omfattar minnesvideor, gästböcker, AI-föreställda scener som ritas på din enhet och valfria premiumfunktioner.",
+     "Vi kan lägga till, ändra eller avveckla funktioner och meddelar viktiga ändringar i appen eller på den här sidan. Behåll egna kopior av viktiga foton och anteckningar."
+    ]
+   },
+   {
+    "h": "3. Pi-konto och säkerhet",
+    "p": [
+     "Du använder Tjänsten genom att logga in med Pi i Pi Browser. Vi tar emot ditt Pi-användar-id (uid) och användarnamn (username).",
+     "Du ansvarar för ditt Pi-konto, din plånbok, ditt lösenord och dina autentiseringsmetoder. Dela dem inte och låt ingen annan använda ditt konto.",
+     "Om du misstänker att kontot använts utan tillstånd ska du skydda det via Pi Networks rutiner och kontakta oss."
+    ]
+   },
+   {
+    "h": "4. Innehåll du laddar upp",
+    "p": [
+     "Du eller den ursprungliga rättighetshavaren behåller alla rättigheter till foton, videor, texter och gästboksinlägg som du laddar upp.",
+     "Du ger oss tillstånd att lagra, kopiera, visa och behandla innehållet bara i den mån det behövs för att tillhandahålla Tjänsten och visa det för dem du tillåter.",
+     "Du måste ha de rättigheter och samtycken som krävs (inklusive personer på foton, avlidnas familjer och minderårigas vårdnadshavare) och får inte ladda upp något som kränker integritet, rätt till egen bild, anseende eller är vilseledande.",
+     "Vi kan ändra eller radera innehåll på din begäran i samband med Tjänsten."
+    ]
+   },
+   {
+    "h": "5. Otillåten användning",
+    "p": [
+     "Använd inte Tjänsten för olagliga, skadliga, diskriminerande, trakasserande, hatiska, sexuella, bedrägliga, identitetsutgivande eller rättighetskränkande ändamål.",
+     "Öppna inte någon annans konto eller minnesmärke utan tillstånd, överbelasta eller stör inte servrar eller nätverk, kringgå inte säkerhet och samla inte in eller kopiera data i stor skala med automatiska medel.",
+     "Kopiera, ändra, bakåtkompilera eller sälj inte om Tjänstens programvara utan tillstånd och använd inte Tjänsten för att bryta mot Pi Networks regler.",
+     "Om vi upptäcker en överträdelse kan vi dölja eller radera innehåll och begränsa din åtkomst."
+    ]
+   },
+   {
+    "h": "6. Integritet och delning",
+    "p": [
+     "Du väljer om varje minnesmärke ska vara ”Bara jag” eller ”Med familjen (alla med länken)”. Standard är ”Bara jag”.",
+     "Ett minnesmärke med ”Med familjen” kan ses och dess gästbok skrivas i av alla med länken. Du ansvarar för vem du delar länken med.",
+     "Vår Integritetspolicy gäller tillsammans med dessa Villkor. Vid konflikt om personuppgifter gäller Integritetspolicyn."
+    ]
+   },
+   {
+    "h": "7. Ägande och immateriella rättigheter",
+    "p": [
+     "Tjänstens skärmar, design, programvara, text, varumärken och logotyper tillhör oss eller deras rättmätiga ägare. Du får bara en begränsad, personlig och icke-kommersiell rätt att använda Tjänsten.",
+     "Exempelminnesmärken och bilder som vi tillhandahåller skyddas på samma sätt och får inte kopieras, säljas eller spridas kommersiellt utan vårt tillstånd.",
+     "Vi får använda din återkoppling utan sekretessplikt för att förbättra Tjänsten, men dina rättigheter till ditt eget innehåll ändras inte."
+    ]
+   },
+   {
+    "h": "8. Premiumfunktioner och Pi-betalningar",
+    "p": [
+     "Vissa funktioner är valfria premiumfunktioner som betalas med Pi. Priser, betalningssätt och villkor följer betalningssidan och Pi Networks regler.",
+     "Vi tar inte emot kortnummer eller andra betalningsuppgifter; Pi Network hanterar Pi-betalningar.",
+     "Premiumfunktioner är digitala. Om inte lag eller Pi Networks regler kräver annat återbetalas inte avgifter som redan betalats för en period.",
+     "Om du misstänker ett betalningsfel eller en dubbeldebitering, kontrollera din betalningshistorik och kontakta oss nedan. Vi rättar rimligen varje fel vi kan bekräfta.",
+     "Vi kan ändra innehållet i eller priset för premiumfunktioner i framtiden; en prisändring gäller inte retroaktivt för en period som redan betalats."
+    ]
+   },
+   {
+    "h": "9. Tredjepartstjänster och länkar",
+    "p": [
+     "Pi-inloggning och -betalningar tillhandahålls av Pi Network och styrs av dess villkor och integritetspolicy. Andra externa tjänster som skärmsnittstypsnitt följer sina egna policyer.",
+     "Canva, PixVerse, Vidu, AI-sajter du själv sparar och liknande sajter som visas i appen är separata sajter som du besöker själv. Vi ansvarar inte för deras innehåll, användning eller tillgänglighet.",
+     "Läs en tredjepartssajts villkor och integritetspolicy innan du använder den."
+    ]
+   },
+   {
+    "h": "10. Tillgänglighet och ansvarsbegränsning",
+    "p": [
+     "Tjänsten tillhandahålls ”i befintligt skick” och ”enligt tillgänglighet”. Vi garanterar inte oavbruten eller felfri drift eller permanent lagring av data.",
+     "Vi kan stänga av Tjänsten för underhåll, systemfel, kommunikationsproblem eller förhållanden hos Pi Network eller vår leverantör av webbhotell.",
+     "I den mån lagen tillåter ansvarar vi inte för skada som orsakats av händelser utanför vår kontroll, din oaktsamhet att sköta enheten eller kontot, tredjepartstjänster eller länkar du delar.",
+     "I den största utsträckning lagen tillåter ansvarar vi inte för indirekta, särskilda eller straffliknande skador eller för förlorad data eller vinst. Vårt sammanlagda ansvar för ett krav överstiger inte det belopp du faktiskt betalat oss för Tjänsten under de 12 månaderna före kravet, vilket kan vara noll för gratis användning.",
+     "Denna punkt begränsar inte rättigheter du har enligt tvingande konsumentskyddslagar."
+    ]
+   },
+   {
+    "h": "11. Begränsning och avslutande",
+    "p": [
+     "Du kan när som helst sluta använda Tjänsten och radera minnesmärken eller innehåll i appen.",
+     "Vi kan dölja innehåll eller begränsa eller avsluta din åtkomst i den mån det behövs om du allvarligt bryter mot dessa Villkor eller om det finns en rättslig eller säkerhetsmässig risk.",
+     "Punkter som till sin natur ska överleva avslutandet, inklusive punkterna 4, 7, 8, 10 och 12, fortsätter att gälla.",
+     "Radering och lagring av data följer Integritetspolicyn."
+    ]
+   },
+   {
+    "h": "12. Ändringar, tillämplig lag och kontakt",
+    "p": [
+     "Vi kan uppdatera dessa Villkor vid behov. Uppdaterade Villkor publiceras på den här sidan med gällandedatum och viktiga ändringar meddelas också i appen.",
+     "Om du fortsätter använda Tjänsten efter gällandedatumet accepterar du de uppdaterade Villkoren. Om du inte godkänner dem kan du sluta använda Tjänsten och radera ditt innehåll.",
+     "Dessa Villkor styrs av lagarna i Republiken Korea. Parterna ska först försöka lösa tvister i god tro; om det misslyckas hänvisas de till behöriga domstolar i Republiken Korea. Om lagen i ditt hemland ger konsumenter starkare skydd gäller det skyddet.",
+     "Frågor om dessa Villkor: {contact}"
+    ]
+   }
+  ],
+  "contactDefault": "appens kontakt som anges i Pi Developer Web Console (developers.minepi.com)"
+ }
+}

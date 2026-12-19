@@ -1,0 +1,201 @@
+{
+ "privacy": {
+  "title": "Politica de confidențialitate",
+  "date": "16 decembrie 2026",
+  "langLabel": "Limbă",
+  "openApp": "Înapoi în aplicație",
+  "otherTitle": "Termeni și condiții",
+  "intro": "FOREVER FAMILY (Grădina Amintirilor) este un loc privat pentru amintirile familiei. Folosim doar datele tale de conectare Pi și datele memorialului pe care le încarci singur, și numai pentru a-ți funcționa spațiul familiei. Nu le vindem și nu le transmitem altcuiva.",
+  "sections": [
+   {
+    "h": "1. Ce colectăm",
+    "p": [
+     "Date de conectare Pi: identificatorul de utilizator Pi (uid) și numele de utilizator (username), primite doar când te conectezi cu Pi în Pi Browser.",
+     "Datele memorialului pe care le încarci singur: fișiere foto și video, numele, relația, datele nașterii și decesului și cuvintele de aducere aminte ale persoanei sau animalului de companie, descrierile fotografiilor, datele, locurile și etichetele, precum și numele și mesajul lăsat în cartea de oaspeți.",
+     "Înregistrări de plată: identificatorul plății Pi (paymentId), numărul tranzacției (txid) și starea unei plăți premium. Nu primim niciodată numere de card sau alte date de plată.",
+     "Stocate pe dispozitivul tău: setarea limbii, id-ul utilizatorului demo și datele memorialelor salvate în acest browser."
+    ]
+   },
+   {
+    "h": "2. În ce scop le folosim",
+    "p": [
+     "Doar pentru a crea memorialul și galeria foto și video a familiei tale și pentru a afișa videoclipurile cu amintiri și cărțile de oaspeți.",
+     "Nu le folosim pentru publicitate, profilare sau orice alt scop."
+    ]
+   },
+   {
+    "h": "3. Fără vânzare, fără partajare",
+    "p": [
+     "Nu vindem, nu închiriem și nu partajăm nicio informație personală, inclusiv în scop publicitar.",
+     "Pentru a verifica conectarea Pi și a aproba plățile, trimitem tokenul tău de acces Pi sau identificatorul plății către Pi Platform API (api.minepi.com).",
+     "Fonturile ecranului sunt încărcate de la Google Fonts, iar Pi SDK de la sdk.minepi.com; aceste cereri transmit serviciilor respective informații de bază, precum adresa ta IP.",
+     "Nu transmitem nimic altcuiva, cu excepția cazurilor cerute de lege."
+    ]
+   },
+   {
+    "h": "4. Unde și cât timp se păstrează",
+    "p": [
+     "Modul server: în data/db.json și data/uploads/ pe serverul care găzduiește aplicația.",
+     "Modul local: când nu se folosește serverul, doar în stocarea browserului acestui dispozitiv (IndexedDB și localStorage).",
+     "Ștergerea unui memorial șterge și fișierele foto și video, videoclipurile cu amintiri și cartea de oaspeți a acestuia. Dacă ceri ștergerea contului, ștergem datele memorialelor acelui cont."
+    ]
+   },
+   {
+    "h": "5. Drepturile tale",
+    "p": [
+     "Poți modifica oricând informațiile memorialului și poți șterge fișierele foto și video, videoclipurile cu amintiri și cartea de oaspeți din aplicație.",
+     "Poți descărca datele tale ca fișier JSON din Setări („Descarcă înregistrările mele”).",
+     "Pentru a șterge totul, contactează-ne mai jos și vom șterge după confirmare."
+    ]
+   },
+   {
+    "h": "6. Cine poate vedea un memorial",
+    "p": [
+     "Fiecare memorial este setat „Doar eu” sau „Familie (oricine are linkul)”; implicit este „Doar eu”.",
+     "Un memorial „Familie” poate fi vizualizat și cartea sa de oaspeți completată de oricine are linkul."
+    ]
+   },
+   {
+    "h": "7. Funcții AI și site-uri externe",
+    "p": [
+     "Scenele marcate „Amintiri imaginare AI” sunt desenate în aplicație pe dispozitivul tău; nicio fotografie nu este trimisă unui serviciu AI extern.",
+     "Linkurile Canva, PixVerse, Vidu și site-urile AI pe care le salvezi singur sunt servicii separate pe care le vizitezi singur. Această aplicație nu trimite fotografii sau informații personale către ele, iar termenii și politicile lor se aplică."
+    ]
+   },
+   {
+    "h": "8. Copii",
+    "p": [
+     "Nu colectăm cu știință informații personale de la copiii sub 14 ani. Dacă adaugi o fotografie a unui copil într-un memorial, fă-o cu acordul tutorelui."
+    ]
+   },
+   {
+    "h": "9. Modificări ale politicii",
+    "p": [
+     "Dacă această politică se schimbă, publicăm versiunea nouă cu data intrării în vigoare în aplicație și la /privacy. Modificările importante sunt anunțate și în aplicație."
+    ]
+   },
+   {
+    "h": "10. Contact",
+    "p": [
+     "Cereri de accesare, corectare sau ștergere a informațiilor personale: {contact}"
+    ]
+   }
+  ],
+  "contactDefault": "persoana de contact a aplicației înregistrată în Pi Developer Web Console (developers.minepi.com)"
+ },
+ "terms": {
+  "title": "Termeni și condiții",
+  "date": "16 decembrie 2026",
+  "langLabel": "Limbă",
+  "openApp": "Înapoi în aplicație",
+  "otherTitle": "Politica de confidențialitate",
+  "intro": "Bine ai venit la FOREVER FAMILY („FOREVER FAMILY”, „Serviciul”). Accesând sau folosind Serviciul, ești de acord cu acești Termeni și cu Politica noastră de confidențialitate. Dacă nu ești de acord, te rugăm să nu folosești Serviciul.",
+  "sections": [
+   {
+    "h": "1. Acord și eligibilitate",
+    "p": [
+     "Acești Termeni sunt un acord între tine și operatorul FOREVER FAMILY („noi”).",
+     "Trebuie să ai capacitatea legală de a accepta acești Termeni. Dacă ești minor, folosește Serviciul cu acordul tutorelui.",
+     "Folosirea unui cont și portofel Pi Network este guvernată și de termenii proprii ai Pi Network."
+    ]
+   },
+   {
+    "h": "2. Serviciul",
+    "p": [
+     "FOREVER FAMILY oferă memoriale private cu galerii foto și video pentru păstrarea și partajarea fotografiilor, videoclipurilor și poveștilor membrilor familiei și animalelor de companie.",
+     "Funcțiile includ videoclipuri cu amintiri, cărți de oaspeți, scene imaginare AI desenate pe dispozitivul tău și funcții premium opționale.",
+     "Putem adăuga, modifica sau întrerupe funcții și vom anunța modificările importante în aplicație sau pe această pagină. Păstrează-ți propriile copii ale fotografiilor și însemnărilor importante."
+    ]
+   },
+   {
+    "h": "3. Contul Pi și securitatea",
+    "p": [
+     "Folosești Serviciul conectându-te cu Pi în Pi Browser. Primim identificatorul tău de utilizator Pi (uid) și numele de utilizator (username).",
+     "Ești responsabil pentru contul, portofelul, parola și metodele de autentificare Pi. Nu le împărtăși și nu lăsa pe altcineva să folosească contul tău.",
+     "Dacă bănuiești că contul tău a fost folosit fără permisiune, protejează-l prin procedurile Pi Network și contactează-ne."
+    ]
+   },
+   {
+    "h": "4. Conținutul pe care îl încarci",
+    "p": [
+     "Tu sau deținătorul original al drepturilor păstrezi toate drepturile asupra fotografiilor, videoclipurilor, textelor și mesajelor din cartea de oaspeți pe care le încarci.",
+     "Ne dai permisiunea de a stoca, copia, afișa și prelucra acest conținut doar atât cât este necesar pentru a oferi Serviciul și a-l arăta persoanelor pe care le permiți.",
+     "Trebuie să ai drepturile și acordurile necesare pentru a încărca conținut (inclusiv persoanele din fotografii, familiile celui decedat și tutorii minorilor) și nu trebuie să încarci nimic care încalcă intimitatea, dreptul la imagine, reputația sau care induce în eroare.",
+     "Putem edita sau șterge conținut la cererea ta în legătură cu Serviciul."
+    ]
+   },
+   {
+    "h": "5. Utilizare interzisă",
+    "p": [
+     "Nu folosi Serviciul în scopuri ilegale, dăunătoare, discriminatorii, de hărțuire, instigare la ură, sexuale, frauduloase, de uzurpare a identității sau de încălcare a drepturilor altora.",
+     "Nu accesa contul sau memorialul altcuiva fără permisiune, nu supraîncărca și nu perturba serverele sau rețelele, nu ocoli securitatea și nu extrage sau copia date în masă prin mijloace automate.",
+     "Nu copia, modifica, decompila sau revinde software-ul Serviciului fără permisiune și nu folosi Serviciul pentru a încălca regulile Pi Network.",
+     "Dacă constatăm o încălcare, putem ascunde sau șterge conținutul și îți putem restricționa accesul."
+    ]
+   },
+   {
+    "h": "6. Confidențialitate și partajare",
+    "p": [
+     "Tu alegi pentru fiecare memorial dacă este „Doar eu” sau „Familie (oricine are linkul)”. Implicit este „Doar eu”.",
+     "Un memorial „Familie” poate fi vizualizat și cartea sa de oaspeți completată de oricine are linkul. Ești responsabil cu cine partajezi linkul.",
+     "Politica de confidențialitate se aplică împreună cu acești Termeni. În caz de conflict privind informațiile personale, prevalează Politica de confidențialitate."
+    ]
+   },
+   {
+    "h": "7. Proprietate și drepturi de autor",
+    "p": [
+     "Ecranele, designul, software-ul, textele, mărcile și logo-urile Serviciului aparțin nouă sau deținătorilor de drepturi. Primești doar un drept limitat, personal și necomercial de a folosi Serviciul.",
+     "Memorialele exemplu și imaginile pe care le oferim sunt protejate la fel și nu pot fi copiate, vândute sau distribuite comercial fără permisiunea noastră.",
+     "Putem folosi sugestiile tale fără obligație de confidențialitate pentru a îmbunătăți Serviciul, dar drepturile tale asupra propriului conținut nu se schimbă."
+    ]
+   },
+   {
+    "h": "8. Funcții premium și plăți Pi",
+    "p": [
+     "Unele funcții sunt premium opționale, plătite cu Pi. Prețurile, metodele și condițiile urmează ecranul de plată și regulile Pi Network.",
+     "Nu primim numere de card sau alte date de plată; Pi Network se ocupă de procesarea plăților Pi.",
+     "Funcțiile premium sunt digitale. Cu excepția cazurilor cerute de lege sau de regulile Pi Network, taxele plătite deja pentru o perioadă nu se rambursează.",
+     "Dacă bănuiești o eroare de plată sau o plată dublă, verifică istoricul plăților și contactează-ne mai jos. Vom corecta în mod rezonabil orice eroare confirmată.",
+     "Putem modifica conținutul sau prețurile funcțiilor premium pentru viitor; modificarea prețului nu se aplică retroactiv perioadei deja plătite."
+    ]
+   },
+   {
+    "h": "9. Servicii și linkuri terțe",
+    "p": [
+     "Conectarea și plățile Pi sunt oferite de Pi Network și se supun termenilor și politicii sale de confidențialitate. Alte servicii externe, cum ar fi fonturile ecranului, urmează propriile politici.",
+     "Canva, PixVerse, Vidu, site-urile AI pe care le salvezi singur și site-urile similare afișate în aplicație sunt site-uri separate pe care le vizitezi singur. Nu răspundem pentru conținutul, folosirea sau indisponibilitatea lor.",
+     "Te rugăm să verifici termenii și politica de confidențialitate ale unui site terț înainte de a-l folosi."
+    ]
+   },
+   {
+    "h": "10. Disponibilitate și limitarea răspunderii",
+    "p": [
+     "Serviciul este oferit „așa cum este” și „în funcție de disponibilitate”. Nu garantăm funcționarea neîntreruptă sau fără erori ori păstrarea permanentă a datelor.",
+     "Putem suspenda Serviciul pentru mentenanță, defecțiuni de sistem, probleme de comunicații sau împrejurări ale Pi Network ori ale furnizorului de găzduire.",
+     "În limitele permise de lege, nu răspundem pentru daune cauzate de evenimente aflate în afara controlului nostru, de neglijența ta în administrarea dispozitivului sau contului, de servicii terțe sau de linkurile pe care le partajezi.",
+     "În limitele maxime permise de lege, nu răspundem pentru daune indirecte, speciale sau punitive ori pentru pierderea datelor sau a profiturilor. Răspunderea noastră totală pentru o pretenție nu depășește suma pe care ne-ai plătit-o efectiv pentru Serviciu în cele 12 luni dinaintea pretenției, care poate fi zero pentru folosirea gratuită.",
+     "Această secțiune nu limitează drepturile pe care ți le acordă legile obligatorii de protecție a consumatorilor."
+    ]
+   },
+   {
+    "h": "11. Suspendare și încetare",
+    "p": [
+     "Poți înceta oricând folosirea Serviciului și poți șterge memoriale sau conținut din aplicație.",
+     "Putem ascunde conținutul sau îți putem restricționa ori încheia accesul, în măsura necesară, dacă încalci grav acești Termeni sau dacă există un risc legal sau de securitate.",
+     "Secțiunile care prin natura lor trebuie să supraviețuiască încetării, inclusiv secțiunile 4, 7, 8, 10 și 12, continuă să se aplice.",
+     "Ștergerea și păstrarea datelor urmează Politica de confidențialitate."
+    ]
+   },
+   {
+    "h": "12. Modificări, lege aplicabilă și contact",
+    "p": [
+     "Putem actualiza acești Termeni când este necesar. Termenii actualizați sunt publicați pe această pagină cu data intrării în vigoare, iar modificările importante sunt anunțate și în aplicație.",
+     "Dacă continui să folosești Serviciul după data intrării în vigoare, accepți Termenii actualizați. Dacă nu ești de acord, poți înceta folosirea și îți poți șterge conținutul.",
+     "Acești Termeni sunt guvernați de legile Republicii Coreea. Părțile vor încerca mai întâi să soluționeze disputele cu bună-credință; dacă nu se rezolvă, se vor supune instanțelor competente din Republica Coreea. Dacă legea reședinței tale oferă consumatorilor o protecție mai puternică, acea protecție se aplică.",
+     "Întrebări despre acești Termeni: {contact}"
+    ]
+   }
+  ],
+  "contactDefault": "persoana de contact a aplicației înregistrată în Pi Developer Web Console (developers.minepi.com)"
+ }
+}

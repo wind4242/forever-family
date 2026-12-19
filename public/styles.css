@@ -204,7 +204,7 @@ p { margin: 0; }
 }
 .mlist { display: grid; gap: 12px; }
 .mcard {
-  display: flex; gap: 12px; align-items: stretch; text-align: left; width: 100%;
+  display: flex; gap: 12px; align-items: stretch; text-align: start; width: 100%;
   background: var(--surface); border: 1px solid var(--line); border-radius: 18px;
   padding: 10px; box-shadow: 0 6px 20px rgba(0,0,0,.05);
 }
@@ -359,7 +359,7 @@ textarea { resize: vertical; min-height: 90px; line-height: 1.65; }
 /* 테마 선택 */
 .theme-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
 .theme-opt {
-  position: relative; text-align: left; padding: 12px; border-radius: 14px;
+  position: relative; text-align: start; padding: 12px; border-radius: 14px;
   border: 1.5px solid var(--line); background: var(--surface-solid); overflow: hidden;
 }
 .theme-opt .sw {
@@ -370,7 +370,7 @@ textarea { resize: vertical; min-height: 90px; line-height: 1.65; }
 
 /* 공개 범위 */
 .vis-opt {
-  display: flex; gap: 10px; align-items: flex-start; text-align: left; width: 100%;
+  display: flex; gap: 10px; align-items: flex-start; text-align: start; width: 100%;
   padding: 13px; border-radius: 14px; border: 1.5px solid var(--line);
   background: var(--surface-solid); margin-bottom: 8px;
 }
@@ -401,17 +401,51 @@ textarea { resize: vertical; min-height: 90px; line-height: 1.65; }
 .settings-group h3 { font-size: 13px; letter-spacing: .04em; color: var(--ink-soft); font-family: var(--font-sans); margin: 0 4px 8px; }
 .row {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  width: 100%; text-align: left; padding: 14px 4px; border-bottom: 1px solid var(--line);
+  width: 100%; text-align: start; padding: 14px 4px; border-bottom: 1px solid var(--line);
 }
 .row:last-child { border-bottom: 0; }
 .row .lbl { font-size: 14px; min-width: 0; }
-.row .val { font-size: 12.5px; color: var(--ink-soft); text-align: right; min-width: 0; overflow-wrap: anywhere; }
+.row .val { font-size: 12.5px; color: var(--ink-soft); text-align: end; min-width: 0; overflow-wrap: anywhere; }
 .lang-list { display: flex; flex-wrap: wrap; gap: 6px; }
 .lang-list button {
   padding: 7px 12px; border-radius: 999px; border: 1px solid var(--line);
   font-size: 12.5px; color: var(--ink-soft); background: var(--surface-solid);
 }
 .lang-list button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+
+/* ── 30개 언어 고르기 시트 · 상단 언어 버튼 ───────────────── */
+#langBtn {
+  max-width: 108px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  line-height: 1.25; flex: 0 0 auto;
+}
+.lang-sheet { padding-bottom: 18px; }
+.lang-search-wrap {
+  position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 6px;
+  margin: 0 0 10px; padding: 2px 12px; border: 1px solid var(--line); border-radius: 999px;
+  background: var(--surface-solid);
+}
+.lang-search-ico { font-size: 13px; opacity: .7; flex: 0 0 auto; }
+.lang-search {
+  flex: 1 1 auto; min-width: 0; border: 0; background: transparent; color: var(--ink);
+  font: inherit; font-size: 14px; padding: 8px 2px; outline: none;
+  -webkit-appearance: none; appearance: none;
+}
+.lang-search::-webkit-search-cancel-button { -webkit-appearance: none; }
+.lang-picker { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.lang-picker .lang-opt {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  width: 100%; min-width: 0; padding: 10px 10px; border-radius: 12px;
+  border: 1px solid var(--line); background: var(--surface-solid);
+  color: var(--ink); font-size: 13px; line-height: 1.25; text-align: start;
+}
+.lang-picker .lang-opt[hidden] { display: none; }
+.lang-picker .lang-opt[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.lang-opt-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lang-opt-code { flex: 0 0 auto; font-size: 10px; letter-spacing: .04em; color: var(--ink-soft); opacity: .8; }
+.lang-empty { text-align: center; padding: 18px 0 6px; margin: 0; }
+@media (max-width: 420px) {
+  #langBtn { max-width: 88px; padding-left: 10px; padding-right: 10px; }
+}
 
 /* ── 탭바 ───────────────────────────────────────────────── */
 .tabbar[hidden] { display: none; }
@@ -517,7 +551,7 @@ html[lang="en"] .season-chip, html[lang="es"] .season-chip { font-size: 11px; le
   background: var(--surface); border: 1px solid var(--line); border-radius: 18px;
   padding: 10px; box-shadow: 0 6px 20px rgba(0,0,0,.05);
 }
-.s-open { display: flex; gap: 12px; align-items: center; width: 100%; text-align: left; }
+.s-open { display: flex; gap: 12px; align-items: center; width: 100%; text-align: start; }
 .s-thumb {
   position: relative; width: 92px; height: 92px; flex: 0 0 92px; border-radius: 14px; overflow: hidden;
   display: grid; place-items: center; background: linear-gradient(150deg, var(--hero-2), var(--hero-3));
@@ -904,3 +938,17 @@ html[lang="en"] .ai-prompt .prompt-acts .chip { font-size: 10.5px; letter-spacin
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* ── 오른쪽에서 왼쪽으로 쓰는 언어(العربية · فارسی · اردو) ─────── */
+[dir="rtl"] .memorial-hero .epigraph { border-left: 0; border-right: 2px solid color-mix(in srgb, var(--accent) 45%, transparent); padding-left: 0; padding-right: 12px; }
+[dir="rtl"] .timeline { padding-left: 0; padding-right: 18px; }
+[dir="rtl"] .timeline::before { left: auto; right: 5px; }
+[dir="rtl"] .tl-item::before { left: auto; right: -17px; }
+[dir="rtl"] .mem-media .play-badge { right: auto; left: 10px; }
+[dir="rtl"] .mem-del { right: auto; left: 8px; }
+[dir="rtl"] .scene-pick .vp { left: auto; right: 4px; }
+[dir="rtl"] .scene-pick .rm { right: auto; left: 3px; }
+[dir="rtl"] .privacy-sec p::before { margin-right: 0; margin-left: 6px; }
+[dir="rtl"] .prompt-text, [dir="rtl"] .ai-prompt .prompt-text { direction: ltr; text-align: left; }
+[dir="rtl"] .brand-text { align-items: flex-start; }
+[dir="rtl"] .topbar .brand { direction: rtl; }

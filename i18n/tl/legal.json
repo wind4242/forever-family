@@ -1,0 +1,201 @@
+{
+ "privacy": {
+  "title": "Patakaran sa Privacy",
+  "date": "16 Disyembre 2026",
+  "langLabel": "Wika",
+  "openApp": "Bumalik sa app",
+  "otherTitle": "Mga Tuntunin ng Serbisyo",
+  "intro": "Ang FOREVER FAMILY (Hardin ng Alaala) ay pribadong lugar para sa mga alaala ng pamilya. Ginagamit lamang namin ang iyong Pi sign-in at ang datos ng alaalang ikaw mismo ang nag-upload, at para lamang sa iyong pamilya. Hindi namin ito ipinagbibili o inililipat.",
+  "sections": [
+   {
+    "h": "1. Ano ang kinokolekta namin",
+    "p": [
+     "Impormasyon ng Pi sign-in: Pi user identifier (uid) at username, natatanggap lamang kapag nag-sign in ka gamit ang Pi sa Pi Browser.",
+     "Datos ng alaala na ikaw mismo ang nag-upload: mga file ng larawan at video, pangalan, kaugnayan, petsa ng kapanganakan at pagpanaw at mga salita ng paggunita sa taong o alagang hayop na inaalala, kapsyon ng larawan, petsa, lugar at tag, at pangalan at mensaheng iniwan mo sa aklat bisita.",
+     "Talaan ng bayad: Pi payment identifier (paymentId), transaction id (txid) at estado ng premium payment. Hindi namin natatanggap ang numero ng card o iba pang kredensyal sa pagbabayad.",
+     "Nakaimbak sa device mo: setting ng wika, demo user id at datos ng alaala na nakaimbak sa browser na ito."
+    ]
+   },
+   {
+    "h": "2. Para saan ito ginagamit",
+    "p": [
+     "Para lamang buuin ang alaala at photo at video gallery para sa iyong pamilya, at upang ipakita ang memory video at aklat bisita.",
+     "Hindi namin ito ginagamit para sa advertising, profiling o iba pang layunin."
+    ]
+   },
+   {
+    "h": "3. Hindi ipinagbibili, hindi ibinahagi",
+    "p": [
+     "Hindi namin ipinagbibili, ipinaparenta o ibinabahagi ang anumang personal na impormasyon, kabilang ang para sa advertising.",
+     "Upang beripikahin ang Pi sign-in at aprubahan ang bayad, ipinapadala namin ang iyong Pi access token o payment identifier sa Pi Platform API (api.minepi.com).",
+     "Ang mga font ng screen ay mula sa Google Fonts at ang Pi SDK mula sa sdk.minepi.com; ang mga kahilingang iyon ay nagdadala ng pangunahing impormasyon tulad ng IP address mo sa mga serbisyong iyon.",
+     "Wala kaming ipinapasa sa iba maliban kung hinihingi ng batas."
+    ]
+   },
+   {
+    "h": "4. Saan ito itinatago at gaano katagal",
+    "p": [
+     "Server mode: sa data/db.json at data/uploads/ sa server na nagpapatakbo ng app na ito.",
+     "Lokal na mode: kapag walang server, sa imbakan lamang ng browser ng device na ito (IndexedDB at localStorage).",
+     "Kapag tinanggal ang alaala, tinatanggal din ang mga file ng larawan at video, memory video at aklat bisita nito. Kung hilingin mong tanggalin ang account, tatanggalin namin ang datos ng alaala ng account na iyon."
+    ]
+   },
+   {
+    "h": "5. Mga karapatan mo",
+    "p": [
+     "Maaari mong i-edit ang impormasyon ng alaala at tanggalin ang mga file ng larawan at video, memory video at aklat bisita sa app anumang oras.",
+     "Maaari mong i-download ang iyong datos bilang JSON file sa Mga Setting (“I-download ang aking talaan”).",
+     "Upang tanggalin ang lahat, makipag-ugnayan sa ibaba at tatanggalin namin ito pagkatapos ng kumpirmasyon."
+    ]
+   },
+   {
+    "h": "6. Sino ang makakakita ng alaala",
+    "p": [
+     "Ang bawat alaala ay nakatakda sa “Ako lang” o “Kasama ang pamilya (sinumang may link)”; ang default ay “Ako lang”.",
+     "Ang alaalang “Kasama ang pamilya” ay makikita at mapagsusulatan ng aklat bisita ng sinumang may link."
+    ]
+   },
+   {
+    "h": "7. Tampok ng AI at panlabas na site",
+    "p": [
+     "Ang mga eksenang may tatak na “Imahinasyong alaala ng AI” ay iginuguhit sa loob ng app sa iyong device; walang larawang ipinapadala sa panlabas na serbisyo ng AI.",
+     "Ang Canva, PixVerse, Vidu at mga AI site na ikaw mismo ang nag-save ay hiwalay na serbisyo na ikaw mismo ang bumibisita. Hindi nagpapadala ang app na ito ng larawan o personal na impormasyon sa kanila, at ang kanilang sariling tuntunin at patakaran sa privacy ang umiiral."
+    ]
+   },
+   {
+    "h": "8. Mga bata",
+    "p": [
+     "Hindi namin sadyang kinokolekta ang personal na impormasyon ng mga batang wala pang 14 taong gulang. Kung magdadagdag ka ng larawan ng bata sa alaala, gawin ito nang may pahintulot ng tagapag-alaga."
+    ]
+   },
+   {
+    "h": "9. Mga pagbabago sa patakaran",
+    "p": [
+     "Kung magbabago ang patakarang ito, ipapaskil namin ang bagong bersyon kasama ang petsa ng bisa sa app at sa /privacy. Ang mahahalagang pagbabago ay ipinapaalam din sa app."
+    ]
+   },
+   {
+    "h": "10. Makipag-ugnayan",
+    "p": [
+     "Mga kahilingang tingnan, iwasto o tanggalin ang personal na impormasyon: {contact}"
+    ]
+   }
+  ],
+  "contactDefault": "ang contact ng app na nakalista para sa app na ito sa Pi Developer Web Console (developers.minepi.com)"
+ },
+ "terms": {
+  "title": "Mga Tuntunin ng Serbisyo",
+  "date": "16 Disyembre 2026",
+  "langLabel": "Wika",
+  "openApp": "Bumalik sa app",
+  "otherTitle": "Patakaran sa Privacy",
+  "intro": "Maligayang pagdating sa FOREVER FAMILY (“FOREVER FAMILY”, “ang Serbisyo”). Sa pag-access o paggamit ng Serbisyo, sumasang-ayon ka sa mga Tuntuning ito at sa aming Patakaran sa Privacy. Kung hindi ka sumasang-ayon, huwag gamitin ang Serbisyo.",
+  "sections": [
+   {
+    "h": "1. Pagsang-ayon at kwalipikasyon",
+    "p": [
+     "Ang mga Tuntuning ito ay kasunduan sa pagitan mo at ng operator ng FOREVER FAMILY (“kami”).",
+     "Dapat may legal na kakayahan kang sumang-ayon sa mga Tuntuning ito. Kung menor de edad ka, gamitin ang Serbisyo nang may pahintulot ng tagapag-alaga.",
+     "Ang paggamit ng Pi Network account at wallet ay saklaw din ng sariling tuntunin ng Pi Network."
+    ]
+   },
+   {
+    "h": "2. Ang Serbisyo",
+    "p": [
+     "Nagbibigay ang FOREVER FAMILY ng pribadong alaala na may photo at video gallery para sa pag-iingat at pagbabahagi ng mga larawan, video at kuwento ng pamilya at alagang hayop.",
+     "Kasama sa tampok ang memory video, aklat bisita, eksenang inisip ng AI na iginuguhit sa iyong device, at opsyonal na premium na tampok.",
+     "Maaari kaming magdagdag, magbago o magtigil ng mga tampok at ipapaalam ang mahahalagang pagbabago sa app o sa pahinang ito. Mangyaring magtabi ng sariling kopya ng mahahalagang larawan at talaan."
+    ]
+   },
+   {
+    "h": "3. Pi account at seguridad",
+    "p": [
+     "Ginagamit mo ang Serbisyo sa pamamagitan ng pag-sign in gamit ang Pi sa Pi Browser. Natatanggap namin ang iyong Pi user identifier (uid) at username.",
+     "Ikaw ang may pananagutan sa iyong Pi account, wallet, password at paraan ng pagpapatunay. Huwag ibahagi ang mga ito o hayaang gamitin ng iba ang iyong account.",
+     "Kung sa palagay mo ay ginamit ang account mo nang walang pahintulot, protektahan ito ayon sa proseso ng Pi Network at makipag-ugnayan sa amin."
+    ]
+   },
+   {
+    "h": "4. Nilalaman na ina-upload mo",
+    "p": [
+     "Ikaw o ang orihinal na may-ari ng karapatan ang may hawak ng lahat ng karapatan sa mga larawan, video, teksto at aklat bisita na ina-upload mo.",
+     "Binibigyan mo kami ng pahintulot na itago, kopyahin, ipakita at iproseso ang nilalamang iyon hanggang sa kinakailangan lamang upang maibigay ang Serbisyo at maipakita sa mga taong pinahihintulutan mo.",
+     "Dapat may karapatan at pahintulot ka upang mag-upload ng nilalaman (kasama ang mga tao sa larawan, pamilya ng yumao at tagapag-alaga ng mga menor de edad), at hindi dapat mag-upload ng bagay na lumalabag sa privacy, karapatang larawan, dangal o nanlilinlang.",
+     "Maaari naming i-edit o tanggalin ang nilalaman sa iyong kahilingan kaugnay ng Serbisyo."
+    ]
+   },
+   {
+    "h": "5. Ipinagbabawal na paggamit",
+    "p": [
+     "Huwag gamitin ang Serbisyo para sa ilegal, nakakapinsala, diskriminasyon, panliligalig, pagkamuhi, sekswal, pandaraya, pagpapanggap o paglabag sa karapatan ng iba.",
+     "Huwag puntahan ang account o alaala ng iba nang walang pahintulot, bigyan ng sobrang karga o abalahin ang server o network, lusutan ang seguridad, o kumuha at kopyahin ang datos nang maramihan sa awtomatikong paraan.",
+     "Huwag kopyahin, baguhin, i-reverse engineer o ibenta muli ang software ng Serbisyo nang walang pahintulot, o gamitin ang Serbisyo upang lumabag sa mga patakaran ng Pi Network.",
+     "Kung may nakitang paglabag, maaari naming itago o tanggalin ang nilalaman at limitahan ang iyong access."
+    ]
+   },
+   {
+    "h": "6. Privacy at pagbabahagi",
+    "p": [
+     "Ikaw ang pumipili kung ang bawat alaala ay “Ako lang” o “Kasama ang pamilya (sinumang may link)”. Ang default ay “Ako lang”.",
+     "Ang alaalang “Kasama ang pamilya” ay makikita at mapagsusulatan ng aklat bisita ng sinumang may link. Ikaw ang may pananagutan kung kanino mo ibinahagi ang link.",
+     "Ang Patakaran sa Privacy ay umiiral kasama ng mga Tuntuning ito. Kung may salungatan tungkol sa personal na impormasyon, ang Patakaran sa Privacy ang manaig."
+    ]
+   },
+   {
+    "h": "7. Pagmamay-ari at intelektwal na ari-arian",
+    "p": [
+     "Ang mga screen, disenyo, software, teksto, trademark at logo ng Serbisyo ay pag-aari namin o ng mga tunay na may-ari. Bibigyan ka lamang ng limitado, personal at hindi panturismong karapatang gamitin ang Serbisyo.",
+     "Ang mga halimbawang alaala at larawang ipinagkakaloob namin ay protektado rin sa parehong paraan at hindi maaaring kopyahin, ibenta o ipamahagi nang panturismo nang walang pahintulot namin.",
+     "Maaari naming gamitin ang iyong puna nang walang obligasyon sa pagiging lihim upang mapabuti ang Serbisyo, ngunit hindi nagbabago ang karapatan mo sa sarili mong nilalaman."
+    ]
+   },
+   {
+    "h": "8. Mga premium na tampok at bayad sa Pi",
+    "p": [
+     "Ang ilang tampok ay opsyonal na premium na binabayaran gamit ang Pi. Ang presyo, paraan ng pagbabayad at kondisyon ay sumusunod sa checkout screen at sa mga patakaran ng Pi Network.",
+     "Hindi namin natatanggap ang numero ng card o iba pang kredensyal sa pagbabayad; ang Pi Network ang humahawak sa pagproseso ng bayad sa Pi.",
+     "Ang mga premium na tampok ay digital. Maliban kung hinihingi ng batas o mga patakaran ng Pi Network, hindi naibabalik ang bayad na nabayaran na para sa isang panahon.",
+     "Kung sa palagay mo ay may mali sa bayad o dobleng singil, tingnan ang talaan ng bayad at makipag-ugnayan sa amin sa ibaba. Makatwirang itatama namin ang anumang maling makumpirma.",
+     "Maaari naming baguhin ang nilalaman o presyo ng mga premium na tampok para sa hinaharap; hindi retroaktibo ang pagbabago ng presyo sa panahong nabayaran na."
+    ]
+   },
+   {
+    "h": "9. Mga serbisyo at link ng ikatlong partido",
+    "p": [
+     "Ang Pi sign-in at pagbabayad ay ibinibigay ng Pi Network at saklaw ng mga tuntunin at patakaran sa privacy nito. Ang iba pang panlabas na serbisyo tulad ng mga font ng screen ay sumusunod sa sarili nilang patakaran.",
+     "Ang Canva, PixVerse, Vidu, mga AI site na ikaw mismo ang nag-save at mga katulad na site na ipinapakita sa app ay hiwalay na site na ikaw mismo ang bumibisita. Hindi kami may pananagutan sa kanilang nilalaman, paggamit o pagkawala.",
+     "Mangyaring suriin ang tuntunin at patakaran sa privacy ng site ng ikatlong partido bago ito gamitin."
+    ]
+   },
+   {
+    "h": "10. Pagiging available at hangganan ng pananagutan",
+    "p": [
+     "Ibinibigay ang Serbisyo “as is” at “as available”. Hindi namin ginagarantiyahan ang tuloy-tuloy o walang-error na operasyon o ang permanenteng pag-iimbak ng datos.",
+     "Maaari naming suspindihin ang Serbisyo para sa maintenance, pagkasira ng sistema, problema sa komunikasyon, o mga pangyayari sa Pi Network o sa aming hosting provider.",
+     "Hanggang sa pinahihintulutan ng batas, hindi kami may pananagutan sa pinsalang dulot ng mga pangyayaring wala sa aming kontrol, ng iyong kapabayaan sa device o account, ng mga serbisyo ng ikatlong partido, o ng mga link na ibinahagi mo.",
+     "Hanggang sa pinakamataas na pinahihintulutan ng batas, hindi kami may pananagutan sa di-tuwiran, espesyal o punitive na pinsala o sa nawalang datos o kita. Ang kabuuang pananagutan namin sa isang kahilingan ay hindi lalampas sa halagang aktwal na binayaran mo sa amin para sa Serbisyo sa loob ng 12 buwan bago ang kahilingan, na maaaring zero para sa libreng paggamit.",
+     "Hindi nililimitahan ng bahaging ito ang mga karapatang ipinagkaloob sa iyo ng mga mandatoryong batas sa proteksyon ng mamimili."
+    ]
+   },
+   {
+    "h": "11. Paghinto at pagtatapos",
+    "p": [
+     "Maaari kang tumigil sa paggamit ng Serbisyo anumang oras at tanggalin ang mga alaala o nilalaman sa app.",
+     "Maaari naming itago ang nilalaman o limitahan o tapusin ang iyong access, hanggang sa kinakailangan, kung seryoso kang lumabag sa mga Tuntuning ito o may panganib sa batas o seguridad.",
+     "Ang mga bahaging dapat manatiling umiiral pagkatapos ng pagtatapos, kasama ang Bahagi 4, 7, 8, 10 at 12, ay patuloy na umiiral.",
+     "Ang pagtanggal at pagtatago ng datos ay sumusunod sa Patakaran sa Privacy."
+    ]
+   },
+   {
+    "h": "12. Mga pagbabago, batas na umiiral at pakikipag-ugnayan",
+    "p": [
+     "Maaari naming i-update ang mga Tuntuning ito kapag kinakailangan. Ang bagong Tuntunin ay ipapaskil sa pahinang ito kasama ang petsa ng bisa, at ang mahahalagang pagbabago ay ipinapaalam din sa app.",
+     "Kung patuloy kang gagamit ng Serbisyo pagkatapos ng petsa ng bisa, tinatanggap mo ang na-update na Tuntunin. Kung hindi ka sumasang-ayon, maaari kang tumigil at tanggalin ang iyong nilalaman.",
+     "Ang mga Tuntuning ito ay pinamamahalaan ng batas ng Republika ng Korea. Ang mga panig ay magsusumikap munang lutasin ang pagtatalo nang may mabuting kalooban; kung hindi malutas, isusumite sa mga hukuman na may hurisdiksyon sa Republika ng Korea. Kung ang batas ng iyong tirahan ay nagbibigay ng mas matibay na proteksyon sa mamimili, iyon ang umiiral.",
+     "Mga tanong tungkol sa mga Tuntuning ito: {contact}"
+    ]
+   }
+  ],
+  "contactDefault": "ang contact ng app na nakalista para sa app na ito sa Pi Developer Web Console (developers.minepi.com)"
+ }
+}

@@ -1,0 +1,201 @@
+{
+ "privacy": {
+  "title": "Chính sách quyền riêng tư",
+  "date": "16 tháng 12 năm 2026",
+  "langLabel": "Ngôn ngữ",
+  "openApp": "Quay lại ứng dụng",
+  "otherTitle": "Điều khoản dịch vụ",
+  "intro": "FOREVER FAMILY (Khu vườn Ký ức) là nơi riêng để gìn giữ ký ức gia đình. Chúng tôi chỉ dùng thông tin đăng nhập Pi và dữ liệu tưởng niệm bạn tự tải lên để tạo không gian gia đình. Không bao giờ bán hoặc chuyển cho nơi khác.",
+  "sections": [
+   {
+    "h": "1. Thông tin chúng tôi thu thập",
+    "p": [
+     "Thông tin đăng nhập Pi: mã định danh người dùng Pi (uid) và tên người dùng (username), chỉ nhận khi bạn đăng nhập bằng Pi trong Pi Browser.",
+     "Dữ liệu tưởng niệm bạn tự tải lên: tệp ảnh, video; tên, mối quan hệ, ngày sinh, ngày mất và lời tưởng niệm của người hoặc thú cưng được nhớ tới; chú thích, ngày chụp, địa điểm, thẻ của ảnh; tên và lời nhắn bạn để lại trong lưu bút.",
+     "Bản ghi thanh toán: mã giao dịch Pi (paymentId), mã giao dịch (txid) và trạng thái khi thanh toán cao cấp. Chúng tôi không nhận số thẻ hay thông tin thanh toán khác.",
+     "Thông tin lưu trên thiết bị: cài đặt ngôn ngữ, mã người dùng demo và dữ liệu đài tưởng niệm được lưu trong trình duyệt này."
+    ]
+   },
+   {
+    "h": "2. Mục đích sử dụng",
+    "p": [
+     "Chỉ để tạo đài tưởng niệm và album ảnh, video cho gia đình bạn, cùng trình chiếu video ký ức và lưu bút.",
+     "Chúng tôi không dùng thông tin cho quảng cáo, phân tích hồ sơ hay mục đích nào khác."
+    ]
+   },
+   {
+    "h": "3. Không bán, không chia sẻ",
+    "p": [
+     "Chúng tôi không bán, cho thuê hay chia sẻ bất kỳ thông tin cá nhân nào, kể cả cho mục đích quảng cáo.",
+     "Để xác minh đăng nhập Pi và duyệt thanh toán, chúng tôi gửi mã truy cập Pi hoặc mã thanh toán của bạn tới Pi Platform API (api.minepi.com).",
+     "Phông chữ tải từ Google Fonts và Pi SDK từ sdk.minepi.com; các yêu cầu đó gửi những thông tin cơ bản như địa chỉ IP của bạn tới các dịch vụ ấy.",
+     "Chúng tôi không chuyển gì cho ai khác, trừ khi pháp luật yêu cầu."
+    ]
+   },
+   {
+    "h": "4. Nơi lưu và thời gian lưu",
+    "p": [
+     "Chế độ máy chủ: trong data/db.json và data/uploads/ trên máy chủ chạy ứng dụng.",
+     "Chế độ cục bộ: khi không dùng máy chủ, chỉ lưu trong bộ nhớ trình duyệt của thiết bị này (IndexedDB và localStorage).",
+     "Xóa đài tưởng niệm sẽ xóa luôn các tệp ảnh, video, video ký ức và lưu bút bên trong. Nếu bạn yêu cầu xóa tài khoản, chúng tôi xóa dữ liệu đài tưởng niệm của tài khoản đó."
+    ]
+   },
+   {
+    "h": "5. Quyền của bạn",
+    "p": [
+     "Bạn có thể sửa thông tin đài tưởng niệm và xóa tệp ảnh, video, video ký ức, lưu bút trong ứng dụng bất cứ lúc nào.",
+     "Bạn có thể tải dữ liệu của mình thành tệp JSON trong Cài đặt (“Tải bản ghi của tôi”).",
+     "Muốn xóa toàn bộ, hãy liên hệ theo địa chỉ dưới đây; sau khi xác nhận chúng tôi sẽ xóa."
+    ]
+   },
+   {
+    "h": "6. Ai có thể xem đài tưởng niệm",
+    "p": [
+     "Mỗi đài tưởng niệm được đặt “Chỉ mình tôi” hoặc “Cùng gia đình (bất kỳ ai có liên kết)”; mặc định là “Chỉ mình tôi”.",
+     "Đài tưởng niệm “Cùng gia đình” có thể được xem và ghi lưu bút bởi bất kỳ ai có liên kết."
+    ]
+   },
+   {
+    "h": "7. Tính năng AI và trang bên ngoài",
+    "p": [
+     "Các cảnh được đánh dấu “Ký ức tưởng tượng AI” do ứng dụng vẽ ngay trên thiết bị của bạn; không ảnh nào được gửi tới dịch vụ AI bên ngoài.",
+     "Các liên kết Canva, PixVerse, Vidu và trang AI bạn tự lưu là những dịch vụ riêng do bạn tự truy cập. Ứng dụng này không gửi ảnh hay thông tin cá nhân tới đó; điều khoản và chính sách riêng tư của các trang ấy được áp dụng."
+    ]
+   },
+   {
+    "h": "8. Trẻ em",
+    "p": [
+     "Chúng tôi không cố ý thu thập thông tin cá nhân của trẻ em dưới 14 tuổi. Khi thêm ảnh trẻ em vào đài tưởng niệm, vui lòng có sự đồng ý của người giám hộ."
+    ]
+   },
+   {
+    "h": "9. Thay đổi chính sách",
+    "p": [
+     "Nếu chính sách thay đổi, chúng tôi đăng phiên bản mới kèm ngày có hiệu lực trong ứng dụng và tại /privacy. Những thay đổi quan trọng cũng được thông báo trong ứng dụng."
+    ]
+   },
+   {
+    "h": "10. Liên hệ",
+    "p": [
+     "Yêu cầu xem, chỉnh sửa hoặc xóa thông tin cá nhân: {contact}"
+    ]
+   }
+  ],
+  "contactDefault": "liên hệ ứng dụng được ghi trên Pi Developer Web Console (developers.minepi.com)"
+ },
+ "terms": {
+  "title": "Điều khoản dịch vụ",
+  "date": "16 tháng 12 năm 2026",
+  "langLabel": "Ngôn ngữ",
+  "openApp": "Quay lại ứng dụng",
+  "otherTitle": "Chính sách quyền riêng tư",
+  "intro": "Chào mừng bạn đến với FOREVER FAMILY (“FOREVER FAMILY”, “Dịch vụ”). Khi truy cập hoặc sử dụng Dịch vụ, bạn đồng ý với Điều khoản này và Chính sách quyền riêng tư của chúng tôi. Nếu không đồng ý, vui lòng không sử dụng Dịch vụ.",
+  "sections": [
+   {
+    "h": "1. Đồng ý và điều kiện sử dụng",
+    "p": [
+     "Điều khoản này là thỏa thuận giữa bạn và người vận hành FOREVER FAMILY (“chúng tôi”).",
+     "Bạn phải có đủ năng lực pháp lý để đồng ý với Điều khoản này. Nếu bạn là người chưa thành niên, hãy sử dụng Dịch vụ khi có sự đồng ý của người giám hộ.",
+     "Việc sử dụng tài khoản và ví Pi Network còn chịu điều khoản riêng của Pi Network."
+    ]
+   },
+   {
+    "h": "2. Nội dung dịch vụ",
+    "p": [
+     "FOREVER FAMILY cung cấp đài tưởng niệm riêng tư với album ảnh, video để lưu giữ và chia sẻ ảnh, video, câu chuyện về người thân và thú cưng.",
+     "Các tính năng gồm video ký ức, lưu bút, cảnh tưởng tượng AI được vẽ trên thiết bị của bạn và tính năng cao cấp tùy chọn.",
+     "Chúng tôi có thể thêm, thay đổi hoặc ngừng tính năng và sẽ thông báo những thay đổi quan trọng trong ứng dụng hoặc trên trang này. Vui lòng tự giữ bản sao những ảnh và ghi chép quan trọng."
+    ]
+   },
+   {
+    "h": "3. Tài khoản Pi và bảo mật",
+    "p": [
+     "Bạn sử dụng Dịch vụ bằng cách đăng nhập Pi trong Pi Browser. Chúng tôi nhận mã định danh người dùng Pi (uid) và tên người dùng (username).",
+     "Bạn có trách nhiệm quản lý tài khoản, ví, mật khẩu và phương thức xác thực Pi của mình. Không chia sẻ thông tin này hoặc để người khác dùng tài khoản của bạn.",
+     "Nếu nghi tài khoản bị dùng trái phép, hãy bảo vệ theo quy trình của Pi Network và báo cho chúng tôi."
+    ]
+   },
+   {
+    "h": "4. Nội dung bạn tải lên",
+    "p": [
+     "Bạn hoặc chủ sở hữu quyền gốc giữ mọi quyền đối với ảnh, video, lời nhắn và lưu bút bạn tải lên.",
+     "Bạn cho phép chúng tôi lưu, sao chép, hiển thị và xử lý nội dung đó chỉ trong phạm vi cần thiết để cung cấp Dịch vụ và hiển thị cho những người bạn cho phép.",
+     "Bạn phải có quyền và sự đồng ý cần thiết để tải nội dung lên (kể cả những người trong ảnh, thân nhân người đã khuất, người giám hộ của trẻ chưa thành niên) và không được tải nội dung xâm phạm quyền riêng tư, quyền hình ảnh, danh dự hoặc sai lệch sự thật.",
+     "Chúng tôi có thể sửa hoặc xóa nội dung theo yêu cầu của bạn liên quan đến Dịch vụ."
+    ]
+   },
+   {
+    "h": "5. Hành vi bị cấm",
+    "p": [
+     "Không sử dụng Dịch vụ cho mục đích bất hợp pháp, có hại, phân biệt đối xử, quấy rối, thù địch, khiêu dâm, lừa đảo, mạo danh hoặc xâm phạm quyền của người khác.",
+     "Không truy cập tài khoản hay đài tưởng niệm của người khác khi chưa được phép, gây quá tải hay làm gián đoạn máy chủ, mạng, vượt qua bảo mật, hoặc thu thập, sao chép dữ liệu hàng loạt bằng phương tiện tự động.",
+     "Không sao chép, sửa đổi, dịch ngược hay bán lại phần mềm của Dịch vụ khi chưa được phép, hoặc dùng Dịch vụ để vi phạm quy định của Pi Network.",
+     "Nếu phát hiện vi phạm, chúng tôi có thể ẩn hoặc xóa nội dung và hạn chế quyền sử dụng của bạn."
+    ]
+   },
+   {
+    "h": "6. Quyền riêng tư và chia sẻ",
+    "p": [
+     "Bạn chọn mỗi đài tưởng niệm là “Chỉ mình tôi” hay “Cùng gia đình (bất kỳ ai có liên kết)”. Mặc định là “Chỉ mình tôi”.",
+     "Đài tưởng niệm “Cùng gia đình” có thể được xem và ghi lưu bút bởi bất kỳ ai có liên kết. Bạn chịu trách nhiệm về việc chia sẻ liên kết cho ai.",
+     "Chính sách quyền riêng tư được áp dụng cùng với Điều khoản này. Nếu có xung đột về thông tin cá nhân, Chính sách quyền riêng tư được ưu tiên."
+    ]
+   },
+   {
+    "h": "7. Quyền sở hữu và sở hữu trí tuệ",
+    "p": [
+     "Màn hình, thiết kế, phần mềm, văn bản, nhãn hiệu và biểu trưng của Dịch vụ thuộc về chúng tôi hoặc chủ sở hữu hợp pháp. Bạn chỉ có quyền sử dụng Dịch vụ trong phạm vi cá nhân, phi thương mại.",
+     "Đài tưởng niệm mẫu và hình ảnh do chúng tôi cung cấp cũng được bảo hộ như vậy; không được sao chép, bán hay phân phối thương mại khi chưa có sự cho phép của chúng tôi.",
+     "Chúng tôi có thể dùng góp ý bạn gửi để cải thiện Dịch vụ mà không có nghĩa vụ bảo mật, nhưng quyền của bạn đối với nội dung của mình không thay đổi."
+    ]
+   },
+   {
+    "h": "8. Tính năng cao cấp và thanh toán Pi",
+    "p": [
+     "Một số tính năng là cao cấp tùy chọn, thanh toán bằng Pi. Giá, phương thức và điều kiện thanh toán theo màn hình thanh toán và quy định của Pi Network.",
+     "Chúng tôi không nhận số thẻ hay thông tin thanh toán khác; Pi Network xử lý việc thanh toán Pi.",
+     "Tính năng cao cấp là sản phẩm số. Trừ khi pháp luật hoặc quy định của Pi Network có yêu cầu khác, phí đã trả cho một kỳ đã sử dụng sẽ không được hoàn lại.",
+     "Nếu nghi có lỗi thanh toán hoặc bị trừ hai lần, hãy kiểm tra lịch sử thanh toán và liên hệ với chúng tôi ở dưới. Chúng tôi sẽ khắc phục hợp lý lỗi đã xác nhận.",
+     "Chúng tôi có thể thay đổi nội dung hoặc giá của tính năng cao cấp cho tương lai; thay đổi giá không áp dụng hồi tố cho kỳ đã thanh toán."
+    ]
+   },
+   {
+    "h": "9. Dịch vụ và liên kết bên thứ ba",
+    "p": [
+     "Đăng nhập và thanh toán Pi do Pi Network cung cấp, chịu điều khoản và chính sách quyền riêng tư của Pi Network. Các dịch vụ bên ngoài khác như phông chữ cũng theo chính sách riêng.",
+     "Canva, PixVerse, Vidu, các trang AI bạn tự lưu và các trang tương tự hiển thị trong ứng dụng là những trang riêng do bạn tự truy cập. Chúng tôi không chịu trách nhiệm về nội dung, việc sử dụng hay sự cố của các trang đó.",
+     "Hãy xem điều khoản và chính sách quyền riêng tư của trang bên ngoài trước khi sử dụng."
+    ]
+   },
+   {
+    "h": "10. Cung cấp dịch vụ và giới hạn trách nhiệm",
+    "p": [
+     "Dịch vụ được cung cấp “nguyên trạng” và “tùy theo khả năng sẵn có”. Chúng tôi không bảo đảm Dịch vụ luôn hoạt động không gián đoạn, không lỗi hoặc dữ liệu được lưu vĩnh viễn.",
+     "Chúng tôi có thể tạm ngừng Dịch vụ để bảo trì, do sự cố hệ thống, vấn đề đường truyền hoặc hoàn cảnh của Pi Network hay nhà cung cấp lưu trữ.",
+     "Trong phạm vi pháp luật cho phép, chúng tôi không chịu trách nhiệm về thiệt hại do sự kiện bất khả kháng, do bạn không quản lý tốt thiết bị hay tài khoản, do dịch vụ bên thứ ba, hoặc do liên kết bạn chia sẻ.",
+     "Trong phạm vi tối đa pháp luật cho phép, chúng tôi không chịu trách nhiệm về thiệt hại gián tiếp, đặc biệt hoặc mang tính trừng phạt, hay mất mát dữ liệu, lợi nhuận. Tổng trách nhiệm của chúng tôi cho một yêu cầu không vượt quá số tiền bạn thực tế đã trả cho Dịch vụ trong 12 tháng trước yêu cầu đó; mức này có thể bằng 0 nếu bạn dùng miễn phí.",
+     "Điều khoản này không hạn chế những quyền mà luật bảo vệ người tiêu dùng bắt buộc dành cho bạn."
+    ]
+   },
+   {
+    "h": "11. Hạn chế và chấm dứt sử dụng",
+    "p": [
+     "Bạn có thể ngừng sử dụng Dịch vụ bất cứ lúc nào và xóa đài tưởng niệm hoặc nội dung trong ứng dụng.",
+     "Chúng tôi có thể ẩn nội dung hoặc hạn chế, chấm dứt quyền sử dụng của bạn trong phạm vi cần thiết nếu bạn vi phạm nghiêm trọng Điều khoản hoặc có rủi ro pháp lý, bảo mật.",
+     "Sau khi chấm dứt, những điều khoản vốn cần tiếp tục áp dụng như Điều 4, 7, 8, 10 và 12 vẫn có hiệu lực.",
+     "Việc xóa và lưu giữ dữ liệu tuân theo Chính sách quyền riêng tư."
+    ]
+   },
+   {
+    "h": "12. Thay đổi điều khoản, luật áp dụng và liên hệ",
+    "p": [
+     "Chúng tôi có thể cập nhật Điều khoản khi cần. Điều khoản mới được đăng trên trang này kèm ngày có hiệu lực, và những thay đổi quan trọng cũng được thông báo trong ứng dụng.",
+     "Nếu bạn tiếp tục sử dụng Dịch vụ sau ngày có hiệu lực, bạn chấp nhận Điều khoản mới. Nếu không đồng ý, bạn có thể ngừng sử dụng và xóa nội dung của mình.",
+     "Điều khoản này được điều chỉnh bởi pháp luật Hàn Quốc. Các bên trước hết sẽ thương lượng thiện chí; nếu không giải quyết được, sẽ do tòa án có thẩm quyền tại Hàn Quốc xét xử. Nếu pháp luật nơi bạn cư trú dành cho người tiêu dùng sự bảo vệ cao hơn, sự bảo vệ đó sẽ được áp dụng.",
+     "Câu hỏi về Điều khoản này: {contact}"
+    ]
+   }
+  ],
+  "contactDefault": "liên hệ ứng dụng được ghi trên Pi Developer Web Console (developers.minepi.com)"
+ }
+}

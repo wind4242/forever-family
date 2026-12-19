@@ -1,0 +1,201 @@
+{
+ "privacy": {
+  "title": "Sera ya Faragha",
+  "date": "16 Desemba 2026",
+  "langLabel": "Lugha",
+  "openApp": "Rudi kwenye programu",
+  "otherTitle": "Masharti ya Huduma",
+  "intro": "FOREVER FAMILY (Bustani ya Kumbukumbu) ni mahali pa kibinafsi pa kutunza kumbukumbu za familia. Tunatumia tu taarifa zako za kuingia kwa Pi na data ya ukumbusho uliyopakia mwenyewe, na kwa ajili ya kujenga nafasi ya familia yako tu. Hatuuzi wala kuhamisha kwa mwingine.",
+  "sections": [
+   {
+    "h": "1. Taarifa tunazokusanya",
+    "p": [
+     "Taarifa za kuingia kwa Pi: kitambulisho cha mtumiaji wa Pi (uid) na jina la mtumiaji (username), hupokelewa tu unapoingia kwa Pi ndani ya Pi Browser.",
+     "Data ya ukumbusho unayoipakia mwenyewe: faili za picha na video, jina, uhusiano, tarehe ya kuzaliwa na kufariki pamoja na maneno ya ukumbusho ya mtu au mnyama kipenzi anayokumbukwa, maelezo ya picha, tarehe, mahali na lebo, na jina na ujumbe unaoacha kwenye kitabu cha wageni.",
+     "Rekodi za malipo: kitambulisho cha malipo ya Pi (paymentId), namba ya muamala (txid) na hali ya malipo ya premium. Hatupokei namba za kadi wala taarifa nyingine za malipo.",
+     "Iliyohifadhiwa kwenye kifaa chako: mipangilio ya lugha, kitambulisho cha mtumiaji wa demo na data ya ukumbusho iliyohifadhiwa kwenye kivinjari hiki."
+    ]
+   },
+   {
+    "h": "2. Tunatumia kwa nini",
+    "p": [
+     "Kwa ajili ya kutengeneza ukumbusho na albamu ya picha na video ya familia yako tu, na kuonyesha video za kumbukumbu na vitabu vya wageni.",
+     "Hatutumii kwa matangazo, ufuatiliaji wa tabia, wala kwa kusudi jingine."
+    ]
+   },
+   {
+    "h": "3. Hatuuzi, hatushiriki",
+    "p": [
+     "Hatuuzi, hatukodishi wala kushiriki taarifa yoyote binafsi, ikiwemo kwa matangazo.",
+     "Ili kuthibitisha kuingia kwa Pi na kuidhinisha malipo, tunatuma tokeni ya ufikiaji ya Pi au kitambulisho cha malipo yako kwa Pi Platform API (api.minepi.com).",
+     "Fonti za skrini hupakiwa kutoka Google Fonts na Pi SDK kutoka sdk.minepi.com; maombi hayo hubeba taarifa za msingi kama anwani yako ya IP kwa huduma hizo.",
+     "Hatuhamishi kitu kwa mtu mwingine isipokuwa pale sheria inapohitaji."
+    ]
+   },
+   {
+    "h": "4. Mahali na muda wa kuhifadhi",
+    "p": [
+     "Hali ya seva: katika data/db.json na data/uploads/ kwenye seva inayoendesha programu hii.",
+     "Hali ya ndani: bila seva, huhifadhiwa tu katika hifadhi ya kivinjari cha kifaa hiki (IndexedDB na localStorage).",
+     "Kufuta ukumbusho hufuta pia faili za picha na video, video za kumbukumbu na kitabu cha wageni. Ukitaka akaunti yako ifutwe, tunafuta data ya ukumbusho wa akaunti hiyo."
+    ]
+   },
+   {
+    "h": "5. Haki zako",
+    "p": [
+     "Unaweza kuhariri taarifa za ukumbusho na kufuta faili za picha na video, video za kumbukumbu na kitabu cha wageni ndani ya programu wakati wowote.",
+     "Unaweza kupakua data yako kama faili la JSON kutoka Mipangilio (“Pakua kumbukumbu zangu”).",
+     "Kutaka kila kitu kifutwe, wasiliana nasi hapa chini na tutafuta baada ya kuthibitisha."
+    ]
+   },
+   {
+    "h": "6. Nani anaweza kuona ukumbusho",
+    "p": [
+     "Kila ukumbusho huwekwa “Mimi tu” au “Pamoja na familia (yeyote mwenye kiungo)”; chaguo-msingi ni “Mimi tu”.",
+     "Ukumbusho wa “Pamoja na familia” unaweza kuonwa na kitabu chake cha wageni kuandikwa na yeyote mwenye kiungo."
+    ]
+   },
+   {
+    "h": "7. Vipengele vya AI na tovuti za nje",
+    "p": [
+     "Mazao yenye alama “Kumbukumbu za kufikirika za AI” huchorwa ndani ya programu kwenye kifaa chako; hakuna picha inayotumwa kwa huduma ya AI ya nje.",
+     "Viungo vya Canva, PixVerse, Vidu na tovuti za AI unazohifadhi mwenyewe ni huduma tofauti unazozitembelea mwenyewe. Programu hii haitumi picha wala taarifa binafsi kwao, na masharti na sera za faragha za kila tovuti zinatumika."
+    ]
+   },
+   {
+    "h": "8. Watoto",
+    "p": [
+     "Hatukusanyi kwa kujua taarifa binafsi za watoto chini ya miaka 14. Ukiongeza picha ya mtoto kwenye ukumbusho, tafadhali fanya hivyo kwa idhini ya mlezi."
+    ]
+   },
+   {
+    "h": "9. Mabadiliko ya sera",
+    "p": [
+     "Sera hii ikibadilika, tunachapisha toleo jipya pamoja na tarehe ya kuanza kutumika ndani ya programu na kwenye /privacy. Mabadiliko muhimu hutangazwa pia ndani ya programu."
+    ]
+   },
+   {
+    "h": "10. Mawasiliano",
+    "p": [
+     "Maombi ya kuona, kurekebisha au kufuta taarifa binafsi: {contact}"
+    ]
+   }
+  ],
+  "contactDefault": "mawasiliano ya programu yaliyosajiliwa kwenye Pi Developer Web Console (developers.minepi.com)"
+ },
+ "terms": {
+  "title": "Masharti ya Huduma",
+  "date": "16 Desemba 2026",
+  "langLabel": "Lugha",
+  "openApp": "Rudi kwenye programu",
+  "otherTitle": "Sera ya Faragha",
+  "intro": "Karibu FOREVER FAMILY (“FOREVER FAMILY”, “Huduma”). Kwa kufikia au kutumia Huduma, unakubali Masharti haya na Sera yetu ya Faragha. Usikubali, tafadhali usitumie Huduma.",
+  "sections": [
+   {
+    "h": "1. Makubaliano na sifa",
+    "p": [
+     "Masharti haya ni makubaliano kati yako na mwendeshaji wa FOREVER FAMILY (“sisi”).",
+     "Lazima uwe na uwezo wa kisheria wa kukubali Masharti haya. Ukiwa mchanga, tumia Huduma kwa idhini ya mlezi.",
+     "Matumizi ya akaunti na pochi ya Pi Network pia yanatawaliwa na masharti ya Pi Network wenyewe."
+    ]
+   },
+   {
+    "h": "2. Huduma",
+    "p": [
+     "FOREVER FAMILY hutoa ukumbusho wa kibinafsi wenye albamu za picha na video kwa ajili ya kutunza na kushiriki picha, video na hadithi za familia na wanyama vipenzi.",
+     "Vipengele ni pamoja na video za kumbukumbu, vitabu vya wageni, mazao ya kufikirika ya AI yanayochorwa kwenye kifaa chako, na vipengele vya premium vya hiari.",
+     "Tunaweza kuongeza, kubadilisha au kusitisha vipengele na tutatoa taarifa ya mabadiliko muhimu ndani ya programu au kwenye ukurasa huu. Tafadhali tunza nakala zako za picha na kumbukumbu muhimu."
+    ]
+   },
+   {
+    "h": "3. Akaunti ya Pi na usalama",
+    "p": [
+     "Unatumia Huduma kwa kuingia kwa Pi ndani ya Pi Browser. Tunapokea kitambulisho chako cha mtumiaji wa Pi (uid) na jina la mtumiaji (username).",
+     "Unawajibika kwa akaunti yako ya Pi, pochi, nenosiri na njia za uthibitishaji. Usizisambaze wala usimruhusu mtu mwingine kutumia akaunti yako.",
+     "Ukishuku akaunti yako imetumika bila ruhusa, ilinde kwa taratibu za Pi Network na wasiliana nasi."
+    ]
+   },
+   {
+    "h": "4. Maudhui unayopakia",
+    "p": [
+     "Wewe au mmiliki halisi wa haki unabaki na haki zote za picha, video, maandishi na vitabu vya wageni unavyopakia.",
+     "Unatupea ruhusa ya kuhifadhi, kunakili, kuonyesha na kuchakata maudhui hayo kwa kiwango kinachohitajika tu kwa kutoa Huduma na kuyaonyesha kwa watu unaowaruhusu.",
+     "Lazima uwe na haki na idhini zinazohitajika kupakia maudhui (ikiwemo watu kwenye picha, familia za marehemu na walezi wa watoto), na usipake kitu kinachovunja faragha, haki ya sura, heshima au kinachopotosha.",
+     "Tunaweza kuhariri au kufuta maudhui kwa ombi lako kuhusiana na Huduma."
+    ]
+   },
+   {
+    "h": "5. Matumizi yaliyokatazwa",
+    "p": [
+     "Usitumie Huduma kwa madhumuni haramu, yenye madhara, ya ubaguzi, unyanyasaji, chuki, ngono, ulaghai, kujifanya mwingine au kuvunja haki za wengine.",
+     "Usifikie akaunti au ukumbusho wa mtu mwingine bila ruhusa, usizidishe mzigo au kusumbua seva au mtandao, usipite usalama, wala usikusanye na kunakili data kwa wingi kwa njia za kiotomatiki.",
+     "Usinakili, kubadilisha, kurekebisha msimbo wa nyuma au kuuza tena programu ya Huduma bila ruhusa, wala kutumia Huduma kuvunja kanuni za Pi Network.",
+     "Tukigundua ukiukaji, tunaweza kuficha au kufuta maudhui na kuzuia ufikiaji wako."
+    ]
+   },
+   {
+    "h": "6. Faragha na kushiriki",
+    "p": [
+     "Unachagua kama kila ukumbusho ni “Mimi tu” au “Pamoja na familia (yeyote mwenye kiungo)”. Chaguo-msingi ni “Mimi tu”.",
+     "Ukumbusho wa “Pamoja na familia” unaweza kuonwa na kitabu chake cha wageni kuandikwa na yeyote mwenye kiungo. Unawajibika kwa unayempa kiungo.",
+     "Sera ya Faragha inatumika pamoja na Masharti haya. Zikipingana kuhusu taarifa binafsi, Sera ya Faragha inatawala."
+    ]
+   },
+   {
+    "h": "7. Umiliki na haki miliki",
+    "p": [
+     "Skrini, ubunifu, programu, maandishi, alama za biashara na nembo za Huduma ni zetu au za wamiliki halali. Unapata tu haki pungufu, ya kibinafsi na isiyo ya kibiashara ya kutumia Huduma.",
+     "Ukumbusho wa mfano na picha tunazotoa zinalindwa vivyo hivyo na haziwezi kunakiliwa, kuuzwa au kusambazwa kibiashara bila ruhusa yetu.",
+     "Tunaweza kutumia maoni yako bila wajibu wa usiri kuboresha Huduma, lakini haki zako kwa maudhui yako mwenyewe hazibadiliki."
+    ]
+   },
+   {
+    "h": "8. Vipengele vya premium na malipo ya Pi",
+    "p": [
+     "Baadhi ya vipengele ni vya premium vya hiari vinavyolipwa kwa Pi. Bei, njia za malipo na masharti hufuata skrini ya malipo na kanuni za Pi Network.",
+     "Hatupokei namba za kadi wala taarifa nyingine za malipo; Pi Network hushughulikia malipo ya Pi.",
+     "Vipengele vya premium ni vya kidijitali. Isipokuwa sheria au kanuni za Pi Network zinahitaji vinginevyo, ada zilizolipwa kwa kipindi fulani hazirudishwi.",
+     "Ukishuku kuna kosa la malipo au malipo maradufu, angalia rekodi ya malipo na wasiliana nasi hapa chini. Tutarekebisha kwa haki kosa lolote tulilothibitisha.",
+     "Tunaweza kubadilisha maudhui au bei za vipengele vya premium kwa siku zijazo; mabadiliko ya bei hayatumiki kinyume kwa kipindi kilicholipwa tayari."
+    ]
+   },
+   {
+    "h": "9. Huduma na viungo vya wahusika wengine",
+    "p": [
+     "Kuingia na malipo ya Pi hutolewa na Pi Network na yanatawaliwa na masharti na sera zake za faragha. Huduma nyingine za nje kama fonti za skrini hufuata sera zao.",
+     "Canva, PixVerse, Vidu, tovuti za AI unazozihifadhi mwenyewe na tovuti kama hizo zinazoonyeshwa kwenye programu ni tovuti tofauti unazozitembelea mwenyewe. Hatuwajibiki kwa maudhui, matumizi au upatikanaji wake.",
+     "Tafadhali soma masharti na sera ya faragha ya tovuti ya mhusika mwingine kabla ya kuitumia."
+    ]
+   },
+   {
+    "h": "10. Upatikanaji na kikomo cha dhima",
+    "p": [
+     "Huduma hutolewa “kama ilivyo” na “kama inavyopatikana”. Hatuahidi utendaji usiokatika au usio na makosa, wala uhifadhi wa kudumu wa data.",
+     "Tunaweza kusimamisha Huduma kwa matengenezo, hitilafu za mfumo, matatizo ya mawasiliano, au hali za Pi Network au mtoa huduma wetu wa hosting.",
+     "Kwa kiwango kinachoruhusiwa na sheria, hatuwajibiki kwa uharibifu unaotokana na matukio yasiyo nje ya udhibiti wetu, uzembe wako wa kutunza kifaa au akaunti, huduma za wahusika wengine, au viungo unavyoshiriki.",
+     "Kwa kiwango kikubwa zaidi kinachoruhusiwa na sheria, hatuwajibiki kwa uharibifu usio wa moja kwa moja, maalum au wa adhabu, wala kupoteza data au faida. Dhima yetu jumla kwa dai moja haizidi kiasi ulicholipa kweli kwa Huduma katika miezi 12 kabla ya dai, ambacho kinaweza kuwa sifuri kwa matumizi ya bure.",
+     "Sehemu hii haizuii haki unazopewa na sheria lazima za ulinzi wa watumiaji."
+    ]
+   },
+   {
+    "h": "11. Kuzuia na kusitisha",
+    "p": [
+     "Unaweza kuacha kutumia Huduma wakati wowote na kufuta ukumbusho au maudhui ndani ya programu.",
+     "Tunaweza kuficha maudhui au kuzuia au kusitisha ufikiaji wako, kwa kiwango kinachohitajika, ukivunja Masharti haya kwa uzito au kukiwa na hatari ya kisheria au ya usalama.",
+     "Masharti ambayo kwa asili yanapaswa kuendelea baada ya kusitisha, ikiwemo Sehemu 4, 7, 8, 10 na 12, yanaendelea kutumika.",
+     "Kufuta na kutunza data hufuata Sera ya Faragha."
+    ]
+   },
+   {
+    "h": "12. Mabadiliko, sheria inayotumika na mawasiliano",
+    "p": [
+     "Tunaweza kusasisha Masharti haya inapohitajika. Masharti mapya huchapishwa kwenye ukurasa huu pamoja na tarehe ya kuanza kutumika, na mabadiliko muhimu hutangazwa pia ndani ya programu.",
+     "Ukiendelea kutumia Huduma baada ya tarehe ya kuanza kutumika, unakubali Masharti yaliyosasishwa. Usikubali, unaweza kuacha na kufuta maudhui yako.",
+     "Masharti haya yanatawaliwa na sheria za Jamhuri ya Korea. Wahusika watajaribu kwanza kutatua migogoro kwa nia njema; ikishindikana, watawasilisha kwa mahakama zenye mamlaka katika Jamhuri ya Korea. Ikiwa sheria ya makazi yako inawapa watumiaji ulinzi mkubwa zaidi, ulinzi huo unatumika.",
+     "Maswali kuhusu Masharti haya: {contact}"
+    ]
+   }
+  ],
+  "contactDefault": "mawasiliano ya programu yaliyosajiliwa kwenye Pi Developer Web Console (developers.minepi.com)"
+ }
+}

@@ -464,14 +464,35 @@ async function main() {
 
     /* ── 설정값: 개인정보처리방침 URL · AI 영상 사이트 ── */
     const cfg = await (await fetch(`${BASE}/api/config`)).json();
-    check('/api/config 에 개인정보처리방침 URL',
+    const LANGS30 = ['ko', 'en', 'ja', 'zh', 'zh-TW', 'es', 'pt', 'fr', 'de', 'it', 'nl', 'pl', 'ru', 'uk',
+      'tr', 'ar', 'fa', 'ur', 'hi', 'bn', 'vi', 'id', 'ms', 'tl', 'th', 'sw', 'ro', 'el', 'cs', 'sv'];
+    check('/api/config 에 개인정보처리방침 URL · 30개 언어',
       Boolean(cfg.privacy) && cfg.privacy.url === '/privacy' && cfg.privacy.version === '2026-12-16' &&
-      cfg.privacy.languages.length === 5,
+      cfg.privacy.languages.length === 30 && LANGS30.every((l) => cfg.privacy.languages.includes(l)),
       cfg.privacy ? `${cfg.privacy.url} v${cfg.privacy.version} (${cfg.privacy.languages.join(',')})` : 'none');
-    check('/api/config 에 이용약관 URL',
+    check('/api/config 에 이용약관 URL · 30개 언어',
       Boolean(cfg.terms) && cfg.terms.url === '/terms' && cfg.terms.version === '2026-12-16' &&
-      cfg.terms.languages.length === 5,
-      cfg.terms ? `${cfg.terms.url} v${cfg.terms.version} (${cfg.terms.languages.join(',')})` : 'none');
+      cfg.terms.languages.length === 30 && LANGS30.every((l) => cfg.terms.languages.includes(l)),
+      cfg.terms ? `${cfg.terms.url} v${cfg.terms.version} (${cfg.terms.languages.length}개)` : 'none');
+    /* ── 30개 언어 정적 법률 페이지: 신규 언어 · RTL · 언어 링크 ── */
+    const viPrivacy = await fetch(`${BASE}/privacy?lang=vi`);
+    const viPrivacyHtml = await viPrivacy.text();
+    check('/privacy?lang=vi 베트남어 문서', viPrivacy.ok && viPrivacyHtml.includes('lang="vi"') && viPrivacyHtml.includes('quyền riêng tư'));
+    const arPrivacy = await fetch(`${BASE}/privacy?lang=ar`);
+    const arPrivacyHtml = await arPrivacy.text();
+    check('/privacy?lang=ar 아랍어 문서 · dir=rtl', arPrivacy.ok && arPrivacyHtml.includes('lang="ar"') && /<html[^>]*dir="rtl"/.test(arPrivacyHtml) && arPrivacyHtml.includes('الخصوصية'));
+    const twTerms = await fetch(`${BASE}/terms?lang=zh-TW`);
+    const twTermsHtml = await twTerms.text();
+    check('/terms?lang=zh-TW 번체 문서', twTerms.ok && twTermsHtml.includes('lang="zh-TW"') && twTermsHtml.includes('服務條款'));
+    const frPrivacy = await fetch(`${BASE}/privacy?lang=fr`);
+    const frPrivacyHtml = await frPrivacy.text();
+    check('/privacy?lang=fr 프랑스어 문서 · 30개 언어 링크', frPrivacy.ok && frPrivacyHtml.includes('Politique de confidentialité') && LANGS30.every((l) => frPrivacyHtml.includes(`?lang=${l}`)));
+    const hiTerms = await fetch(`${BASE}/terms?lang=hi`);
+    const hiTermsHtml = await hiTerms.text();
+    check('/terms?lang=hi 힌디어 문서', hiTerms.ok && hiTermsHtml.includes('lang="hi"') && hiTermsHtml.includes('सेवा'));
+    const acceptSw = await fetch(`${BASE}/privacy`, { headers: { 'Accept-Language': 'sw-KE,sw;q=0.9' } });
+    const acceptSwHtml = await acceptSw.text();
+    check('/privacy Accept-Language 스와힐리어 자동 선택', acceptSw.ok && acceptSwHtml.includes('lang="sw"'), (acceptSwHtml.match(/<html[^>]*>/) || [''])[0]);
     check('/api/config AI 영상 사이트 3곳',
       (cfg.aiSites || []).map((s) => s.url).join(',') ===
       'https://www.canva.com,https://app.pixverse.ai,https://www.vidu.com',

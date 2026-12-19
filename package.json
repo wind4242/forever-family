@@ -11,6 +11,7 @@
   "scripts": {
     "start": "node server.js",
     "check": "node --check server.js && node --check public/app.js && node --check public/i18n.js",
+    "build:i18n": "node scripts/build-i18n.mjs",
     "build:single": "node scripts/build-single.mjs",
     "smoke": "node scripts/smoke-test.mjs",
     "dom": "node scripts/dom-test.mjs",

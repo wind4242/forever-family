@@ -1,0 +1,201 @@
+{
+ "privacy": {
+  "title": "Politique de confidentialité",
+  "date": "16 décembre 2026",
+  "langLabel": "Langue",
+  "openApp": "Retour à l'application",
+  "otherTitle": "Conditions d'utilisation",
+  "intro": "FOREVER FAMILY (Jardin des Souvenirs) est un espace privé pour les souvenirs de votre famille. Nous utilisons seulement vos informations de connexion Pi et les données du mémorial que vous ajoutez vous-même, et uniquement pour faire vivre votre espace familial. Nous ne les vendons jamais et ne les transmettons à personne.",
+  "sections": [
+   {
+    "h": "1. Ce que nous collectons",
+    "p": [
+     "Informations de connexion Pi : votre identifiant d'utilisateur Pi (uid) et votre nom d'utilisateur (username), reçus uniquement lors de votre connexion avec Pi dans Pi Browser.",
+     "Données du mémorial que vous ajoutez vous-même : fichiers photo et vidéo, nom, lien, dates de naissance et de décès et mots de souvenir de la personne ou de l'animal, légendes, dates, lieux et étiquettes des photos, ainsi que le nom et le message laissés dans le livre d'or.",
+     "Données de paiement : identifiant de paiement Pi (paymentId), numéro de transaction (txid) et statut d'un paiement premium. Nous ne recevons jamais de numéro de carte ni d'autres identifiants de paiement.",
+     "Stockées sur votre appareil : réglage de langue, identifiant d'utilisateur démo et données de mémoriaux enregistrées dans ce navigateur."
+    ]
+   },
+   {
+    "h": "2. À quoi nous les utilisons",
+    "p": [
+     "Uniquement pour créer le mémorial et la galerie de photos et vidéos de votre famille, et pour afficher les vidéos souvenirs et les livres d'or.",
+     "Nous ne les utilisons pas pour la publicité, le profilage ou toute autre finalité."
+    ]
+   },
+   {
+    "h": "3. Ni vente, ni partage",
+    "p": [
+     "Nous ne vendons, ne louons et ne partageons aucune information personnelle, y compris à des fins publicitaires.",
+     "Pour vérifier la connexion Pi et approuver les paiements, nous envoyons votre jeton d'accès Pi ou votre identifiant de paiement à l'API Pi Platform (api.minepi.com).",
+     "Les polices d'affichage sont chargées depuis Google Fonts et le SDK Pi depuis sdk.minepi.com ; ces requêtes transmettent des informations de base comme votre adresse IP à ces services.",
+     "Nous ne transmettons rien à personne d'autre, sauf obligation légale."
+    ]
+   },
+   {
+    "h": "4. Où et combien de temps",
+    "p": [
+     "Mode serveur : dans data/db.json et data/uploads/ sur le serveur qui héberge l'application.",
+     "Mode local : sans serveur, uniquement dans le stockage du navigateur de cet appareil (IndexedDB et localStorage).",
+     "Supprimer un mémorial supprime aussi ses fichiers photo et vidéo, ses vidéos souvenirs et son livre d'or. Si vous demandez la suppression de votre compte, nous supprimons les données des mémoriaux de ce compte."
+    ]
+   },
+   {
+    "h": "5. Vos droits",
+    "p": [
+     "Vous pouvez à tout moment modifier les informations du mémorial et supprimer les fichiers photo et vidéo, les vidéos souvenirs et le livre d'or dans l'application.",
+     "Vous pouvez télécharger vos données au format JSON depuis les Paramètres (« Télécharger mes données »).",
+     "Pour tout supprimer, contactez-nous ci-dessous et nous supprimerons après confirmation."
+    ]
+   },
+   {
+    "h": "6. Qui peut voir un mémorial",
+    "p": [
+     "Chaque mémorial est réglé sur « Moi uniquement » ou « Avec la famille (toute personne ayant le lien) » ; par défaut « Moi uniquement ».",
+     "Un mémorial « Avec la famille » peut être consulté et son livre d'or rempli par toute personne ayant le lien."
+    ]
+   },
+   {
+    "h": "7. Fonctions IA et sites externes",
+    "p": [
+     "Les scènes marquées « Souvenirs imaginés par IA » sont dessinées dans l'application sur votre appareil ; aucune photo n'est envoyée à un service d'IA externe.",
+     "Les liens Canva, PixVerse, Vidu et les sites d'IA que vous enregistrez vous-même sont des services distincts que vous visitez vous-même. Cette application ne leur envoie ni photos ni informations personnelles, et leurs propres conditions et politiques s'appliquent."
+    ]
+   },
+   {
+    "h": "8. Enfants",
+    "p": [
+     "Nous ne collectons pas sciemment de données personnelles d'enfants de moins de 14 ans. Si vous ajoutez la photo d'un enfant à un mémorial, faites-le avec l'accord du tuteur."
+    ]
+   },
+   {
+    "h": "9. Modifications de la politique",
+    "p": [
+     "Si cette politique change, nous publions la nouvelle version avec sa date d'entrée en vigueur dans l'application et sur /privacy. Les changements importants sont aussi annoncés dans l'application."
+    ]
+   },
+   {
+    "h": "10. Contact",
+    "p": [
+     "Demandes d'accès, de rectification ou de suppression de données personnelles : {contact}"
+    ]
+   }
+  ],
+  "contactDefault": "le contact de l'application indiqué dans la Pi Developer Web Console (developers.minepi.com)"
+ },
+ "terms": {
+  "title": "Conditions d'utilisation",
+  "date": "16 décembre 2026",
+  "langLabel": "Langue",
+  "openApp": "Retour à l'application",
+  "otherTitle": "Politique de confidentialité",
+  "intro": "Bienvenue sur FOREVER FAMILY (« FOREVER FAMILY », « le Service »). En accédant au Service ou en l'utilisant, vous acceptez ces Conditions et notre Politique de confidentialité. Si vous n'êtes pas d'accord, n'utilisez pas le Service.",
+  "sections": [
+   {
+    "h": "1. Acceptation et éligibilité",
+    "p": [
+     "Ces Conditions constituent un accord entre vous et l'exploitant de FOREVER FAMILY (« nous »).",
+     "Vous devez avoir la capacité juridique d'accepter ces Conditions. Si vous êtes mineur, utilisez le Service avec l'accord de votre tuteur.",
+     "L'utilisation d'un compte et d'un portefeuille Pi Network relève aussi des propres conditions de Pi Network."
+    ]
+   },
+   {
+    "h": "2. Le Service",
+    "p": [
+     "FOREVER FAMILY propose des mémoriaux privés avec galeries de photos et vidéos pour conserver et partager les photos, vidéos et histoires des membres de la famille et des animaux de compagnie.",
+     "Les fonctions comprennent des vidéos souvenirs, des livres d'or, des scènes imaginées par IA dessinées sur votre appareil et des fonctions premium facultatives.",
+     "Nous pouvons ajouter, modifier ou arrêter des fonctions et signalerons les changements importants dans l'application ou sur cette page. Conservez vos propres copies des photos et documents importants."
+    ]
+   },
+   {
+    "h": "3. Compte Pi et sécurité",
+    "p": [
+     "Vous utilisez le Service en vous connectant avec Pi dans Pi Browser. Nous recevons votre identifiant d'utilisateur Pi (uid) et votre nom d'utilisateur (username).",
+     "Vous êtes responsable de votre compte Pi, de votre portefeuille, de votre mot de passe et de vos méthodes d'authentification. Ne les partagez pas et ne laissez pas quelqu'un d'autre utiliser votre compte.",
+     "Si vous pensez que votre compte a été utilisé sans autorisation, protégez-le selon les procédures de Pi Network et contactez-nous."
+    ]
+   },
+   {
+    "h": "4. Contenu que vous ajoutez",
+    "p": [
+     "Vous ou le titulaire d'origine des droits conservez tous les droits sur les photos, vidéos, textes et messages de livre d'or que vous ajoutez.",
+     "Vous nous autorisez à stocker, copier, afficher et traiter ce contenu uniquement dans la mesure nécessaire à la fourniture du Service et à sa présentation aux personnes que vous autorisez.",
+     "Vous devez disposer des droits et consentements nécessaires pour ajouter du contenu (y compris les personnes sur les photos, les familles des défunts et les tuteurs de mineurs) et ne devez rien ajouter qui porte atteinte à la vie privée, au droit à l'image, à la réputation ou qui soit trompeur.",
+     "Nous pouvons modifier ou supprimer du contenu à votre demande en lien avec le Service."
+    ]
+   },
+   {
+    "h": "5. Utilisation interdite",
+    "p": [
+     "N'utilisez pas le Service à des fins illégales, nuisibles, discriminatoires, de harcèlement, de haine, sexuelles, frauduleuses, d'usurpation d'identité ou de violation des droits d'autrui.",
+     "N'accédez pas au compte ou au mémorial d'autrui sans autorisation, ne surchargez ni ne perturbez pas les serveurs ou réseaux, ne contournez pas la sécurité et ne collectez ni ne copiez pas de données en masse par des moyens automatisés.",
+     "Ne copiez pas, ne modifiez pas, ne désassemblez pas et ne revendez pas le logiciel du Service sans autorisation, et n'utilisez pas le Service pour enfreindre les règles de Pi Network.",
+     "En cas de violation constatée, nous pouvons masquer ou supprimer le contenu et restreindre votre accès."
+    ]
+   },
+   {
+    "h": "6. Confidentialité et partage",
+    "p": [
+     "Vous choisissez pour chaque mémorial « Moi uniquement » ou « Avec la famille (toute personne ayant le lien) ». Par défaut : « Moi uniquement ».",
+     "Un mémorial « Avec la famille » peut être consulté et son livre d'or rempli par toute personne ayant le lien. Vous êtes responsable des personnes à qui vous partagez le lien.",
+     "La Politique de confidentialité s'applique avec ces Conditions. En cas de conflit sur les données personnelles, la Politique de confidentialité prévaut."
+    ]
+   },
+   {
+    "h": "7. Propriété et propriété intellectuelle",
+    "p": [
+     "Les écrans, le design, le logiciel, les textes, les marques et les logos du Service appartiennent à nous ou à leurs titulaires légitimes. Vous recevez seulement un droit limité, personnel et non commercial d'utiliser le Service.",
+     "Les mémoriaux d'exemple et images que nous fournissons bénéficient de la même protection et ne peuvent être copiés, vendus ni distribués à des fins commerciales sans notre autorisation.",
+     "Nous pouvons utiliser vos retours sans obligation de confidentialité pour améliorer le Service, mais vos droits sur votre propre contenu ne changent pas."
+    ]
+   },
+   {
+    "h": "8. Fonctions premium et paiements Pi",
+    "p": [
+     "Certaines fonctions sont des fonctions premium facultatives payées en Pi. Les prix, moyens de paiement et conditions suivent l'écran de paiement et les règles de Pi Network.",
+     "Nous ne recevons pas de numéros de carte ni d'autres identifiants de paiement ; Pi Network traite les paiements Pi.",
+     "Les fonctions premium sont numériques. Sauf exigence légale ou des règles de Pi Network, les sommes déjà payées pour une période ne sont pas remboursées.",
+     "En cas de doute sur une erreur ou un double paiement, vérifiez votre historique et contactez-nous ci-dessous. Nous corrigerons raisonnablement toute erreur confirmée.",
+     "Nous pouvons modifier le contenu ou le prix des fonctions premium à l'avenir ; un changement de prix ne s'applique pas rétroactivement à une période déjà payée."
+    ]
+   },
+   {
+    "h": "9. Services et liens tiers",
+    "p": [
+     "La connexion et les paiements Pi sont fournis par Pi Network et relèvent de ses conditions et de sa politique de confidentialité. D'autres services externes, comme les polices d'affichage, suivent leurs propres politiques.",
+     "Canva, PixVerse, Vidu, les sites d'IA que vous enregistrez vous-même et les sites similaires affichés dans l'application sont des sites distincts que vous visitez vous-même. Nous ne sommes pas responsables de leur contenu, de leur utilisation ou de leur disponibilité.",
+     "Veuillez lire les conditions et la politique de confidentialité d'un site tiers avant de l'utiliser."
+    ]
+   },
+   {
+    "h": "10. Disponibilité et limitation de responsabilité",
+    "p": [
+     "Le Service est fourni « tel quel » et « selon disponibilité ». Nous ne garantissons pas un fonctionnement ininterrompu ou sans erreur ni une conservation permanente des données.",
+     "Nous pouvons suspendre le Service pour maintenance, panne système, problèmes de communication ou circonstances liées à Pi Network ou à notre hébergeur.",
+     "Dans la mesure permise par la loi, nous ne sommes pas responsables des dommages causés par des événements hors de notre contrôle, par votre négligence dans la gestion de l'appareil ou du compte, par des services tiers ou par les liens que vous partagez.",
+     "Dans la mesure maximale permise par la loi, nous ne sommes pas responsables des dommages indirects, spéciaux ou punitifs ni des pertes de données ou de profits. Notre responsabilité totale pour une réclamation ne dépasse pas le montant que vous nous avez réellement payé pour le Service au cours des 12 mois précédant la réclamation, qui peut être nul pour un usage gratuit.",
+     "Cette section ne limite pas les droits que vous reconnaissent les lois impératives de protection des consommateurs."
+    ]
+   },
+   {
+    "h": "11. Suspension et résiliation",
+    "p": [
+     "Vous pouvez cesser d'utiliser le Service à tout moment et supprimer des mémoriaux ou du contenu dans l'application.",
+     "Nous pouvons masquer du contenu ou restreindre ou mettre fin à votre accès, dans la mesure nécessaire, si vous enfreignez gravement ces Conditions ou en cas de risque légal ou de sécurité.",
+     "Les sections qui par nature doivent survivre à la résiliation, notamment les sections 4, 7, 8, 10 et 12, continuent de s'appliquer.",
+     "La suppression et la conservation des données suivent la Politique de confidentialité."
+    ]
+   },
+   {
+    "h": "12. Modifications, droit applicable et contact",
+    "p": [
+     "Nous pouvons mettre à jour ces Conditions si nécessaire. Les Conditions mises à jour sont publiées sur cette page avec leur date d'entrée en vigueur, et les changements importants sont aussi annoncés dans l'application.",
+     "Si vous continuez d'utiliser le Service après la date d'entrée en vigueur, vous acceptez les Conditions mises à jour. Si vous n'êtes pas d'accord, vous pouvez cesser d'utiliser le Service et supprimer votre contenu.",
+     "Ces Conditions sont régies par les lois de la République de Corée. Les parties tenteront d'abord de résoudre les litiges de bonne foi ; à défaut, ils seront soumis aux tribunaux compétents de la République de Corée. Si la loi de votre lieu de résidence offre une protection plus forte aux consommateurs, cette protection s'applique.",
+     "Questions sur ces Conditions : {contact}"
+    ]
+   }
+  ],
+  "contactDefault": "le contact de l'application indiqué dans la Pi Developer Web Console (developers.minepi.com)"
+ }
+}

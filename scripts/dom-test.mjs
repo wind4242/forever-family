@@ -201,13 +201,65 @@ async function main() {
   check('단일 번들에 Pi 결제 요청·유료 버튼 없음',
     !html.includes('createPayment') && !/data-action=\"premium\"/.test(html), 'app.js');
 
-  /* ── i18n 준비 상태 (5개 언어) ── */
+  /* ── i18n 준비 상태 (30개 언어) ── */
   const { window: w0 } = await boot(html, null, 'ko');
   const I18N = w0.PFM_I18N;
   check('i18n 로드', Boolean(I18N && I18N.STRINGS && I18N.SEASONS));
 
+  const EXPECTED_LANGS = ['ko', 'en', 'ja', 'zh', 'zh-TW', 'es', 'pt', 'fr', 'de', 'it', 'nl', 'pl', 'ru', 'uk',
+    'tr', 'ar', 'fa', 'ur', 'hi', 'bn', 'vi', 'id', 'ms', 'tl', 'th', 'sw', 'ro', 'el', 'cs', 'sv'];
   const langs = Object.keys(I18N.STRINGS);
-  check('5개 언어 유지', langs.length === 5 && ['ko', 'en', 'ja', 'zh', 'es'].every((l) => langs.includes(l)), langs.join(','));
+  check('30개 언어 유지 (기존 5개 + 글로벌 25개)',
+    langs.length === 30 && EXPECTED_LANGS.every((l) => langs.includes(l)),
+    langCount(langs) + ' / ' + langs.filter((l) => !EXPECTED_LANGS.includes(l)).join(','));
+  function langCount(arr) { const missing = EXPECTED_LANGS.filter((l) => !arr.includes(l)); return langs.length + '개' + (missing.length ? ' 누락:' + missing.join(',') : ''); }
+
+  /* ── 30개 언어 메타(LANGS): 원어명·약칭·영문명·방향 ── */
+  const langMeta = I18N.LANGS || [];
+  const metaProblems = [];
+  if (langMeta.length !== 30) metaProblems.push('count=' + langMeta.length);
+  if (langMeta.map((l) => l.code).join(',') !== EXPECTED_LANGS.join(',')) metaProblems.push('order=' + langMeta.map((l) => l.code).join(','));
+  langMeta.forEach((l) => {
+    if (!l.label || !l.short || !l.english) metaProblems.push(l.code + ':meta');
+    if (l.code === 'zh-TW' && (l.label !== '繁體中文' || l.english !== 'Chinese (Traditional)')) metaProblems.push('zh-TW:label');
+    if (l.code === 'vi' && l.label !== 'Tiếng Việt') metaProblems.push('vi:label');
+    if (l.code === 'ar' && l.label !== 'العربية') metaProblems.push('ar:label');
+  });
+  const rtlCodes = langMeta.filter((l) => l.dir === 'rtl').map((l) => l.code);
+  if (rtlCodes.join(',') !== 'ar,fa,ur') metaProblems.push('rtl=' + rtlCodes.join(','));
+  if (new Set(langMeta.map((l) => l.label)).size !== 30) metaProblems.push('label-dup');
+  if (new Set(langMeta.map((l) => l.short)).size !== 30) metaProblems.push('short-dup');
+  check('언어 메타 30개 (원어명·약칭·영문명·RTL ar/fa/ur)', metaProblems.length === 0, metaProblems.slice(0, 6).join(', ') || langMeta.length + '개');
+
+  /* ── 30개 언어 100% 키 커버리지 · 빈 값 · 자리표시자 일치 ── */
+  const baseKeys = Object.keys(I18N.STRINGS.ko);
+  const phOf = (s) => (String(s).match(/\{[a-zA-Z]+\}/g) || []).sort().join(',');
+  const covProblems = [];
+  langs.forEach((lang) => {
+    const table = I18N.STRINGS[lang] || {};
+    const keys = Object.keys(table);
+    if (keys.length !== baseKeys.length) covProblems.push(lang + ':count=' + keys.length);
+    baseKeys.forEach((key) => {
+      const v = table[key];
+      if (v == null || !String(v).trim()) covProblems.push(lang + ':empty:' + key);
+      else if (phOf(v) !== phOf(I18N.STRINGS.ko[key])) covProblems.push(lang + ':ph:' + key);
+    });
+    keys.forEach((key) => { if (!(key in I18N.STRINGS.ko)) covProblems.push(lang + ':extra:' + key); });
+  });
+  check('30개 언어 100% 키 커버리지 (누락·빈 값·자리표시자)',
+    covProblems.length === 0, covProblems.slice(0, 6).join(', ') || baseKeys.length + '키 × ' + langs.length + '개 언어');
+  check('신규 언어 검색 문구 키(lang.search·lang.noResults) 30개 언어 완비',
+    langs.every((l) => I18N.STRINGS[l]['lang.search'] && I18N.STRINGS[l]['lang.noResults']),
+    I18N.STRINGS.vi['lang.search'] + ' / ' + I18N.STRINGS.ar['lang.noResults']);
+  check('신규 언어는 한국어 원문을 그대로 남기지 않음 (핵심 문구 10키)',
+    ['vi', 'ar', 'fr', 'hi', 'sw'].every((l) => ['brand', 'nav.home', 'mem.timeline', 'create.title', 'settings.title',
+      'privacy.title', 'welcome.piBtn', 'guest.submit', 'home.create', 'lang.search']
+      .every((k) => I18N.STRINGS[l][k] !== I18N.STRINGS.ko[k])),
+    'vi:' + I18N.STRINGS.vi.brand + ' / ar:' + I18N.STRINGS.ar.brand + ' / fr:' + I18N.STRINGS.fr.brand);
+  check('30개 언어 방침 문서·문의처 존재',
+    langs.every((l) => I18N.PRIVACY[l] && I18N.PRIVACY[l].title && I18N.PRIVACY[l].contactDefault && I18N.PRIVACY[l].contactDefault.length > 10));
+  check('30개 언어 약관 문서·문의처 존재',
+    langs.every((l) => I18N.TERMS[l] && I18N.TERMS[l].title && I18N.TERMS[l].contactDefault && I18N.TERMS[l].contactDefault.length > 10));
 
   /* ── 무료 개방 정책: 6개 테마 모두 무료 · 유료 잠금 문구 없음 ── */
   const themeDefs = I18N.THEMES || [];
@@ -431,7 +483,17 @@ async function main() {
 
   /* ── 추모관 탭 이름: 타임라인 → 사진, 계절과 함께 → 동영상 ── */
   const tabNames = { ko: ['사진', '동영상', '방명록'], en: ['Photos', 'Videos', 'Guest notes'],
-    ja: ['写真', '動画', 'メッセージ'], zh: ['照片', '视频', '留言簿'], es: ['Fotos', 'Videos', 'Mensajes'] };
+    ja: ['写真', '動画', 'メッセージ'], zh: ['照片', '视频', '留言簿'], 'zh-TW': ['照片', '影片', '留言簿'],
+    es: ['Fotos', 'Videos', 'Mensajes'], pt: ['Fotos', 'Vídeos', 'Livro de visitas'], fr: ['Photos', 'Vidéos', "Livre d'or"],
+    de: ['Fotos', 'Videos', 'Gästebuch'], it: ['Foto', 'Video', 'Libro degli ospiti'], nl: ["Foto's", "Video's", 'Gastenboek'],
+    pl: ['Zdjęcia', 'Filmy', 'Księga gości'], ru: ['Фото', 'Видео', 'Книга гостей'], uk: ['Фото', 'Відео', 'Книга гостей'],
+    tr: ['Fotoğraflar', 'Videolar', 'Ziyaretçi defteri'], ar: ['الصور', 'الفيديوهات', 'سجل الزوار'],
+    fa: ['عکس‌ها', 'ویدیوها', 'دفتر مهمانان'], ur: ['تصاویر', 'ویڈیوز', 'مہمانوں کی کتاب'],
+    hi: ['फ़ोटो', 'वीडियो', 'अतिथि पुस्तिका'], bn: ['ছবি', 'ভিডিও', 'অতিথি পুস্তিকা'], vi: ['Ảnh', 'Video', 'Lưu bút'],
+    id: ['Foto', 'Video', 'Buku tamu'], ms: ['Foto', 'Video', 'Buku tetamu'], tl: ['Mga Larawan', 'Mga Video', 'Aklat Bisita'],
+    th: ['รูปภาพ', 'วิดีโอ', 'สมุดเยี่ยม'], sw: ['Picha', 'Video', 'Kitabu cha wageni'],
+    ro: ['Fotografii', 'Videoclipuri', 'Carte de oaspeți'], el: ['Φωτογραφίες', 'Βίντεο', 'Βιβλίο επισκεπτών'],
+    cs: ['Fotografie', 'Videa', 'Kniha návštěv'], sv: ['Foton', 'Videor', 'Gästbok'] };
   const tabProblems = [];
   langs.forEach((lang) => {
     const want = tabNames[lang];
@@ -440,7 +502,7 @@ async function main() {
     if (I18N.STRINGS[lang]['mem.seasonal'] !== want[1]) tabProblems.push(lang + ':seasonal=' + I18N.STRINGS[lang]['mem.seasonal']);
     if (I18N.STRINGS[lang]['mem.guestbook'] !== want[2]) tabProblems.push(lang + ':guestbook=' + I18N.STRINGS[lang]['mem.guestbook']);
   });
-  check('탭 이름이 5개 언어 모두 사진·동영상(방명록 유지)',
+  check('탭 이름이 30개 언어 모두 사진·동영상(방명록 유지)',
     tabProblems.length === 0, tabProblems.slice(0, 5).join(', ') || langs.map((l) => l + ':' + I18N.STRINGS[l]['mem.timeline'] + '/' + I18N.STRINGS[l]['mem.seasonal']).join(' '));
   check('탭 말풍선 문구도 새 이름에 맞춤',
     I18N.STRINGS.ko['tip.timeline'].includes('사진') && I18N.STRINGS.ko['tip.seasonal'].includes('추억 동영상') &&
@@ -1053,6 +1115,52 @@ async function main() {
   await waitFor(() => ui.query('[data-action="set-lang"][data-lang="ko"]'), '언어 시트(복귀)');
   ui.click('[data-action="set-lang"][data-lang="ko"]');
   await waitFor(() => ui.text('[data-action="tab"][data-tab="timeline"]') === '사진', '한국어 복귀');
+
+  /* 30개 언어 선택 시트: 30개 목록 · 검색 필터 · 없음 안내 · 아랍어 RTL */
+  ui.click('#langBtn');
+  await waitFor(() => ui.query('#lang-search'), '언어 검색 시트');
+  const langOptCount = ui.all('.lang-picker [data-action="set-lang"]').length;
+  check('언어 선택 시트에 30개 언어 옵션 표시', langOptCount === 30, 'options=' + langOptCount);
+  check('언어 시트 검색창 placeholder·aria = lang.search',
+    ui.query('#lang-search').getAttribute('placeholder') === '언어 검색' && ui.query('#lang-search').getAttribute('aria-label') === '언어 검색');
+  const searchEl = ui.query('#lang-search');
+  const typeSearch = (value) => {
+    searchEl.value = value;
+    searchEl.dispatchEvent(new window.Event('input', { bubbles: true }));
+    return ui.all('.lang-picker [data-action="set-lang"]').filter((b) => !b.hasAttribute('hidden'));
+  };
+  const visViet = typeSearch('viet').map((b) => b.getAttribute('data-lang'));
+  check('언어 검색 "viet" → 베트남어 한 개만', visViet.length === 1 && visViet[0] === 'vi', visViet.join(','));
+  const visNone = typeSearch('zzzzqqqqxxxx').length;
+  check('언어 검색 결과 없음 → 목록 0개 · 안내 문구 표시',
+    visNone === 0 && ui.query('#langEmpty') && !ui.query('#langEmpty').hidden && ui.text('#langEmpty') === '찾는 언어가 없습니다.',
+    'visible=' + visNone + ' / ' + ui.text('#langEmpty'));
+  const visArab = typeSearch('arab').map((b) => b.getAttribute('data-lang'));
+  check('언어 검색 "arab" → 아랍어 한 개만', visArab.length === 1 && visArab[0] === 'ar', visArab.join(','));
+  typeSearch('');
+  check('언어 검색어를 지우면 30개 목록 복귀',
+    ui.all('.lang-picker [data-action="set-lang"]').filter((b) => !b.hasAttribute('hidden')).length === 30);
+  ui.click('[data-action="set-lang"][data-lang="ar"]');
+  await waitFor(() => document.documentElement.dir === 'rtl' && ui.text('[data-action="tab"][data-tab="timeline"]') === 'الصور', '아랍어 전환');
+  check('아랍어 선택 → html dir=rtl · lang=ar · 탭 번역',
+    document.documentElement.getAttribute('dir') === 'rtl' && document.documentElement.getAttribute('lang') === 'ar' &&
+    ui.text('#langBtn').includes('العربية'),
+    'dir=' + document.documentElement.getAttribute('dir') + ' lang=' + document.documentElement.getAttribute('lang') + ' btn=' + ui.text('#langBtn'));
+  check('아랍어 화면에서도 언어 버튼·탭바 유지',
+    Boolean(ui.query('#langBtn')) && ui.all('#tabbar .tab').length >= 3);
+  ui.click('#langBtn');
+  await waitFor(() => ui.query('#lang-search'), '언어 검색 시트(아랍어)');
+  const searchAr = ui.query('#lang-search');
+  check('아랍어 상태 검색 placeholder 번역', searchAr.getAttribute('placeholder') === 'ابحث عن لغة', searchAr.getAttribute('placeholder'));
+  searchAr.value = '한국어';
+  searchAr.dispatchEvent(new window.Event('input', { bubbles: true }));
+  const visKo = ui.all('.lang-picker [data-action="set-lang"]').filter((b) => !b.hasAttribute('hidden')).map((b) => b.getAttribute('data-lang'));
+  check('언어 검색 "한국어" → 한국어 한 개만', visKo.length === 1 && visKo[0] === 'ko', visKo.join(','));
+  ui.click('[data-action="set-lang"][data-lang="ko"]');
+  await waitFor(() => ui.text('[data-action="tab"][data-tab="timeline"]') === '사진', '한국어 복귀');
+  check('한국어 복귀 → html dir=ltr · lang=ko',
+    document.documentElement.getAttribute('dir') === 'ltr' && document.documentElement.getAttribute('lang') === 'ko',
+    'dir=' + document.documentElement.getAttribute('dir') + ' lang=' + document.documentElement.getAttribute('lang'));
   await waitFor(() => ui.query('[data-action="tab"][data-tab="seasonal"]'), '추모관 화면');
   ui.click('[data-action="tab"][data-tab="seasonal"]');
   await waitFor(() => ui.query('.season-filters'), '계절 탭 복귀');

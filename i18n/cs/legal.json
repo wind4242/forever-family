@@ -1,0 +1,201 @@
+{
+ "privacy": {
+  "title": "Zásady ochrany osobních údajů",
+  "date": "16. prosince 2026",
+  "langLabel": "Jazyk",
+  "openApp": "Zpět do aplikace",
+  "otherTitle": "Podmínky užívání",
+  "intro": "FOREVER FAMILY (Zahrada vzpomínek) je soukromé místo pro vzpomínky rodiny. Používáme jen vaše přihlašovací údaje Pi a data památníku, která sami nahrajete, a to jen k provozu vašeho rodinného prostoru. Nikdy je neprodáváme ani nepředáváme dál.",
+  "sections": [
+   {
+    "h": "1. Jaké údaje shromažďujeme",
+    "p": [
+     "Přihlašovací údaje Pi: identifikátor uživatele Pi (uid) a uživatelské jméno (username), které dostáváme jen při přihlášení přes Pi v Pi Browser.",
+     "Data památníku, která sami nahráváte: soubory fotek a videí, jméno, vztah, data narození a úmrtí a slova vzpomínky zemřelého nebo mazlíčka, popisky fotek, data, místa a štítky, a jméno a vzkaz v knize návštěv.",
+     "Záznamy o platbách: identifikátor platby Pi (paymentId), číslo transakce (txid) a stav premium platby. Čísla karet ani jiné platební údaje nikdy nedostáváme.",
+     "Uloženo ve vašem zařízení: nastavení jazyka, id demo uživatele a data památníků uložená v tomto prohlížeči."
+    ]
+   },
+   {
+    "h": "2. K čemu je používáme",
+    "p": [
+     "Jen k vytvoření památníku a galerie fotek a videí pro vaši rodinu a k zobrazování vzpomínkových videí a knih návštěv.",
+     "Nepoužíváme je k reklamě, profilování ani k jinému účelu."
+    ]
+   },
+   {
+    "h": "3. Neprodáváme, nesdílíme",
+    "p": [
+     "Žádné osobní údaje neprodáváme, nepůjčujeme ani nesdílíme, a to ani pro reklamu.",
+     "K ověření přihlášení Pi a schválení plateb posíláme váš přístupový token Pi nebo identifikátor platby do Pi Platform API (api.minepi.com).",
+     "Fonty obrazovky se načítají z Google Fonts a Pi SDK z sdk.minepi.com; tyto požadavky předávají těmto službám základní informace, například vaši IP adresu.",
+     "Nic nepředáváme nikomu dalšímu, kromě případů, kdy to vyžaduje zákon."
+    ]
+   },
+   {
+    "h": "4. Kde a jak dlouho se uchovávají",
+    "p": [
+     "Serverový režim: v data/db.json a data/uploads/ na serveru, který aplikaci provozuje.",
+     "Místní režim: bez serveru jen v úložišti prohlížeče tohoto zařízení (IndexedDB a localStorage).",
+     "Smazáním památníku se smažou i jeho soubory fotek a videí, vzpomínková videa a kniha návštěv. Požádáte-li o smazání účtu, smažeme data památníků tohoto účtu."
+    ]
+   },
+   {
+    "h": "5. Vaše práva",
+    "p": [
+     "Informace památníku můžete kdykoli upravit a smazat soubory fotek a videí, vzpomínková videa a knihu návštěv v aplikaci.",
+     "Svá data si můžete stáhnout jako soubor JSON v Nastavení („Stáhnout moje záznamy“).",
+     "Pro úplné smazání nás kontaktujte níže; po ověření data smažeme."
+    ]
+   },
+   {
+    "h": "6. Kdo památník uvidí",
+    "p": [
+     "Každý památník je nastaven na „Jen já“ nebo „S rodinou (kdokoli s odkazem)“; výchozí je „Jen já“.",
+     "Památník „S rodinou“ může zobrazit a knihu návštěv vyplnit kdokoli, kdo má odkaz."
+    ]
+   },
+   {
+    "h": "7. Funkce AI a externí stránky",
+    "p": [
+     "Scény označené „Vymyšlené vzpomínky AI“ kreslí aplikace přímo ve vašem zařízení; žádná fotografie se neposílá externí službě AI.",
+     "Odkazy Canva, PixVerse, Vidu a stránky AI, které si sami uložíte, jsou samostatné služby, které navštěvujete sami. Aplikace do nich neposílá žádné fotografie ani osobní údaje; platí jejich vlastní podmínky a zásady."
+    ]
+   },
+   {
+    "h": "8. Děti",
+    "p": [
+     "Vědomě neshromažďujeme osobní údaje dětí mladších 14 let. Přidáváte-li do památníku fotografii dítěte, čiňte tak se souhlasem zákonného zástupce."
+    ]
+   },
+   {
+    "h": "9. Změny zásad",
+    "p": [
+     "Pokud se tyto zásady změní, zveřejníme novou verzi s datem účinnosti v aplikaci a na /privacy. Důležité změny oznámíme i v aplikaci."
+    ]
+   },
+   {
+    "h": "10. Kontakt",
+    "p": [
+     "Žádosti o přístup, opravu nebo smazání osobních údajů: {contact}"
+    ]
+   }
+  ],
+  "contactDefault": "kontakt aplikace uvedený v konzoli vývojáře Pi (developers.minepi.com)"
+ },
+ "terms": {
+  "title": "Podmínky užívání",
+  "date": "16. prosince 2026",
+  "langLabel": "Jazyk",
+  "openApp": "Zpět do aplikace",
+  "otherTitle": "Zásady ochrany osobních údajů",
+  "intro": "Vítejte ve FOREVER FAMILY („FOREVER FAMILY“, „Služba“). Přístupem nebo užíváním Služby souhlasíte s těmito Podmínkami a našimi Zásadami ochrany osobních údajů. Nesouhlasíte-li, Službu prosím nepoužívejte.",
+  "sections": [
+   {
+    "h": "1. Souhlas a způsobilost",
+    "p": [
+     "Tyto Podmínky jsou dohodou mezi vámi a provozovatelem FOREVER FAMILY („my“).",
+     "Musíte být právně způsobilí souhlasit s těmito Podmínkami. Jste-li nezletilí, používejte Službu se souhlasem zákonného zástupce.",
+     "Používání účtu a peněženky Pi Network se řídí i vlastními podmínkami Pi Network."
+    ]
+   },
+   {
+    "h": "2. Služba",
+    "p": [
+     "FOREVER FAMILY nabízí soukromé památníky s galerií fotek a videí k uchovávání a sdílení fotek, videí a příběhů členů rodiny a domácích mazlíčků.",
+     "Funkce zahrnují vzpomínková videa, knihy návštěv, scény vymyšlené AI kreslené ve vašem zařízení a volitelné premium funkce.",
+     "Můžeme funkce přidávat, měnit nebo rušit a důležité změny oznámíme v aplikaci nebo na této stránce. Důležité fotografie a záznamy si prosím uchovejte i sami."
+    ]
+   },
+   {
+    "h": "3. Účet Pi a bezpečnost",
+    "p": [
+     "Službu používáte přihlášením přes Pi v Pi Browser. Dostáváme váš identifikátor uživatele Pi (uid) a uživatelské jméno (username).",
+     "Za svůj účet Pi, peněženku, heslo a způsoby ověření zodpovídáte vy. Nesdělujte je nikomu a nedovolte jinému, aby váš účet používal.",
+     "Domníváte-li se, že byl váš účet použit bez oprávnění, ochraňte ho postupy Pi Network a kontaktujte nás."
+    ]
+   },
+   {
+    "h": "4. Obsah, který nahráváte",
+    "p": [
+     "Vy nebo původní nositel práv si ponecháváte všechna práva k fotografiím, videím, textům a vzkazům v knize návštěv, které nahrajete.",
+     "Dáváte nám svolení obsah ukládat, kopírovat, zobrazovat a zpracovávat jen v rozsahu potřebném k poskytování Služby a k jeho zobrazení lidem, které k tomu opravníte.",
+     "Musíte mít práva a souhlasy potřebné k nahrání obsahu (včetně osob na fotografiích, rodin zemřelých a zákonných zástupců nezletilých) a nesmíte nahrát nic, co porušuje soukromí, právo na podobu, čest nebo uvádí v omyl.",
+     "Na vaši žádost můžeme obsah v souvislosti se Službou upravit nebo smazat."
+    ]
+   },
+   {
+    "h": "5. Zakázané jednání",
+    "p": [
+     "Službu nesmíte používat k nezákonným, škodlivým, diskriminačním, obtěžujícím, nenávistným, sexuálním, podvodným, k vydávání se za jiného nebo k porušování práv jiných účelům.",
+     "Bez svolení nepřistupujte k cizímu účtu nebo památníku, nepřetěžujte ani nenarušujte servery či sítě, neobcházejte zabezpečení a neshromažďujte či nekopírujte data hromadně automatizovanými prostředky.",
+     "Bez svolení nekopírujte, neupravujte, neprovádějte reverzní inženýrství ani dále neprodávejte software Služby a nepoužívejte Službu k porušování pravidel Pi Network.",
+     "Při zjištění porušení můžeme obsah skrýt nebo smazat a omezit vám přístup."
+    ]
+   },
+   {
+    "h": "6. Soukromí a sdílení",
+    "p": [
+     "U každého památníku volíte „Jen já“ nebo „S rodinou (kdokoli s odkazem)“. Výchozí je „Jen já“.",
+     "Památník „S rodinou“ může zobrazit a knihu návštěv vyplnit kdokoli s odkazem. Odpovídáte za to, komu odkaz sdílíte.",
+     "Zásady ochrany osobních údajů platí společně s těmito Podmínkami. V případě rozporu o osobních údajích mají přednost Zásady."
+    ]
+   },
+   {
+    "h": "7. Vlastnictví a duševní vlastnictví",
+    "p": [
+     "Obrazovky, design, software, texty, ochranné známky a loga Služby patří nám nebo jejich oprávněným vlastníkům. Získáváte jen omezené, osobní a nekomerční právo Službu používat.",
+     "Ukázkové památníky a obrázky, které poskytujeme, jsou chráněny stejně a bez našeho svolení je nelze komerčně kopírovat, prodávat ani šířit.",
+     "Vaše připomínky můžeme bez povinnosti mlčenlivosti použít ke zlepšení Služby, ale vaše práva k vlastnímu obsahu se nemění."
+    ]
+   },
+   {
+    "h": "8. Premium funkce a platby Pi",
+    "p": [
+     "Některé funkce jsou volitelné premium funkce hrazené v Pi. Ceny, způsoby a podmínky plateb se řídí platební obrazovkou a pravidly Pi Network.",
+     "Nedostáváme čísla karet ani jiné platební údaje; zpracování plateb Pi zajišťuje Pi Network.",
+     "Premium funkce jsou digitální. Kromě případů vyžadovaných zákonem nebo pravidly Pi Network se již zaplacené poplatky za dané období nevracejí.",
+     "Při podezření na chybu nebo dvojí platbu zkontrolujte historii plateb a kontaktujte nás níže. Potvrzenou chybu přiměřeně napravíme.",
+     "Obsah nebo ceny premium funkcí můžeme do budoucna změnit; změna ceny se nevztahuje zpětně na již zaplacené období."
+    ]
+   },
+   {
+    "h": "9. Služby a odkazy třetích stran",
+    "p": [
+     "Přihlášení a platby Pi poskytuje Pi Network a řídí se jejich podmínkami a zásadami. Jiné externí služby, jako fonty obrazovky, se řídí vlastními zásadami.",
+     "Canva, PixVerse, Vidu, stránky AI, které si sami uložíte, a podobné stránky zobrazené v aplikaci jsou samostatné stránky, které navštěvujete sami. Neodpovídáme za jejich obsah, použití ani dostupnost.",
+     "Před použitím stránky třetí strany si přečtěte její podmínky a zásady ochrany osobních údajů."
+    ]
+   },
+   {
+    "h": "10. Dostupnost a omezení odpovědnosti",
+    "p": [
+     "Služba je poskytována „tak, jak je“ a „jak je dostupná“. Nezaručujeme nepřerušovaný nebo bezchybný provoz ani trvalé uložení dat.",
+     "Službu můžeme pozastavit kvůli údržbě, výpadku systému, potížím s komunikací nebo okolnostem Pi Network či našeho poskytovatele hostingu.",
+     "V rozsahu povoleném zákonem neodpovídáme za škody způsobené událostmi mimo naši kontrolu, vaší nedbalostí při správě zařízení či účtu, službami třetích stran nebo odkazy, které sdílíte.",
+     "V maximálním rozsahu povoleném zákonem neodpovídáme za nepřímé, zvláštní či sankční škody ani za ztrátu dat či zisku. Naše celková odpovědnost za nárok nepřesáhne částku, kterou jste nám za Službu skutečně zaplatili v 12 měsících před nárokem, což může být u bezplatného užití nula.",
+     "Toto ustanovení neomezuje práva, která vám dávají povinné předpisy na ochranu spotřebitele."
+    ]
+   },
+   {
+    "h": "11. Omezení a ukončení",
+    "p": [
+     "Službu můžete kdykoli přestat používat a v aplikaci smazat památníky nebo obsah.",
+     "Můžeme skrýt obsah nebo omezit či ukončit váš přístup v potřebném rozsahu, pokud vážně porušíte tyto Podmínky nebo existuje právní či bezpečnostní riziko.",
+     "Ustanovení, která mají svou povahou platit i po ukončení, včetně článků 4, 7, 8, 10 a 12, zůstávají v platnosti.",
+     "Mazání a uchovávání dat se řídí Zásadami ochrany osobních údajů."
+    ]
+   },
+   {
+    "h": "12. Změny, rozhodné právo a kontakt",
+    "p": [
+     "Tyto Podmínky můžeme podle potřeby aktualizovat. Aktualizované Podmínky zveřejníme na této stránce s datem účinnosti a důležité změny oznámíme i v aplikaci.",
+     "Pokud budete Službu používat i po datu účinnosti, nové Podmínky přijímáte. Nesouhlasíte-li, můžete přestat Službu používat a smazat svůj obsah.",
+     "Tyto Podmínky se řídí právem Korejské republiky. Strany se nejprve pokusí spory vyřešit v dobré víře; pokud se to nepodaří, podřídí se příslušným soudům Korejské republiky. Pokud právo vašeho bydliště poskytuje spotřebitelům silnější ochranu, platí tato ochrana.",
+     "Dotazy k těmto Podmínkám: {contact}"
+    ]
+   }
+  ],
+  "contactDefault": "kontakt aplikace uvedený v konzoli vývojáře Pi (developers.minepi.com)"
+ }
+}

@@ -1,0 +1,201 @@
+{
+ "privacy": {
+  "title": "Polityka prywatności",
+  "date": "16 grudnia 2026",
+  "langLabel": "Język",
+  "openApp": "Wróć do aplikacji",
+  "otherTitle": "Warunki korzystania",
+  "intro": "FOREVER FAMILY (Ogród Wspomnień) to prywatne miejsce na wspomnienia rodziny. Używamy tylko Twoich danych logowania Pi i danych upamiętnienia, które sam przesyłasz, i wyłącznie do prowadzenia przestrzeni Twojej rodziny. Nigdy ich nie sprzedajemy ani nie przekazujemy dalej.",
+  "sections": [
+   {
+    "h": "1. Jakie dane zbieramy",
+    "p": [
+     "Dane logowania Pi: identyfikator użytkownika Pi (uid) i nazwa użytkownika (username), otrzymywane tylko podczas logowania przez Pi w Pi Browser.",
+     "Dane upamiętnienia przesyłane przez Ciebie: pliki zdjęć i filmów, imię, relacja, daty urodzenia i śmierci oraz słowa wspomnienia osoby lub zwierzęcia, podpisy zdjęć, daty, miejsca i tagi, a także imię i wiadomość w księdze gości.",
+     "Zapisy płatności: identyfikator płatności Pi (paymentId), numer transakcji (txid) i status płatności premium. Nigdy nie otrzymujemy numerów kart ani innych danych płatniczych.",
+     "Zapisane na Twoim urządzeniu: ustawienie języka, identyfikator użytkownika demo i dane upamiętnień zapisane w tej przeglądarce."
+    ]
+   },
+   {
+    "h": "2. Do czego ich używamy",
+    "p": [
+     "Wyłącznie do utworzenia upamiętnienia oraz galerii zdjęć i filmów Twojej rodziny i do pokazywania filmów ze wspomnieniami oraz ksiąg gości.",
+     "Nie używamy ich do reklam, profilowania ani innych celów."
+    ]
+   },
+   {
+    "h": "3. Brak sprzedaży i udostępniania",
+    "p": [
+     "Nie sprzedajemy, nie wynajmujemy ani nie udostępniamy żadnych danych osobowych, w tym w celach reklamowych.",
+     "Aby zweryfikować logowanie Pi i zatwierdzić płatności, wysyłamy Twój token dostępu Pi lub identyfikator płatności do Pi Platform API (api.minepi.com).",
+     "Czcionki ekranu są ładowane z Google Fonts, a Pi SDK z sdk.minepi.com; te żądania przekazują tym usługom podstawowe informacje, np. Twój adres IP.",
+     "Nie przekazujemy niczego nikomu innemu poza przypadkami wymaganymi przez prawo."
+    ]
+   },
+   {
+    "h": "4. Gdzie i jak długo są przechowywane",
+    "p": [
+     "Tryb serwera: w data/db.json i data/uploads/ na serwerze, który uruchamia aplikację.",
+     "Tryb lokalny: bez serwera tylko w pamięci przeglądarki tego urządzenia (IndexedDB i localStorage).",
+     "Usunięcie upamiętnienia usuwa też jego pliki zdjęć i filmów, filmy ze wspomnieniami i księgę gości. Jeśli poprosisz o usunięcie konta, usuniemy dane upamiętnień tego konta."
+    ]
+   },
+   {
+    "h": "5. Twoje prawa",
+    "p": [
+     "Możesz w każdej chwili edytować dane upamiętnienia i usuwać pliki zdjęć i filmów, filmy ze wspomnieniami oraz księgę gości w aplikacji.",
+     "Możesz pobrać swoje dane jako plik JSON w Ustawieniach („Pobierz moje zapisy”).",
+     "Aby usunąć wszystko, skontaktuj się z nami poniżej; po potwierdzeniu usuniemy dane."
+    ]
+   },
+   {
+    "h": "6. Kto może zobaczyć upamiętnienie",
+    "p": [
+     "Każde upamiętnienie ustawia się na „Tylko ja” lub „Z rodziną (każdy z linkiem)”; domyślnie „Tylko ja”.",
+     "Upamiętnienie „Z rodziną” może zobaczyć i wpisać się do księgi gości każdy, kto ma link."
+    ]
+   },
+   {
+    "h": "7. Funkcje AI i zewnętrzne strony",
+    "p": [
+     "Sceny oznaczone „Wymyślone wspomnienia AI” są rysowane w aplikacji na Twoim urządzeniu; żadne zdjęcie nie jest wysyłane do zewnętrznej usługi AI.",
+     "Linki Canva, PixVerse, Vidu i strony AI, które sam zapisujesz, to oddzielne usługi, które odwiedzasz samodzielnie. Ta aplikacja nie wysyła do nich zdjęć ani danych osobowych; obowiązują ich własne warunki i polityki prywatności."
+    ]
+   },
+   {
+    "h": "8. Dzieci",
+    "p": [
+     "Nie zbieramy świadomie danych osobowych dzieci poniżej 14 lat. Dodając zdjęcie dziecka do upamiętnienia, zrób to za zgodą opiekuna."
+    ]
+   },
+   {
+    "h": "9. Zmiany polityki",
+    "p": [
+     "Jeśli polityka się zmieni, opublikujemy nową wersję z datą wejścia w życie w aplikacji i na stronie /privacy. Ważne zmiany ogłosimy też w aplikacji."
+    ]
+   },
+   {
+    "h": "10. Kontakt",
+    "p": [
+     "Prośby o wgląd, sprostowanie lub usunięcie danych osobowych: {contact}"
+    ]
+   }
+  ],
+  "contactDefault": "kontakt aplikacji podany w konsoli dewelopera Pi (developers.minepi.com)"
+ },
+ "terms": {
+  "title": "Warunki korzystania",
+  "date": "16 grudnia 2026",
+  "langLabel": "Język",
+  "openApp": "Wróć do aplikacji",
+  "otherTitle": "Polityka prywatności",
+  "intro": "Witamy w FOREVER FAMILY („FOREVER FAMILY”, „Usługa”). Korzystając z Usługi lub uzyskując do niej dostęp, akceptujesz niniejsze Warunki i naszą Politykę prywatności. Jeśli się nie zgadzasz, nie korzystaj z Usługi.",
+  "sections": [
+   {
+    "h": "1. Zgoda i kwalifikacje",
+    "p": [
+     "Niniejsze Warunki są umową między Tobą a operatorem FOREVER FAMILY („my”).",
+     "Musisz mieć zdolność prawną do zaakceptowania Warunków. Jeśli jesteś niepełnoletni, korzystaj z Usługi za zgodą opiekuna.",
+     "Korzystanie z konta i portfela Pi Network podlega także własnym warunkom Pi Network."
+    ]
+   },
+   {
+    "h": "2. Usługa",
+    "p": [
+     "FOREVER FAMILY udostępnia prywatne upamiętnienia z galeriami zdjęć i filmów do przechowywania i udostępniania zdjęć, filmów i historii członków rodziny oraz zwierząt.",
+     "Funkcje obejmują filmy ze wspomnieniami, księgi gości, sceny wymyślone przez AI rysowane na Twoim urządzeniu oraz opcjonalne funkcje premium.",
+     "Możemy dodawać, zmieniać lub wycofywać funkcje i będziemy informować o ważnych zmianach w aplikacji lub na tej stronie. Zachowaj własne kopie ważnych zdjęć i zapisów."
+    ]
+   },
+   {
+    "h": "3. Konto Pi i bezpieczeństwo",
+    "p": [
+     "Korzystasz z Usługi, logując się przez Pi w Pi Browser. Otrzymujemy Twój identyfikator użytkownika Pi (uid) i nazwę użytkownika (username).",
+     "Odpowiadasz za swoje konto Pi, portfel, hasło i metody uwierzytelniania. Nie udostępniaj ich ani nie pozwalaj innym korzystać z Twojego konta.",
+     "Jeśli podejrzewasz nieautoryzowane użycie konta, zabezpiecz je zgodnie z procedurami Pi Network i skontaktuj się z nami."
+    ]
+   },
+   {
+    "h": "4. Treści, które przesyłasz",
+    "p": [
+     "Ty lub pierwotny właściciel praw zachowujecie wszelkie prawa do przesyłanych zdjęć, filmów, tekstów i wpisów w księdze gości.",
+     "Udzielasz nam zgody na przechowywanie, kopiowanie, wyświetlanie i przetwarzanie tych treści tylko w zakresie potrzebnym do świadczenia Usługi i pokazywania ich osobom, którym na to pozwalasz.",
+     "Musisz mieć prawa i zgody niezbędne do przesłania treści (w tym osób na zdjęciach, rodzin zmarłych i opiekunów nieletnich) i nie możesz przesyłać niczego, co narusza prywatność, prawo do wizerunku, dobre imię lub jest wprowadzające w błąd.",
+     "Możemy edytować lub usuwać treści na Twoją prośbę w związku z Usługą."
+    ]
+   },
+   {
+    "h": "5. Niedozwolone użycie",
+    "p": [
+     "Nie korzystaj z Usługi w celach bezprawnych, szkodliwych, dyskryminujących, nękających, szerzących nienawiść, seksualnych, oszukańczych, podszywających się lub naruszających prawa innych.",
+     "Nie uzyskuj dostępu do cudzego konta lub upamiętnienia bez zgody, nie przeciążaj ani nie zakłócaj serwerów lub sieci, nie omijaj zabezpieczeń i nie zbieraj ani nie kopiuj danych masowo automatycznymi środkami.",
+     "Nie kopiuj, nie modyfikuj, nie dokonuj inżynierii wstecznej ani nie odsprzedawaj oprogramowania Usługi bez zgody i nie używaj Usługi do łamania zasad Pi Network.",
+     "W przypadku stwierdzenia naruszenia możemy ukryć lub usunąć treści i ograniczyć Twój dostęp."
+    ]
+   },
+   {
+    "h": "6. Prywatność i udostępnianie",
+    "p": [
+     "Dla każdego upamiętnienia wybierasz „Tylko ja” lub „Z rodziną (każdy z linkiem)”. Domyślnie „Tylko ja”.",
+     "Upamiętnienie „Z rodziną” może zobaczyć i wpisać się do księgi gości każdy, kto ma link. Odpowiadasz za to, komu udostępniasz link.",
+     "Polityka prywatności obowiązuje razem z niniejszymi Warunkami. W razie sprzeczności dotyczącej danych osobowych pierwszeństwo ma Polityka prywatności."
+    ]
+   },
+   {
+    "h": "7. Własność i prawa autorskie",
+    "p": [
+     "Ekrany, projekt, oprogramowanie, teksty, znaki towarowe i logo Usługi należą do nas lub do ich uprawnionych właścicieli. Otrzymujesz tylko ograniczone, osobiste i niekomercyjne prawo korzystania z Usługi.",
+     "Przykładowe upamiętnienia i obrazy, które udostępniamy, są chronione w ten sam sposób i nie mogą być bez naszej zgody kopiowane, sprzedawane ani rozpowszechniane komercyjnie.",
+     "Możemy wykorzystywać Twoje uwagi bez obowiązku poufności do ulepszania Usługi, ale Twoje prawa do własnych treści się nie zmieniają."
+    ]
+   },
+   {
+    "h": "8. Funkcje premium i płatności Pi",
+    "p": [
+     "Niektóre funkcje są opcjonalnymi funkcjami premium płatnymi w Pi. Ceny, metody płatności i warunki zgodne są z ekranem płatności i zasadami Pi Network.",
+     "Nie otrzymujemy numerów kart ani innych danych płatniczych; płatności Pi obsługuje Pi Network.",
+     "Funkcje premium są cyfrowe. O ile prawo lub zasady Pi Network nie stanowią inaczej, opłaty już zapłacone za dany okres nie są zwracane.",
+     "W razie podejrzenia błędu lub podwójnej płatności sprawdź historię płatności i skontaktuj się z nami poniżej. Rozsądnie poprawimy każdy potwierdzony błąd.",
+     "Możemy zmieniać treść lub cenę funkcji premium na przyszłość; zmiana ceny nie działa wstecz na już opłacony okres."
+    ]
+   },
+   {
+    "h": "9. Usługi i linki stron trzecich",
+    "p": [
+     "Logowanie i płatności Pi zapewnia Pi Network i podlegają jego warunkom i polityce prywatności. Inne usługi zewnętrzne, np. czcionki, podlegają własnym zasadom.",
+     "Canva, PixVerse, Vidu, strony AI, które sam zapisujesz, i podobne strony pokazywane w aplikacji to osobne strony, które odwiedzasz samodzielnie. Nie odpowiadamy za ich treść, użycie ani dostępność.",
+     "Przeczytaj warunki i politykę prywatności strony trzeciej przed skorzystaniem z niej."
+    ]
+   },
+   {
+    "h": "10. Dostępność i ograniczenie odpowiedzialności",
+    "p": [
+     "Usługa jest świadczona „tak jak jest” i „w miarę dostępności”. Nie gwarantujemy nieprzerwanego lub bezbłędnego działania ani stałego przechowywania danych.",
+     "Możemy zawiesić Usługę z powodu konserwacji, awarii systemu, problemów z łącznością lub okoliczności Pi Network albo naszego dostawcy hostingu.",
+     "W zakresie dozwolonym przez prawo nie odpowiadamy za szkody spowodowane zdarzeniami poza naszą kontrolą, Twoim zaniedbaniem w zarządzaniu urządzeniem lub kontem, usługami stron trzecich ani linkami, które udostępniasz.",
+     "W maksymalnym zakresie dozwolonym przez prawo nie odpowiadamy za szkody pośrednie, szczególne lub karne ani za utratę danych lub zysków. Nasza łączna odpowiedzialność za roszczenie nie przekracza kwoty, którą faktycznie zapłaciłeś nam za Usługę w 12 miesiącach przed roszczeniem, która przy darmowym korzystaniu może wynosić zero.",
+     "Ten punkt nie ogranicza praw przyznanych Ci przez bezwzględnie obowiązujące przepisy o ochronie konsumentów."
+    ]
+   },
+   {
+    "h": "11. Ograniczenie i rozwiązanie",
+    "p": [
+     "Możesz w każdej chwili zaprzestać korzystania z Usługi i usunąć upamiętnienia lub treści w aplikacji.",
+     "Możemy ukryć treści lub ograniczyć albo zakończyć Twój dostęp w niezbędnym zakresie, jeśli poważnie naruszysz te Warunki lub istnieje ryzyko prawne bądź bezpieczeństwa.",
+     "Postanowienia, które ze swej natury powinny obowiązywać po rozwiązaniu, w tym punkty 4, 7, 8, 10 i 12, nadal obowiązują.",
+     "Usuwanie i przechowywanie danych podlega Polityce prywatności."
+    ]
+   },
+   {
+    "h": "12. Zmiany, prawo właściwe i kontakt",
+    "p": [
+     "Możemy aktualizować te Warunki w razie potrzeby. Zaktualizowane Warunki publikujemy na tej stronie z datą wejścia w życie, a ważne zmiany ogłaszamy też w aplikacji.",
+     "Jeśli nadal korzystasz z Usługi po dacie wejścia w życie, akceptujesz zaktualizowane Warunki. Jeśli się nie zgadzasz, możesz zaprzestać korzystania i usunąć swoje treści.",
+     "Warunki podlegają prawu Republiki Korei. Strony najpierw spróbują rozwiązać spory w dobrej wierze; jeśli się to nie uda, poddadzą je właściwym sądom Republiki Korei. Jeśli prawo miejsca Twojego zamieszkania zapewnia konsumentom silniejszą ochronę, stosuje się ta ochrona.",
+     "Pytania dotyczące tych Warunków: {contact}"
+    ]
+   }
+  ],
+  "contactDefault": "kontakt aplikacji podany w konsoli dewelopera Pi (developers.minepi.com)"
+ }
+}

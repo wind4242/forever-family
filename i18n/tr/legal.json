@@ -1,0 +1,201 @@
+{
+ "privacy": {
+  "title": "Gizlilik Politikası",
+  "date": "16 Aralık 2026",
+  "langLabel": "Dil",
+  "openApp": "Uygulamaya dön",
+  "otherTitle": "Hizmet Şartları",
+  "intro": "FOREVER FAMILY (Anı Bahçesi), aile anıları için özel bir yerdir. Yalnızca Pi giriş bilgilerinizi ve kendiniz yüklediğiniz anıt verilerini, yalnızca aile alanınızı çalıştırmak için kullanırız. Bunları asla satmayız veya başkasına devretmeyiz.",
+  "sections": [
+   {
+    "h": "1. Topladığımız bilgiler",
+    "p": [
+     "Pi giriş bilgileri: Pi kullanıcı kimliğiniz (uid) ve kullanıcı adınız (username); yalnızca Pi Browser içinde Pi ile giriş yaptığınızda alınır.",
+     "Kendiniz yüklediğiniz anıt verileri: fotoğraf ve video dosyaları, anılan kişi ya da evcil hayvanın adı, yakınlığı, doğum ve vefat tarihleri ile anma sözleri, fotoğraf açıklamaları, tarihler, yerler ve etiketler; ziyaretçi defterine bıraktığınız ad ve mesaj.",
+     "Ödeme kayıtları: Pi ödeme kimliği (paymentId), işlem numarası (txid) ve premium ödeme durumu. Kart numarası veya başka ödeme bilgisi asla almıyoruz.",
+     "Cihazınızda saklananlar: dil ayarı, demo kullanıcı kimliği ve bu tarayıcıda kayıtlı anıt verileri."
+    ]
+   },
+   {
+    "h": "2. Ne için kullanıyoruz",
+    "p": [
+     "Yalnızca aileniz için anıtı ve fotoğraf-video galerisini oluşturmak, anı videolarını ve ziyaretçi defterlerini göstermek için.",
+     "Reklam, profilleme veya başka bir amaç için kullanmıyoruz."
+    ]
+   },
+   {
+    "h": "3. Satış yok, paylaşım yok",
+    "p": [
+     "Kişisel bilgileri reklam dahil hiçbir amaçla satmaz, kiralamaz veya paylaşmayız.",
+     "Pi girişini doğrulamak ve ödemeleri onaylamak için Pi erişim belirtecinizi veya ödeme kimliğinizi Pi Platform API'ye (api.minepi.com) göndeririz.",
+     "Ekran yazı tipleri Google Fonts'tan, Pi SDK ise sdk.minepi.com'dan yüklenir; bu istekler IP adresiniz gibi temel bilgileri söz konusu hizmetlere iletir.",
+     "Kanunun gerektirdiği durumlar dışında hiçbir şeyi başkasına aktarmayız."
+    ]
+   },
+   {
+    "h": "4. Nerede ve ne kadar saklanır",
+    "p": [
+     "Sunucu modu: uygulamanın çalıştığı sunucuda data/db.json ve data/uploads/ içinde.",
+     "Yerel mod: sunucu olmadan yalnızca bu cihazın tarayıcı deposunda (IndexedDB ve localStorage).",
+     "Bir anıtı silmek, içindeki fotoğraf ve video dosyalarını, anı videolarını ve ziyaretçi defterini de siler. Hesabınızın silinmesini isterseniz o hesabın anıt verilerini sileriz."
+    ]
+   },
+   {
+    "h": "5. Haklarınız",
+    "p": [
+     "Anıt bilgilerini istediğiniz zaman düzenleyebilir, fotoğraf ve video dosyalarını, anı videolarını ve ziyaretçi defterini uygulama içinden silebilirsiniz.",
+     "Verilerinizi Ayarlar'dan (“Kayıtlarımı indir”) JSON dosyası olarak indirebilirsiniz.",
+     "Her şeyin silinmesi için aşağıdan bize ulaşın; doğrulamadan sonra sileriz."
+    ]
+   },
+   {
+    "h": "6. Bir anıtı kimler görebilir",
+    "p": [
+     "Her anıt “Sadece ben” veya “Aileyle birlikte (bağlantıya sahip herkes)” olarak ayarlanır; varsayılan “Sadece ben”dir.",
+     "“Aileyle birlikte” anıtını bağlantıya sahip herkes görebilir ve ziyaretçi defterine yazabilir."
+    ]
+   },
+   {
+    "h": "7. AI özellikleri ve harici siteler",
+    "p": [
+     "“Yapay zekâ hayal anıları” etiketli sahneler uygulama içinde cihazınızda çizilir; hiçbir fotoğraf harici bir AI hizmetine gönderilmez.",
+     "Canva, PixVerse, Vidu bağlantıları ve kendiniz kaydettiğiniz AI siteleri kendi ziyaret ettiğiniz ayrı hizmetlerdir. Bu uygulama onlara fotoğraf veya kişisel bilgi göndermez; kendi şartları ve gizlilik politikaları geçerlidir."
+    ]
+   },
+   {
+    "h": "8. Çocuklar",
+    "p": [
+     "14 yaşından küçük çocukların kişisel bilgilerini bilerek toplamayız. Bir anıta çocuk fotoğrafı eklerken bunu vasi izniyle yapın."
+    ]
+   },
+   {
+    "h": "9. Politikadaki değişiklikler",
+    "p": [
+     "Bu politika değişirse yeni sürümü yürürlük tarihiyle birlikte uygulamada ve /privacy adresinde yayımlarız. Önemli değişiklikler uygulamada da duyurulur."
+    ]
+   },
+   {
+    "h": "10. İletişim",
+    "p": [
+     "Kişisel bilgilere erişim, düzeltme veya silme talepleri: {contact}"
+    ]
+   }
+  ],
+  "contactDefault": "bu uygulama için Pi Geliştirici Web Konsolu'nda (developers.minepi.com) kayıtlı uygulama iletişimi"
+ },
+ "terms": {
+  "title": "Hizmet Şartları",
+  "date": "16 Aralık 2026",
+  "langLabel": "Dil",
+  "openApp": "Uygulamaya dön",
+  "otherTitle": "Gizlilik Politikası",
+  "intro": "FOREVER FAMILY (“FOREVER FAMILY”, “Hizmet”) hizmetine hoş geldiniz. Hizmete erişerek veya onu kullanarak bu Şartları ve Gizlilik Politikamızı kabul etmiş olursunuz. Kabul etmiyorsanız lütfen Hizmeti kullanmayın.",
+  "sections": [
+   {
+    "h": "1. Kabul ve uygunluk",
+    "p": [
+     "Bu Şartlar, sizinle FOREVER FAMILY işletmecisi (“biz”) arasında bir anlaşmadır.",
+     "Bu Şartları kabul etmeye hukuken yetkili olmalısınız. Küçükseniz Hizmeti vasi izniyle kullanın.",
+     "Bir Pi Network hesabı ve cüzdanı kullanımı ayrıca Pi Network'ün kendi şartlarına tabidir."
+    ]
+   },
+   {
+    "h": "2. Hizmet",
+    "p": [
+     "FOREVER FAMILY, aile üyeleri ve evcil hayvanların fotoğraf, video ve hikâyelerini saklamak ve paylaşmak için fotoğraf ve video galerili özel anıtlar sunar.",
+     "Özellikler arasında anı videoları, ziyaretçi defterleri, cihazınızda çizilen yapay zekâ hayal sahneleri ve isteğe bağlı premium özellikler bulunur.",
+     "Özellikleri ekleyebilir, değiştirebilir veya kaldırabiliriz; önemli değişiklikleri uygulamada veya bu sayfada duyururuz. Önemli fotoğraf ve kayıtlarınızın kendi kopyalarını saklayın."
+    ]
+   },
+   {
+    "h": "3. Pi hesabı ve güvenlik",
+    "p": [
+     "Hizmeti Pi Browser içinde Pi ile giriş yaparak kullanırsınız. Pi kullanıcı kimliğinizi (uid) ve kullanıcı adınızı (username) alırız.",
+     "Pi hesabınız, cüzdanınız, şifreniz ve doğrulama yöntemlerinizden siz sorumlusunuz. Bunları paylaşmayın ve başkasının hesabınızı kullanmasına izin vermeyin.",
+     "Hesabınızın izinsiz kullanıldığından şüphelenirseniz Pi Network prosedürleriyle koruyun ve bize bildirin."
+    ]
+   },
+   {
+    "h": "4. Yüklediğiniz içerik",
+    "p": [
+     "Yüklediğiniz fotoğraf, video, metin ve ziyaretçi defteri yazılarına ilişkin tüm haklar sizde veya asıl hak sahibinde kalır.",
+     "Bu içeriği yalnızca Hizmeti sunmak ve izin verdiğiniz kişilere göstermek için gereken ölçüde saklamamıza, kopyalamamıza, göstermemize ve işlememize izin verirsiniz.",
+     "İçerik yüklemek için gerekli hak ve izinlere sahip olmalısınız (fotoğraftaki kişiler, vefat edenlerin yakınları ve küçüklerin vasileri dahil) ve gizliliği, görüntü hakkını, itibarı ihlal eden veya yanıltıcı içerik yüklememelisiniz.",
+     "Hizmetle ilgili olarak talebiniz üzerine içeriği düzenleyebilir veya silebiliriz."
+    ]
+   },
+   {
+    "h": "5. Yasak kullanım",
+    "p": [
+     "Hizmeti yasa dışı, zararlı, ayrımcı, taciz edici, nefret içeren, cinsel, dolandırıcı, başkasının kimliğine bürünen veya hak ihlali amaçlı kullanmayın.",
+     "İzinsiz olarak başkasının hesabına veya anıtına erişmeyin, sunucu veya ağları aşırı yüklemeyin ya da bozmayın, güvenliği aşmayın, otomatik araçlarla toplu veri toplamayın veya kopyalamayın.",
+     "Hizmetin yazılımını izinsiz kopyalamayın, değiştirmeyin, tersine mühendislik yapmayın veya yeniden satmayın; Hizmeti Pi Network kurallarını ihlal etmek için kullanmayın.",
+     "İhlal tespit edilirse içeriği gizleyebilir veya silebilir, erişiminizi kısıtlayabiliriz."
+    ]
+   },
+   {
+    "h": "6. Gizlilik ve paylaşım",
+    "p": [
+     "Her anıt için “Sadece ben” veya “Aileyle birlikte (bağlantıya sahip herkes)” seçimini siz yaparsınız. Varsayılan “Sadece ben”dir.",
+     "“Aileyle birlikte” anıtını bağlantıya sahip herkes görebilir ve ziyaretçi defterine yazabilir. Bağlantıyı kiminle paylaştığınızdan siz sorumlusunuz.",
+     "Gizlilik Politikamız bu Şartlarla birlikte uygulanır. Kişisel bilgiler konusunda çatışma olursa Gizlilik Politikası önceliklidir."
+    ]
+   },
+   {
+    "h": "7. Mülkiyet ve fikri mülkiyet",
+    "p": [
+     "Hizmetin ekranları, tasarımı, yazılımı, metinleri, markaları ve logoları bize veya yasal sahiplerine aittir. Yalnızca sınırlı, kişisel ve ticari olmayan bir kullanım hakkı elde edersiniz.",
+     "Sağladığımız örnek anıtlar ve görseller de aynı şekilde korunur; iznimiz olmadan ticari amaçla kopyalanamaz, satılamaz veya dağıtılamaz.",
+     "Geri bildiriminizi gizlilik yükümlülüğü olmadan Hizmeti geliştirmek için kullanabiliriz; kendi içeriğiniz üzerindeki haklarınız değişmez."
+    ]
+   },
+   {
+    "h": "8. Premium özellikler ve Pi ödemeleri",
+    "p": [
+     "Bazı özellikler Pi ile ödenen isteğe bağlı premium özelliklerdir. Fiyatlar, ödeme yöntemleri ve koşullar ödeme ekranına ve Pi Network kurallarına göre belirlenir.",
+     "Kart numarası veya başka ödeme bilgisi almayız; Pi ödemelerini Pi Network işler.",
+     "Premium özellikler dijitaldir. Kanun veya Pi Network kuralları aksini gerektirmedikçe, bir dönem için ödenen ücretler iade edilmez.",
+     "Ödeme hatası veya çift çekim şüphesi varsa ödeme geçmişinizi kontrol edip aşağıdan bize ulaşın. Doğruladığımız hatayı makul şekilde düzeltiriz.",
+     "Premium özelliklerin içeriğini veya fiyatını gelecekte değiştirebiliriz; fiyat değişikliği ödenmiş dönem için geriye dönük uygulanmaz."
+    ]
+   },
+   {
+    "h": "9. Üçüncü taraf hizmetleri ve bağlantılar",
+    "p": [
+     "Pi girişi ve ödemeleri Pi Network tarafından sağlanır ve onun şartları ile gizlilik politikasına tabidir. Yazı tipleri gibi diğer harici hizmetler kendi politikalarını izler.",
+     "Canva, PixVerse, Vidu, kendiniz kaydettiğiniz AI siteleri ve uygulamada gösterilen benzer siteler kendi ziyaret ettiğiniz ayrı sitelerdir. İçeriklerinden, kullanımlarından veya erişilebilirliklerinden sorumlu değiliz.",
+     "Bir üçüncü taraf sitesini kullanmadan önce şartlarını ve gizlilik politikasını inceleyin."
+    ]
+   },
+   {
+    "h": "10. Erişilebilirlik ve sorumluluğun sınırlandırılması",
+    "p": [
+     "Hizmet “olduğu gibi” ve “mevcut olduğu ölçüde” sunulur. Kesintisiz veya hatasız çalışmayı ya da verilerin kalıcı saklanmasını garanti etmiyoruz.",
+     "Bakım, sistem arızası, iletişim sorunları ya da Pi Network veya barındırma sağlayıcımızın koşulları nedeniyle Hizmeti geçici olarak durdurabiliriz.",
+     "Kanunun izin verdiği ölçüde, kontrolümüz dışındaki olaylardan, cihaz veya hesap yönetimindeki ihmalinizden, üçüncü taraf hizmetlerinden ya da paylaştığınız bağlantılardan kaynaklanan zararlardan sorumlu değiliz.",
+     "Kanunun izin verdiği azami ölçüde dolaylı, özel veya cezai zararlardan ya da veri veya kâr kaybından sorumlu değiliz. Bir talebe ilişkin toplam sorumluluğumuz, talepten önceki 12 ay içinde Hizmet için bize fiilen ödediğiniz tutarı aşmaz; ücretsiz kullanımda bu tutar sıfır olabilir.",
+     "Bu bölüm, zorunlu tüketiciyi koruma kanunlarının size tanıdığı hakları sınırlamaz."
+    ]
+   },
+   {
+    "h": "11. Kısıtlama ve sona erdirme",
+    "p": [
+     "Hizmeti kullanmayı istediğiniz zaman durdurabilir ve uygulamada anıtları veya içeriği silebilirsiniz.",
+     "Bu Şartları ciddi şekilde ihlal etmeniz ya da hukuki veya güvenlik riski bulunması halinde gerekli ölçüde içeriği gizleyebilir, erişiminizi kısıtlayabilir veya sona erdirebiliriz.",
+     "Niteliği gereği sona erdirmeden sonra da geçerli olması gereken bölümler, 4, 7, 8, 10 ve 12 dahil, uygulanmaya devam eder.",
+     "Verilerin silinmesi ve saklanması Gizlilik Politikasına tabidir."
+    ]
+   },
+   {
+    "h": "12. Değişiklikler, uygulanacak hukuk ve iletişim",
+    "p": [
+     "Bu Şartları gerektiğinde güncelleyebiliriz. Güncel Şartlar yürürlük tarihiyle bu sayfada yayımlanır, önemli değişiklikler uygulamada da duyurulur.",
+     "Yürürlük tarihinden sonra Hizmeti kullanmaya devam ederseniz güncel Şartları kabul etmiş olursunuz. Kabul etmiyorsanız kullanmayı durdurup içeriğinizi silebilirsiniz.",
+     "Bu Şartlar Kore Cumhuriyeti kanunlarına tabidir. Taraflar önce uyuşmazlıkları iyi niyetle çözmeye çalışır; çözülemezse Kore Cumhuriyeti'ndeki yetkili mahkemelere başvurulur. İkamet ettiğiniz yerin kanunu tüketicilere daha güçlü koruma sağlıyorsa o koruma uygulanır.",
+     "Bu Şartlarla ilgili sorular: {contact}"
+    ]
+   }
+  ],
+  "contactDefault": "bu uygulama için Pi Geliştirici Web Konsolu'nda (developers.minepi.com) kayıtlı uygulama iletişimi"
+ }
+}

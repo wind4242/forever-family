@@ -821,7 +821,10 @@ app.delete('/api/memories/:id', asyncRoute(async (req, res) => {
 /* ───────────────────────── 개인정보처리방침 (/privacy) ───────────────────────── */
 const PRIVACY_CONTACT = (process.env.PRIVACY_CONTACT || '').trim();
 const PRIVACY_CONTROLLER = (process.env.PRIVACY_CONTROLLER || 'FOREVER FAMILY').trim();
-const PRIVACY_LANGS = ['ko', 'en', 'ja', 'zh', 'es'];
+/** /privacy · /terms 에 문서가 있는 언어 — i18n.js 의 LANGS(30개 언어)를 그대로 따릅니다. */
+function privacyLangs() {
+  return (i18nData().LANGS || []).map((l) => l.code);
+}
 
 let i18nCache = null;
 /** public/i18n.js 를 그대로 읽어 씁니다(앱 모달과 /privacy 페이지 문구가 같도록). */
@@ -842,7 +845,7 @@ function legalMeta(kind) {
   return {
     url: kind === 'terms' ? '/terms' : '/privacy',
     version: kind === 'terms' ? (i18n.TERMS_DATE || null) : (i18n.PRIVACY_DATE || null),
-    languages: (i18n.LANGS || []).map((l) => l.code).filter((c) => PRIVACY_LANGS.includes(c)),
+    languages: (i18n.LANGS || []).map((l) => l.code),
     contact: PRIVACY_CONTACT || null,
     controller: PRIVACY_CONTROLLER,
   };
@@ -858,12 +861,19 @@ function termsMeta() {
 
 /** ?lang → Accept-Language → 영어 순서로 법적 고지 문서의 언어를 고릅니다. */
 function pickLegalLang(req) {
-  const query = String(req.query.lang || '').toLowerCase().slice(0, 2);
-  if (PRIVACY_LANGS.includes(query)) return query;
+  const langs = privacyLangs();
+  const i18n = i18nData();
+  const detect = (raw) => {
+    if (typeof i18n.detectLang === 'function') return i18n.detectLang(raw);
+    const base = String(raw || '').toLowerCase().slice(0, 2);
+    return langs.includes(base) ? base : '';
+  };
+  const query = detect(req.query.lang);
+  if (query && langs.includes(query)) return query;
   const header = String(req.get('accept-language') || '');
   for (const part of header.split(',')) {
-    const code = part.trim().slice(0, 2).toLowerCase();
-    if (PRIVACY_LANGS.includes(code)) return code;
+    const code = detect(part.trim().split(';')[0]);
+    if (code && langs.includes(code)) return code;
   }
   return 'en';
 }
@@ -884,7 +894,7 @@ function legalPageHtml(kind, lang) {
       + '<p>' + title + ' text is not available.</p></html>';
   }
   const contact = PRIVACY_CONTACT || doc.contactDefault || '';
-  const langs = (i18n.LANGS || []).filter((l) => PRIVACY_LANGS.includes(l.code));
+  const langs = (i18n.LANGS || []);
   const pagePath = kind === 'terms' ? '/terms' : '/privacy';
   const otherPath = kind === 'terms' ? '/privacy' : '/terms';
   const otherTitle = doc.otherTitle || (kind === 'terms' ? 'Privacy Policy' : 'Terms of Service');
@@ -898,7 +908,10 @@ function legalPageHtml(kind, lang) {
     + (l.code === lang ? ' aria-current="true"' : '') + '>' + escapeHtml(l.short || l.code.toUpperCase()) + '</a>'
   )).join('');
 
-  return '<!doctype html>\n<html lang="' + escapeHtml(lang) + '">\n<head>\n'
+  const langMeta = (i18n.LANGS || []).filter((l) => l.code === lang)[0] || {};
+  const dirAttr = langMeta.dir === 'rtl' ? ' dir="rtl"' : '';
+
+  return '<!doctype html>\n<html lang="' + escapeHtml(lang) + '"' + dirAttr + '>\n<head>\n'
     + '  <meta charset="utf-8" />\n'
     + '  <meta name="viewport" content="width=device-width, initial-scale=1" />\n'
     + '  <title>' + escapeHtml(doc.title) + ' · FOREVER FAMILY</title>\n'
@@ -931,7 +944,10 @@ const LEGAL_PAGE_CSS = `
 body { margin:0; background:var(--bg); color:var(--ink); font-family: "Noto Sans KR", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; line-height:1.7; }
 .top { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; padding:16px 20px; max-width:760px; margin:0 auto; border-bottom:1px solid var(--line); }
 .brand { text-decoration:none; color:var(--ink); font-weight:600; letter-spacing:.02em; }
-.langs { display:flex; gap:4px; }
+.langs { display:flex; flex-wrap:wrap; gap:4px; max-width:560px; }
+html[dir="rtl"] body { text-align:right; }
+html[dir="rtl"] .doc p::before { margin-right:0; margin-left:7px; }
+html[dir="rtl"] .top, html[dir="rtl"] main, html[dir="rtl"] footer { direction:rtl; }
 .langs a { font-size:12px; color:var(--ink-soft); text-decoration:none; border:1px solid var(--line); border-radius:999px; padding:4px 10px; }
 .langs a[aria-current="true"] { color:var(--accent); border-color:var(--accent); font-weight:600; }
 main { max-width:760px; margin:0 auto; padding:26px 20px 40px; }
@@ -989,6 +1005,39 @@ app.use('/uploads', express.static(UPLOAD_DIR, {
     res.setHeader('Content-Security-Policy', "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; sandbox");
   },
 }));
+/* ── 정적 자산 gzip 압축 서빙 — 모바일에서 30개 언어 번들(~1MB)을 가볍게 내려받도록 ── */
+const zlib = require('zlib');
+const GZIP_ASSETS = {
+  '/i18n.js': 'application/javascript; charset=utf-8',
+  '/app.js': 'application/javascript; charset=utf-8',
+  '/styles.css': 'text/css; charset=utf-8',
+  '/index.html': 'text/html; charset=utf-8',
+};
+const gzipCache = new Map(); // path → { mtimeMs, buf }
+app.use((req, res, next) => {
+  if (req.method !== 'GET' && req.method !== 'HEAD') return next();
+  const type = GZIP_ASSETS[req.path];
+  if (!type) return next();
+  if (!/\bgzip\b/.test(String(req.headers['accept-encoding'] || ''))) return next();
+  try {
+    const file = path.join(PUBLIC_DIR, req.path);
+    const st = fs.statSync(file);
+    let hit = gzipCache.get(req.path);
+    if (!hit || hit.mtimeMs !== st.mtimeMs) {
+      hit = { mtimeMs: st.mtimeMs, buf: zlib.gzipSync(fs.readFileSync(file), { level: 6 }) };
+      gzipCache.set(req.path, hit);
+    }
+    res.setHeader('Content-Type', type);
+    res.setHeader('Content-Encoding', 'gzip');
+    res.setHeader('Vary', 'Accept-Encoding');
+    res.setHeader('Cache-Control', 'no-cache');
+    res.setHeader('Content-Length', hit.buf.length);
+    if (req.method === 'HEAD') return res.end();
+    return res.end(hit.buf);
+  } catch (e) {
+    return next();
+  }
+});
 app.use(express.static(PUBLIC_DIR, { extensions: ['html'] }));
 
 app.use('/api', (req, res) => res.status(404).json({ ok: false, error: '없는 API 경로입니다.' }));

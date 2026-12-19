@@ -454,6 +454,17 @@
   var el = {};
   var t = function (key, vars) { return I18N.t(S.lang, key, vars); };
 
+  function langMeta(code) {
+    for (var i = 0; i < LANGS.length; i++) { if (LANGS[i].code === code) return LANGS[i]; }
+    return LANGS[0];
+  }
+  /** <html lang="…" dir="…"> — 아랍어·페르시아어·우르두어는 오른쪽에서 왼쪽으로 씁니다. */
+  function applyDocumentLang(code) {
+    var meta = langMeta(code);
+    document.documentElement.lang = meta.code;
+    document.documentElement.dir = meta.dir === 'rtl' ? 'rtl' : 'ltr';
+  }
+
   /* ───────────────── 유틸 ───────────────── */
   function esc(value) {
     return String(value == null ? '' : value).replace(/[&<>"']/g, function (c) {
@@ -2178,7 +2189,7 @@
       : '<button class="btn btn-small" type="button" data-action="pi-login">' + esc(t('settings.piLogin')) + '</button>';
 
     var langs = LANGS.map(function (l) {
-      return '<button type="button" data-action="set-lang" data-lang="' + l.code + '" aria-pressed="' + (S.lang === l.code) + '">' + esc(l.label) + '</button>';
+      return '<button type="button" data-action="set-lang" data-lang="' + esc(l.code) + '" lang="' + esc(l.code) + '" dir="' + (l.dir === 'rtl' ? 'rtl' : 'ltr') + '" aria-pressed="' + (S.lang === l.code) + '">' + esc(l.label) + '</button>';
     }).join('');
     var savedCounts = deviceBackupCounts();
 
@@ -2370,7 +2381,12 @@
     if (keep) el.view.classList.add('is-instant'); else el.view.classList.remove('is-instant');
     el.view.innerHTML = html;
     document.body.dataset.theme = (S.view === 'memorial' && S.memorial) ? S.memorial.theme : (S.lastTheme || 'kr-hanji');
-    el.langBtn.textContent = (LANGS.filter(function (l) { return l.code === S.lang; })[0] || LANGS[0]).label;
+    var langNow = langMeta(S.lang);
+    el.langBtn.textContent = langNow.label;
+    el.langBtn.setAttribute('lang', langNow.code);
+    el.langBtn.setAttribute('dir', langNow.dir === 'rtl' ? 'rtl' : 'ltr');
+    el.langBtn.setAttribute('title', t('tip.lang') + ' · ' + langNow.label);
+    el.langBtn.setAttribute('aria-label', langNow.label + ' — ' + t('tip.lang'));
     Array.prototype.forEach.call(document.querySelectorAll('[data-i18n]'), function (node) {
       var key = node.getAttribute('data-i18n');
       var text = t(key);
@@ -2536,14 +2552,29 @@
     else scroller.scrollTop = 0;
   }
 
+  /** 30개 언어 고르기 — 검색어로 빠르게 찾고, 각 언어를 그 언어 이름 그대로 보여 줍니다. */
   function languageSheet() {
     var list = LANGS.map(function (l) {
-      return '<button type="button" data-action="set-lang" data-lang="' + l.code + '" aria-pressed="' + (S.lang === l.code) + '">' + esc(l.label) + '</button>';
+      var search = (l.label + ' ' + (l.english || '') + ' ' + l.code + ' ' + (l.short || '')).toLowerCase();
+      return '<button type="button" class="lang-opt" role="option" data-action="set-lang" data-lang="' + esc(l.code) + '"' +
+        ' data-search="' + esc(search) + '" lang="' + esc(l.code) + '" dir="' + (l.dir === 'rtl' ? 'rtl' : 'ltr') + '"' +
+        ' aria-pressed="' + (S.lang === l.code) + '">' +
+        '<span class="lang-opt-name">' + esc(l.label) + '</span>' +
+        '<span class="lang-opt-code">' + esc(l.short || l.code.toUpperCase()) + '</span>' +
+        '</button>';
     }).join('');
-    openSheet('<div class="sheet"><div class="grabber"></div>' +
+    openSheet('<div class="sheet lang-sheet" role="dialog" aria-label="' + esc(t('settings.language')) + '">' +
+      '<div class="grabber"></div>' +
       '<div class="sheet-head"><h2>' + esc(t('settings.language')) + '</h2>' +
       '<button class="sheet-close" type="button" data-action="close-modal">✕</button></div>' +
-      '<div class="lang-list">' + list + '</div></div>');
+      '<div class="lang-search-wrap">' +
+        '<span class="lang-search-ico" aria-hidden="true">🔎</span>' +
+        '<input id="lang-search" class="lang-search" type="search" autocomplete="off" autocapitalize="off" spellcheck="false"' +
+        ' placeholder="' + esc(t('lang.search')) + '" aria-label="' + esc(t('lang.search')) + '" />' +
+      '</div>' +
+      '<div class="lang-picker" role="listbox" aria-label="' + esc(t('settings.language')) + '">' + list + '</div>' +
+      '<p class="lang-empty small muted" id="langEmpty" hidden>' + esc(t('lang.noResults')) + '</p>' +
+      '</div>');
   }
 
   /* ───────────────── 개인정보처리방침 ───────────────── */
@@ -2568,7 +2599,8 @@
     var doc = privacyDoc(S.lang);
     if (!doc) return;
     var langRow = LANGS.map(function (l) {
-      return '<button type="button" data-action="privacy-lang" data-lang="' + l.code + '" aria-pressed="' +
+      return '<button type="button" data-action="privacy-lang" data-lang="' + esc(l.code) + '" lang="' + esc(l.code) + '"' +
+        ' title="' + esc(l.label) + '" aria-label="' + esc(l.label) + '" aria-pressed="' +
         (S.lang === l.code) + '">' + esc(l.short || l.code.toUpperCase()) + '</button>';
     }).join('');
     var webLink = S.mode === 'server'
@@ -5001,7 +5033,7 @@
     if (!I18N.STRINGS[code]) return;
     S.lang = code;
     try { window.localStorage.setItem(LANG_KEY, code); } catch (e) {}
-    document.documentElement.lang = code;
+    applyDocumentLang(code);
     // 프롬프트 언어를 직접 고른 적이 없으면 앱 언어에 맞춰 둡니다.
     var nextDefault = code === 'ko' ? 'ko' : 'en';
     Object.keys(S.aiPrompt || {}).forEach(function (loc) {
@@ -5055,7 +5087,7 @@
           if (I18N.STRINGS[langCode]) {
             S.lang = langCode;
             try { window.localStorage.setItem(LANG_KEY, langCode); } catch (e) { /* ignore */ }
-            document.documentElement.lang = langCode;
+            applyDocumentLang(langCode);
             render({ anchor: trigger });
             privacySheet(trigger);
           }
@@ -5357,6 +5389,20 @@
         pd.edited = false;
         syncPromptArea(loc);
       }
+      // 언어 고르기 시트 — 입력한 검색어로 목록을 바로 걸러 냅니다(화면을 다시 그리지 않음).
+      if (node.id === 'lang-search') {
+        var picker = el.modal.querySelector('.lang-picker');
+        if (!picker) return;
+        var query = String(node.value || '').trim().toLowerCase();
+        var shownLangs = 0;
+        Array.prototype.forEach.call(picker.querySelectorAll('[data-action="set-lang"]'), function (btn) {
+          var hit = !query || (btn.getAttribute('data-search') || '').indexOf(query) >= 0;
+          if (hit) btn.removeAttribute('hidden'); else btn.setAttribute('hidden', '');
+          if (hit) shownLangs++;
+        });
+        var emptyNote = document.getElementById('langEmpty');
+        if (emptyNote) emptyNote.hidden = shownLangs > 0;
+      }
     });
 
     document.addEventListener('keydown', function (e) {
@@ -5462,7 +5508,7 @@
     el.privacyLink = document.getElementById('privacyBtn');
 
     S.lang = I18N.getLang();
-    document.documentElement.lang = S.lang;
+    applyDocumentLang(S.lang);
 
     bindEvents();
     await detectMode();

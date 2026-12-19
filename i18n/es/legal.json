@@ -1,0 +1,201 @@
+{
+ "privacy": {
+  "title": "Política de privacidad",
+  "date": "16 de diciembre de 2026",
+  "langLabel": "Idioma",
+  "openApp": "Volver a la app",
+  "otherTitle": "Términos del servicio",
+  "intro": "FOREVER FAMILY es un lugar privado para los recuerdos de una familia. Solo usamos tus datos de acceso de Pi y los datos que tú mismo subes, y solo para mantener el espacio de tu familia. Nunca los vendemos ni los cedemos.",
+  "sections": [
+   {
+    "h": "1. Qué información recogemos",
+    "p": [
+     "Datos de acceso de Pi: tu identificador de usuario de Pi (uid) y tu nombre de usuario, que recibimos solo cuando inicias sesión con Pi.",
+     "Datos que tú subes: archivos de foto y video; nombre, relación, fechas de nacimiento y fallecimiento y epígrafe de la persona o mascota recordada; pies de foto, fechas, lugares y etiquetas; y el nombre y mensaje que dejas en el libro de visitas.",
+     "Registros de pago: el identificador del pago de Pi (paymentId), el número de transacción (txid) y el estado de un pago premium. Nunca recibimos números de tarjeta ni otros datos de pago.",
+     "Guardado en tu dispositivo: el idioma, el identificador de usuario de demostración y los datos de memoriales guardados en este navegador."
+    ]
+   },
+   {
+    "h": "2. Para qué lo usamos",
+    "p": [
+     "Solo para crear el memorial y la galería de fotos y videos de tu familia y para mostrar los videos de recuerdos y el libro de visitas.",
+     "No lo usamos para publicidad, perfilado ni ningún otro fin."
+    ]
+   },
+   {
+    "h": "3. Sin venta ni cesión",
+    "p": [
+     "No vendemos, alquilamos ni cedemos ningún dato personal, tampoco con fines publicitarios.",
+     "Para verificar el inicio de sesión y aprobar pagos enviamos tu token de acceso o el identificador del pago a la API de la plataforma Pi (api.minepi.com).",
+     "Las fuentes de la pantalla se cargan de Google Fonts y el SDK de Pi de sdk.minepi.com; esas peticiones envían a esos servicios información básica como tu dirección IP.",
+     "No cedemos nada a nadie más salvo cuando la ley lo exige."
+    ]
+   },
+   {
+    "h": "4. Dónde y cuánto tiempo",
+    "p": [
+     "Modo servidor: en data/db.json y data/uploads/ del servidor que ejecuta la app.",
+     "Modo local: cuando no hay servidor, solo en el almacenamiento del navegador de este dispositivo (IndexedDB y localStorage).",
+     "Si borras un memorial también se borran sus fotos y videos, sus videos de recuerdos y su libro de visitas. Si pides borrar tu cuenta, borramos los datos de sus memoriales."
+    ]
+   },
+   {
+    "h": "5. Tus derechos",
+    "p": [
+     "Puedes editar los datos del memorial y borrar fotos y videos, videos de recuerdos y mensajes en la app en cualquier momento.",
+     "Puedes descargar tus datos como archivo JSON desde Ajustes («Descargar mis datos»).",
+     "Para borrarlo todo, escríbenos al contacto de abajo y lo eliminaremos tras confirmarlo."
+    ]
+   },
+   {
+    "h": "6. Quién puede ver un memorial",
+    "p": [
+     "Cada memorial se ajusta a «Solo yo» o «Con la familia (quien tenga el enlace)»; por defecto es «Solo yo».",
+     "Un memorial «Con la familia» puede verlo, y escribir en su libro de visitas, cualquiera que tenga el enlace."
+    ]
+   },
+   {
+    "h": "7. Funciones de IA y sitios externos",
+    "p": [
+     "Las escenas marcadas como imaginadas por IA las dibuja la app en tu dispositivo; no se envía ninguna foto a un servicio de IA externo.",
+     "Los enlaces a Canva, PixVerse y Vidu, y a los sitios de IA que guardes tú, son servicios aparte que visitas tú. La app no envía fotos ni datos personales a esos sitios, y se aplican sus propios términos y políticas de privacidad."
+    ]
+   },
+   {
+    "h": "8. Menores",
+    "p": [
+     "No recogemos a sabiendas datos personales de menores de 14 años. Si añades la foto de un menor a un memorial, hazlo con el consentimiento de su tutor."
+    ]
+   },
+   {
+    "h": "9. Cambios en esta política",
+    "p": [
+     "Si cambia esta política publicamos la nueva versión con su fecha de entrada en vigor en la app y en /privacy. Los cambios importantes también se anuncian en la app."
+    ]
+   },
+   {
+    "h": "10. Contacto",
+    "p": [
+     "Solicitudes para ver, corregir o borrar datos personales: {contact}"
+    ]
+   }
+  ],
+  "contactDefault": "el contacto de la app registrado en la consola de desarrolladores de Pi (developers.minepi.com)"
+ },
+ "terms": {
+  "title": "Términos del servicio",
+  "date": "16 de diciembre de 2026",
+  "langLabel": "Idioma",
+  "openApp": "Volver a la app",
+  "otherTitle": "Política de privacidad",
+  "intro": "Gracias por usar FOREVER FAMILY (en adelante, el «Servicio»). Al acceder o usar el Servicio aceptas estos Términos y nuestra Política de privacidad. Si no estás de acuerdo, no uses el Servicio.",
+  "sections": [
+   {
+    "h": "1. Aceptación y requisitos",
+    "p": [
+     "Estos Términos son un acuerdo entre tú y el operador de FOREVER FAMILY («nosotros»).",
+     "Debes tener capacidad legal para aceptar estos Términos. Si eres menor, usa el Servicio con el consentimiento de tu tutor.",
+     "El uso de una cuenta y monedero de Pi Network también se rige por los términos propios de Pi Network."
+    ]
+   },
+   {
+    "h": "2. El Servicio",
+    "p": [
+     "FOREVER FAMILY ofrece memoriales privados y líneas de tiempo para guardar y compartir fotos, videos e historias de familiares y mascotas.",
+     "Incluye videos de recuerdos, libros de visitas, escenas imaginadas por IA dibujadas en tu dispositivo y funciones premium opcionales.",
+     "Podemos añadir, cambiar o retirar funciones y avisaremos de los cambios importantes en la app o en esta página. Conserva tus propias copias de las fotos y los registros importantes."
+    ]
+   },
+   {
+    "h": "3. Cuenta de Pi y seguridad",
+    "p": [
+     "Usas el Servicio iniciando sesión con Pi en Pi Browser. Recibimos tu identificador de usuario de Pi (uid) y tu nombre de usuario.",
+     "Tú eres responsable de tu cuenta, monedero, contraseña y métodos de autenticación de Pi. No compartas esas credenciales ni dejes que otra persona use tu cuenta.",
+     "Si crees que alguien ha usado tu cuenta sin permiso, protégela mediante los procedimientos de Pi Network y contáctanos."
+    ]
+   },
+   {
+    "h": "4. Contenido que subes",
+    "p": [
+     "Tú o el titular original conservan todos los derechos sobre las fotos, videos, textos y mensajes del libro de visitas que subes.",
+     "Nos autorizas a almacenar, copiar, mostrar y procesar ese contenido solo en la medida necesaria para prestar el Servicio y mostrarlo a las personas que tú permitas.",
+     "Debes tener los derechos y consentimientos necesarios para subir el contenido (incluidas las personas de las fotos, las familias de las personas fallecidas y los tutores de menores) y no subir nada que vulnere la privacidad, la imagen o la reputación de otros o que sea engañoso.",
+     "Podemos editar o eliminar contenido a petición tuya en relación con el Servicio."
+    ]
+   },
+   {
+    "h": "5. Uso aceptable",
+    "p": [
+     "No uses el Servicio con fines ilícitos, dañinos, discriminatorios, de acoso, de odio, sexuales, fraudulentos, de suplantación o que infrinjan derechos.",
+     "No accedas sin permiso a la cuenta o al memorial de otra persona, sobrecargues o interrumpas servidores o redes, eludas la seguridad ni extraigas o copies datos en masa con medios automatizados.",
+     "No copies, modifiques, apliques ingeniería inversa ni revendas el software del Servicio sin permiso, ni lo uses para vulnerar las reglas de Pi Network.",
+     "Si detectamos una infracción, podemos ocultar o eliminar el contenido y restringir tu acceso."
+    ]
+   },
+   {
+    "h": "6. Privacidad y visibilidad",
+    "p": [
+     "Tú eliges si cada memorial es «Solo yo» o «Con la familia (quien tenga el enlace)». Por defecto es «Solo yo».",
+     "Un memorial «Con la familia» puede verlo y escribir en su libro de visitas cualquiera que tenga el enlace. Tú eres responsable de con quién compartes el enlace.",
+     "La Política de privacidad se aplica junto con estos Términos. Si hay conflicto sobre datos personales, prevalece la Política de privacidad."
+    ]
+   },
+   {
+    "h": "7. Propiedad y derechos de propiedad intelectual",
+    "p": [
+     "Las pantallas, el diseño, el software, los textos, las marcas y los logotipos del Servicio pertenecen a nosotros o a sus legítimos titulares. Solo recibes un derecho limitado, personal y no comercial de usar el Servicio.",
+     "Los memoriales de ejemplo y las imágenes que ofrecemos están protegidos del mismo modo y no pueden copiarse, venderse ni distribuirse comercialmente sin nuestro permiso.",
+     "Podemos usar tus comentarios o sugerencias sin obligación de confidencialidad para mejorar el Servicio, pero tus derechos sobre tu propio contenido no cambian."
+    ]
+   },
+   {
+    "h": "8. Funciones premium y pagos con Pi",
+    "p": [
+     "Algunas funciones son premium opcionales y se pagan con Pi. Los precios, métodos de pago y condiciones siguen la pantalla de pago y las reglas de Pi Network.",
+     "No recibimos números de tarjeta ni otras credenciales de pago; Pi Network procesa los pagos con Pi.",
+     "Las funciones premium son digitales. Salvo que la ley o las reglas de Pi Network dispongan otra cosa, las tarifas ya pagadas por un periodo no se reembolsan.",
+     "Si sospechas un error o un cargo duplicado, revisa tu registro de pagos y contáctanos abajo. Corregiremos razonablemente cualquier error que confirmemos.",
+     "Podemos cambiar las funciones premium o sus precios para el futuro; un cambio de precio no se aplica retroactivamente a un periodo ya pagado."
+    ]
+   },
+   {
+    "h": "9. Servicios y enlaces de terceros",
+    "p": [
+     "El inicio de sesión y los pagos de Pi los ofrece Pi Network y se rigen por sus términos y política de privacidad. Otros servicios externos, como las fuentes de pantalla, siguen sus propias políticas.",
+     "Canva, PixVerse, Vidu, los sitios de IA que guardes y sitios similares que se muestran en la app son sitios aparte que visitas tú. No somos responsables de su contenido, uso o disponibilidad.",
+     "Revisa los términos y la política de privacidad de un sitio externo antes de usarlo."
+    ]
+   },
+   {
+    "h": "10. Disponibilidad, exenciones y responsabilidad",
+    "p": [
+     "El Servicio se ofrece «tal cual» y «según disponibilidad». No garantizamos que funcione sin interrupciones ni errores ni que los datos se conserven de forma permanente.",
+     "Podemos suspender el Servicio por mantenimiento, fallos del sistema, problemas de comunicación o circunstancias de Pi Network o de nuestro proveedor de alojamiento.",
+     "En la medida permitida por la ley, no respondemos por daños causados por hechos fuera de nuestro control, por no cuidar tu dispositivo o cuenta, por servicios de terceros o por enlaces que compartas.",
+     "En la máxima medida permitida por la ley, no respondemos por daños indirectos, especiales o punitivos ni por pérdida de datos o de beneficios. Nuestra responsabilidad total por una reclamación no superará lo que nos hayas pagado realmente por el Servicio en los 12 meses anteriores a la reclamación, que puede ser cero si el uso es gratuito.",
+     "Esta sección no limita los derechos que te reconocen las leyes obligatorias de protección al consumidor."
+    ]
+   },
+   {
+    "h": "11. Suspensión y terminación",
+    "p": [
+     "Puedes dejar de usar el Servicio en cualquier momento y borrar memoriales o contenido en la app.",
+     "Podemos ocultar contenido o restringir o terminar tu acceso, en la medida necesaria, si incumples gravemente estos Términos o si existe un riesgo legal o de seguridad.",
+     "Las secciones que por su naturaleza deban sobrevivir a la terminación, incluidas las secciones 4, 7, 8, 10 y 12, siguen aplicándose.",
+     "La eliminación y conservación de datos se rige por la Política de privacidad."
+    ]
+   },
+   {
+    "h": "12. Cambios, ley aplicable y contacto",
+    "p": [
+     "Podemos actualizar estos Términos cuando sea necesario. Los Términos actualizados se publican en esta página con su fecha de entrada en vigor y los cambios importantes se anuncian también en la app.",
+     "Si sigues usando el Servicio después de la fecha de entrada en vigor, aceptas los Términos actualizados. Si no estás de acuerdo, puedes dejar de usar el Servicio y borrar tu contenido.",
+     "Estos Términos se rigen por las leyes de la República de Corea. Las partes intentarán primero resolver las disputas de buena fe; si no se resuelven, se someterán a los tribunales competentes de la República de Corea. Si la ley de tu residencia ofrece una mayor protección al consumidor, se aplicará esa protección.",
+     "Preguntas sobre estos Términos: {contact}"
+    ]
+   }
+  ],
+  "contactDefault": "el contacto de la app registrado en la consola de desarrolladores de Pi (developers.minepi.com)"
+ }
+}

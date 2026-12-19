@@ -1,0 +1,201 @@
+{
+ "privacy": {
+  "title": "Kebijakan Privasi",
+  "date": "16 Desember 2026",
+  "langLabel": "Bahasa",
+  "openApp": "Kembali ke aplikasi",
+  "otherTitle": "Ketentuan Layanan",
+  "intro": "FOREVER FAMILY (Taman Kenangan) adalah tempat pribadi untuk menyimpan kenangan keluarga. Kami hanya memakai informasi masuk Pi dan data peringatan yang Anda unggah sendiri, dan hanya untuk menjalankan ruang keluarga Anda. Kami tidak pernah menjual atau mengalihkannya.",
+  "sections": [
+   {
+    "h": "1. Informasi yang kami kumpulkan",
+    "p": [
+     "Informasi masuk Pi: pengenal pengguna Pi (uid) dan nama pengguna (username), diterima hanya saat Anda masuk dengan Pi di Pi Browser.",
+     "Data peringatan yang Anda unggah sendiri: berkas foto dan video, nama, hubungan, tanggal lahir dan wafat serta kata kenangan orang atau hewan peliharaan yang dikenang, keterangan foto, tanggal, tempat dan tag, serta nama dan pesan yang Anda tinggalkan di buku tamu.",
+     "Catatan pembayaran: pengenal pembayaran Pi (paymentId), nomor transaksi (txid) dan status pembayaran premium. Kami tidak pernah menerima nomor kartu atau kredensial pembayaran lain.",
+     "Tersimpan di perangkat Anda: pengaturan bahasa, id pengguna demo, dan data peringatan yang disimpan di peramban ini."
+    ]
+   },
+   {
+    "h": "2. Untuk apa kami memakainya",
+    "p": [
+     "Hanya untuk membuat peringatan serta galeri foto dan video keluarga Anda, dan untuk menampilkan video kenangan serta buku tamu.",
+     "Kami tidak memakainya untuk iklan, pembuatan profil, atau tujuan lain."
+    ]
+   },
+   {
+    "h": "3. Tidak dijual, tidak dibagikan",
+    "p": [
+     "Kami tidak menjual, menyewakan, atau membagikan informasi pribadi apa pun, termasuk untuk iklan.",
+     "Untuk memverifikasi masuk Pi dan menyetujui pembayaran, kami mengirim token akses Pi atau pengenal pembayaran Anda ke Pi Platform API (api.minepi.com).",
+     "Font layar dimuat dari Google Fonts dan Pi SDK dari sdk.minepi.com; permintaan itu membawa informasi dasar seperti alamat IP Anda ke layanan tersebut.",
+     "Kami tidak mengalihkan apa pun kepada pihak lain kecuali bila diwajibkan hukum."
+    ]
+   },
+   {
+    "h": "4. Tempat dan lama penyimpanan",
+    "p": [
+     "Mode server: di data/db.json dan data/uploads/ pada server yang menjalankan aplikasi ini.",
+     "Mode lokal: bila tanpa server, hanya di penyimpanan peramban perangkat ini (IndexedDB dan localStorage).",
+     "Menghapus peringatan juga menghapus berkas foto dan video, video kenangan, dan buku tamunya. Bila Anda meminta penghapusan akun, kami menghapus data peringatan akun tersebut."
+    ]
+   },
+   {
+    "h": "5. Pilihan Anda",
+    "p": [
+     "Anda dapat menyunting informasi peringatan dan menghapus berkas foto dan video, video kenangan, dan buku tamu di aplikasi kapan saja.",
+     "Anda dapat mengunduh data Anda sebagai berkas JSON dari Pengaturan (“Unduh catatan saya”).",
+     "Untuk menghapus semuanya, hubungi kami di bawah dan kami akan menghapusnya setelah konfirmasi."
+    ]
+   },
+   {
+    "h": "6. Siapa yang bisa melihat peringatan",
+    "p": [
+     "Setiap peringatan diatur “Hanya saya” atau “Keluarga (siapa pun yang punya tautan)”; bawaannya “Hanya saya”.",
+     "Peringatan “Keluarga” dapat dilihat dan buku tamunya diisi oleh siapa pun yang memiliki tautannya."
+    ]
+   },
+   {
+    "h": "7. Fitur AI dan situs eksternal",
+    "p": [
+     "Adegan bertanda “Kenangan imajinasi AI” digambar di dalam aplikasi pada perangkat Anda; tidak ada foto yang dikirim ke layanan AI eksternal.",
+     "Tautan Canva, PixVerse, Vidu, dan situs AI yang Anda simpan sendiri adalah layanan terpisah yang Anda kunjungi sendiri. Aplikasi ini tidak mengirim foto atau informasi pribadi ke sana, dan ketentuan serta kebijakan privasi masing-masing berlaku."
+    ]
+   },
+   {
+    "h": "8. Anak-anak",
+    "p": [
+     "Kami tidak dengan sengaja mengumpulkan informasi pribadi anak di bawah 14 tahun. Bila menambahkan foto anak ke peringatan, lakukan dengan persetujuan wali."
+    ]
+   },
+   {
+    "h": "9. Perubahan kebijakan",
+    "p": [
+     "Bila kebijakan ini berubah, kami menayangkan versi baru beserta tanggal berlakunya di aplikasi dan di /privacy. Perubahan penting juga diumumkan di aplikasi."
+    ]
+   },
+   {
+    "h": "10. Kontak",
+    "p": [
+     "Permintaan melihat, mengoreksi, atau menghapus informasi pribadi: {contact}"
+    ]
+   }
+  ],
+  "contactDefault": "kontak aplikasi yang terdaftar untuk aplikasi ini di Pi Developer Web Console (developers.minepi.com)"
+ },
+ "terms": {
+  "title": "Ketentuan Layanan",
+  "date": "16 Desember 2026",
+  "langLabel": "Bahasa",
+  "openApp": "Kembali ke aplikasi",
+  "otherTitle": "Kebijakan Privasi",
+  "intro": "Selamat datang di FOREVER FAMILY (“FOREVER FAMILY”, “Layanan”). Dengan mengakses atau memakai Layanan, Anda menyetujui Ketentuan ini dan Kebijakan Privasi kami. Bila tidak setuju, mohon jangan memakai Layanan.",
+  "sections": [
+   {
+    "h": "1. Persetujuan dan kelayakan",
+    "p": [
+     "Ketentuan ini adalah perjanjian antara Anda dan pengelola FOREVER FAMILY (“kami”).",
+     "Anda harus cakap secara hukum untuk menyetujui Ketentuan ini. Bila Anda belum dewasa, pakailah Layanan dengan persetujuan wali.",
+     "Pemakaian akun dan dompet Pi Network juga tunduk pada ketentuan Pi Network sendiri."
+    ]
+   },
+   {
+    "h": "2. Isi Layanan",
+    "p": [
+     "FOREVER FAMILY menyediakan peringatan pribadi dengan galeri foto dan video untuk menyimpan serta membagikan foto, video, dan kisah keluarga maupun hewan peliharaan.",
+     "Fitur meliputi video kenangan, buku tamu, adegan imajinasi AI yang digambar di perangkat Anda, dan fitur premium opsional.",
+     "Kami dapat menambah, mengubah, atau menghentikan fitur dan akan memberi tahu perubahan penting di aplikasi atau di halaman ini. Mohon simpan salinan sendiri untuk foto dan catatan penting."
+    ]
+   },
+   {
+    "h": "3. Akun Pi dan keamanan",
+    "p": [
+     "Anda memakai Layanan dengan masuk menggunakan Pi di Pi Browser. Kami menerima pengenal pengguna Pi (uid) dan nama pengguna (username).",
+     "Anda bertanggung jawab atas akun, dompet, kata sandi, dan cara autentikasi Pi Anda. Jangan membagikannya atau membiarkan orang lain memakai akun Anda.",
+     "Bila menduga akun dipakai tanpa izin, lindungi melalui prosedur Pi Network dan hubungi kami."
+    ]
+   },
+   {
+    "h": "4. Konten yang Anda unggah",
+    "p": [
+     "Anda atau pemilik hak asli tetap memegang semua hak atas foto, video, tulisan, dan buku tamu yang Anda unggah.",
+     "Anda memberi kami izin menyimpan, menyalin, menampilkan, dan mengolah konten itu hanya sejauh diperlukan untuk menyediakan Layanan dan menampilkannya kepada orang yang Anda izinkan.",
+     "Anda harus memiliki hak dan persetujuan yang diperlukan untuk mengunggah konten (termasuk orang dalam foto, keluarga almarhum, dan wali anak di bawah umur), serta tidak mengunggah sesuatu yang melanggar privasi, hak citra, nama baik, atau menyesatkan.",
+     "Kami dapat menyunting atau menghapus konten atas permintaan Anda sehubungan dengan Layanan."
+    ]
+   },
+   {
+    "h": "5. Penggunaan yang dilarang",
+    "p": [
+     "Jangan memakai Layanan untuk tujuan melanggar hukum, merugikan, diskriminatif, mengganggu, membenci, cabul, menipu, menyamar, atau melanggar hak orang lain.",
+     "Jangan mengakses akun atau peringatan orang lain tanpa izin, membebani atau mengganggu server atau jaringan, melewati pengamanan, atau mengeruk dan menyalin data secara massal dengan cara otomatis.",
+     "Jangan menyalin, mengubah, merekayasa balik, atau menjual ulang perangkat lunak Layanan tanpa izin, atau memakai Layanan untuk melanggar aturan Pi Network.",
+     "Bila ditemukan pelanggaran, kami dapat menyembunyikan atau menghapus konten dan membatasi akses Anda."
+    ]
+   },
+   {
+    "h": "6. Privasi dan berbagi",
+    "p": [
+     "Anda memilih setiap peringatan bersifat “Hanya saya” atau “Keluarga (siapa pun yang punya tautan)”. Bawaannya “Hanya saya”.",
+     "Peringatan “Keluarga” dapat dilihat dan buku tamunya diisi oleh siapa pun yang memiliki tautan. Anda bertanggung jawab kepada siapa tautan dibagikan.",
+     "Kebijakan Privasi berlaku bersama Ketentuan ini. Bila bertentangan mengenai informasi pribadi, Kebijakan Privasi yang berlaku."
+    ]
+   },
+   {
+    "h": "7. Kepemilikan dan kekayaan intelektual",
+    "p": [
+     "Layar, desain, perangkat lunak, teks, merek, dan logo Layanan milik kami atau pemilik sahnya. Anda hanya mendapat hak terbatas, pribadi, dan nonkomersial untuk memakai Layanan.",
+     "Peringatan contoh dan gambar yang kami sediakan dilindungi dengan cara yang sama dan tidak boleh disalin, dijual, atau diedarkan secara komersial tanpa izin kami.",
+     "Kami dapat memakai masukan Anda tanpa kewajiban kerahasiaan untuk memperbaiki Layanan, tetapi hak Anda atas konten sendiri tidak berubah."
+    ]
+   },
+   {
+    "h": "8. Fitur premium dan pembayaran Pi",
+    "p": [
+     "Sebagian fitur adalah fitur premium opsional yang dibayar dengan Pi. Harga, cara pembayaran, dan syaratnya mengikuti layar pembayaran dan aturan Pi Network.",
+     "Kami tidak menerima nomor kartu atau kredensial pembayaran lain; Pi Network yang menangani pemrosesan pembayaran Pi.",
+     "Fitur premium bersifat digital. Kecuali diwajibkan hukum atau aturan Pi Network, biaya yang sudah dibayar untuk suatu masa tidak dikembalikan.",
+     "Bila menduga ada kesalahan atau pembayaran ganda, periksa catatan pembayaran dan hubungi kami di bawah. Kami akan memperbaiki secara wajar kesalahan yang terkonfirmasi.",
+     "Kami dapat mengubah isi atau harga fitur premium untuk ke depan; perubahan harga tidak berlaku surut untuk masa yang sudah dibayar."
+    ]
+   },
+   {
+    "h": "9. Layanan dan tautan pihak ketiga",
+    "p": [
+     "Masuk dan pembayaran Pi disediakan oleh Pi Network dan tunduk pada ketentuan serta kebijakan privasinya. Layanan eksternal lain seperti font layar mengikuti kebijakannya sendiri.",
+     "Canva, PixVerse, Vidu, situs AI yang Anda simpan sendiri, dan situs sejenis yang ditampilkan di aplikasi adalah situs terpisah yang Anda kunjungi sendiri. Kami tidak bertanggung jawab atas isi, pemakaian, atau gangguannya.",
+     "Mohon baca ketentuan dan kebijakan privasi situs pihak ketiga sebelum memakainya."
+    ]
+   },
+   {
+    "h": "10. Ketersediaan dan batas tanggung jawab",
+    "p": [
+     "Layanan disediakan “apa adanya” dan “sesuai ketersediaan”. Kami tidak menjamin operasi tanpa gangguan atau galat, atau penyimpanan data yang permanen.",
+     "Kami dapat menghentikan sementara Layanan untuk pemeliharaan, gangguan sistem, masalah komunikasi, atau keadaan Pi Network maupun penyedia hosting kami.",
+     "Sejauh diizinkan hukum, kami tidak bertanggung jawab atas kerugian akibat peristiwa di luar kendali kami, kelalaian Anda mengelola perangkat atau akun, layanan pihak ketiga, atau tautan yang Anda bagikan.",
+     "Sejauh maksimal yang diizinkan hukum, kami tidak bertanggung jawab atas kerugian tidak langsung, khusus, atau punitif, maupun kehilangan data atau keuntungan. Total tanggung jawab kami atas suatu klaim tidak melebihi jumlah yang benar-benar Anda bayarkan kepada kami untuk Layanan dalam 12 bulan sebelum klaim, yang bisa nol untuk pemakaian gratis.",
+     "Bagian ini tidak membatasi hak yang Anda miliki berdasarkan hukum perlindungan konsumen yang wajib berlaku."
+    ]
+   },
+   {
+    "h": "11. Pembatasan dan penghentian",
+    "p": [
+     "Anda dapat berhenti memakai Layanan kapan saja dan menghapus peringatan atau konten di aplikasi.",
+     "Kami dapat menyembunyikan konten atau membatasi atau mengakhiri akses Anda sejauh diperlukan bila Anda melanggar Ketentuan ini secara serius atau ada risiko hukum maupun keamanan.",
+     "Ketentuan yang menurut sifatnya harus tetap berlaku setelah penghentian, termasuk Bagian 4, 7, 8, 10, dan 12, tetap berlaku.",
+     "Penghapusan dan penyimpanan data mengikuti Kebijakan Privasi."
+    ]
+   },
+   {
+    "h": "12. Perubahan, hukum yang berlaku, dan kontak",
+    "p": [
+     "Kami dapat memperbarui Ketentuan ini bila perlu. Ketentuan baru ditayangkan di halaman ini beserta tanggal berlakunya, dan perubahan penting juga diumumkan di aplikasi.",
+     "Bila Anda tetap memakai Layanan setelah tanggal berlaku, Anda menerima Ketentuan yang diperbarui. Bila tidak setuju, Anda dapat berhenti dan menghapus konten Anda.",
+     "Ketentuan ini diatur oleh hukum Republik Korea. Para pihak akan lebih dulu berupaya menyelesaikan sengketa dengan itikad baik; bila tidak selesai, ditundukkan kepada pengadilan yang berwenang di Republik Korea. Bila hukum tempat tinggal Anda memberi perlindungan konsumen yang lebih kuat, perlindungan itu berlaku.",
+     "Pertanyaan tentang Ketentuan ini: {contact}"
+    ]
+   }
+  ],
+  "contactDefault": "kontak aplikasi yang terdaftar untuk aplikasi ini di Pi Developer Web Console (developers.minepi.com)"
+ }
+}

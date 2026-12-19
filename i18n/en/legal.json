@@ -1,0 +1,201 @@
+{
+ "privacy": {
+  "title": "Privacy Policy",
+  "date": "16 December 2026",
+  "langLabel": "Language",
+  "openApp": "Back to the app",
+  "otherTitle": "Terms of Service",
+  "intro": "FOREVER FAMILY is a private place for a family’s memories. We use only your Pi sign-in details and the memorial data you upload yourself, and only to build your family space. We never sell it or pass it on.",
+  "sections": [
+   {
+    "h": "1. What we collect",
+    "p": [
+     "Pi sign-in details: your Pi user identifier (uid) and username, received only when you sign in with Pi.",
+     "Memorial data you upload yourself: photo and video files, the name, relationship, birth and passing dates and epigraph of the person or pet remembered, photo captions, dates, places and tags, and the name and message you leave in a guestbook.",
+     "Payment records: the Pi payment identifier (paymentId), transaction id (txid) and status of a premium payment. We never receive card numbers or other payment credentials.",
+     "Stored on your device: language setting, demo user id, and memorial data saved in this browser."
+    ]
+   },
+   {
+    "h": "2. What we use it for",
+    "p": [
+     "Only to create the memorial and photo & video gallery for your family, and to show memory videos and guestbooks.",
+     "We do not use it for advertising, profiling or any other purpose."
+    ]
+   },
+   {
+    "h": "3. No sale, no sharing",
+    "p": [
+     "We do not sell, rent or share any personal information, including for advertising.",
+     "To verify Pi sign-in and approve payments we send your Pi access token or payment identifier to the Pi Platform API (api.minepi.com).",
+     "Screen fonts are loaded from Google Fonts and the Pi SDK from sdk.minepi.com; those requests carry basic information such as your IP address to those services.",
+     "We do not pass anything to anyone else except where the law requires it."
+    ]
+   },
+   {
+    "h": "4. Where it is kept and for how long",
+    "p": [
+     "Server mode: in data/db.json and data/uploads/ on the server that runs this app.",
+     "Local mode: when no server is used, only in this device’s browser storage (IndexedDB and localStorage).",
+     "Deleting a memorial also deletes its photo and video files, memory videos and guestbook. If you ask us to delete your account, we delete that account’s memorial data."
+    ]
+   },
+   {
+    "h": "5. Your choices",
+    "p": [
+     "You can edit memorial details and delete photo and video files, memory videos and guestbook entries in the app at any time.",
+     "You can download your data as a JSON file from Settings (“Export my data”).",
+     "To have everything deleted, contact us below and we will remove it after confirming."
+    ]
+   },
+   {
+    "h": "6. Who can see a memorial",
+    "p": [
+     "Each memorial is set to “Only me” or “Family (anyone with the link)”; the default is “Only me”.",
+     "A “Family” memorial can be viewed, and its guestbook written in, by anyone who has the link."
+    ]
+   },
+   {
+    "h": "7. AI features and external sites",
+    "p": [
+     "Scenes marked as AI-imagined are drawn inside the app on your device; no photo is sent to an external AI service.",
+     "The Canva, PixVerse and Vidu links, and any AI site you save yourself, are separate services you visit yourself. This app sends no photos or personal information to them, and their own terms and privacy policies apply."
+    ]
+   },
+   {
+    "h": "8. Children",
+    "p": [
+     "We do not knowingly collect personal information from children under 14. If you add a child’s photo to a memorial, please do so with the guardian’s consent."
+    ]
+   },
+   {
+    "h": "9. Changes to this policy",
+    "p": [
+     "If this policy changes we post the new version with its effective date in the app and at /privacy. Material changes are also announced in the app."
+    ]
+   },
+   {
+    "h": "10. Contact",
+    "p": [
+     "Requests to view, correct or delete personal information: {contact}"
+    ]
+   }
+  ],
+  "contactDefault": "the app contact listed for this app on the Pi Developer Web Console (developers.minepi.com)"
+ },
+ "terms": {
+  "title": "Terms of Service",
+  "date": "16 December 2026",
+  "langLabel": "Language",
+  "openApp": "Back to the app",
+  "otherTitle": "Privacy Policy",
+  "intro": "Welcome to FOREVER FAMILY (\"FOREVER FAMILY\", \"the Service\"). By accessing or using the Service, you agree to these Terms and our Privacy Policy. If you do not agree, please do not use the Service.",
+  "sections": [
+   {
+    "h": "1. Agreement and eligibility",
+    "p": [
+     "These Terms are an agreement between you and the operator of FOREVER FAMILY (\"we\", \"us\").",
+     "You must be legally able to agree to these Terms. If you are a minor, use the Service with your guardian’s consent.",
+     "Your use of a Pi Network account and wallet is also governed by Pi Network’s own terms."
+    ]
+   },
+   {
+    "h": "2. The Service",
+    "p": [
+     "FOREVER FAMILY provides private memorial gardens with photo and video galleries for keeping and sharing photos, videos and stories of family members and pets.",
+     "Features include memory videos, guestbooks, AI-imagined scenes drawn on your device, and optional premium features.",
+     "We may add, change or discontinue features and will give notice of material changes in the app or on this page. Please keep your own copies of important photos and records."
+    ]
+   },
+   {
+    "h": "3. Pi account and security",
+    "p": [
+     "You use the Service by signing in with Pi in Pi Browser. We receive your Pi user identifier (uid) and username.",
+     "You are responsible for your Pi account, wallet, password and authentication methods. Do not share these credentials or let another person use your account.",
+     "If you believe your account has been used without permission, protect it through Pi Network’s procedures and contact us."
+    ]
+   },
+   {
+    "h": "4. Content you upload",
+    "p": [
+     "You or the original rights holder keep all rights to photos, videos, text and guestbook entries you upload.",
+     "You give us permission to store, copy, display and process that content only as needed to provide the Service and show it to the people you allow.",
+     "You must have the rights and consents needed to upload content (including people in photos, the families of the deceased, and guardians of minors), and must not upload anything that infringes privacy, publicity or reputation or is misleading.",
+     "We may edit or delete content at your request in connection with the Service."
+    ]
+   },
+   {
+    "h": "5. Acceptable use",
+    "p": [
+     "Do not use the Service for unlawful, harmful, discriminatory, harassing, hateful, sexual, fraudulent, impersonating or infringing purposes.",
+     "Do not access another person’s account or memorial without permission, overload or disrupt servers or networks, bypass security, or scrape or copy data in bulk with automated means.",
+     "Do not copy, modify, reverse engineer or resell the Service software without permission, or use the Service to violate Pi Network rules.",
+     "If we find a violation, we may hide or delete the content and restrict your access."
+    ]
+   },
+   {
+    "h": "6. Privacy and sharing",
+    "p": [
+     "You choose whether each memorial is \"Only me\" or \"Family (anyone with the link)\". The default is \"Only me\".",
+     "A \"Family\" memorial can be viewed, and its guestbook written in, by anyone with the link. You are responsible for who you share the link with.",
+     "Our Privacy Policy applies together with these Terms. If they conflict about personal information, the Privacy Policy prevails."
+    ]
+   },
+   {
+    "h": "7. Ownership and intellectual property",
+    "p": [
+     "The Service’s screens, design, software, text, trademarks and logos belong to us or their rightful owners. You receive only a limited, personal, non-commercial right to use the Service.",
+     "Sample memorials and images we provide are protected in the same way and may not be copied, sold or distributed commercially without our permission.",
+     "We may use feedback you give us without confidentiality obligations to improve the Service, but your rights in your own content do not change."
+    ]
+   },
+   {
+    "h": "8. Premium features and Pi payments",
+    "p": [
+     "Some features are optional premium features paid for with Pi. Prices, payment methods and conditions follow the checkout screen and Pi Network’s rules.",
+     "We do not receive card numbers or other payment credentials; Pi Network handles Pi payment processing.",
+     "Premium features are digital. Except as required by law or Pi Network rules, fees already paid for a period are not refunded.",
+     "If you suspect a payment error or duplicate charge, check your payment record and contact us below. We will reasonably correct any error we confirm.",
+     "We may change premium features or prices for the future; a price change does not apply retroactively to a period already paid for."
+    ]
+   },
+   {
+    "h": "9. Third-party services and links",
+    "p": [
+     "Pi sign-in and payments are provided by Pi Network and governed by its terms and privacy policy. Other external services such as screen fonts follow their own policies.",
+     "Canva, PixVerse, Vidu, AI sites you save yourself and similar sites shown in the app are separate sites that you visit yourself. We are not responsible for their content, use or availability.",
+     "Please review a third-party site’s terms and privacy policy before using it."
+    ]
+   },
+   {
+    "h": "10. Availability, disclaimers and liability",
+    "p": [
+     "The Service is provided \"as is\" and \"as available\". We do not guarantee uninterrupted or error-free operation or permanent storage of data.",
+     "We may suspend the Service for maintenance, system failure, communication issues, or circumstances of Pi Network or our hosting provider.",
+     "To the extent permitted by law, we are not liable for damage caused by events beyond our control, your failure to manage your device or account, third-party services, or links you share.",
+     "To the maximum extent permitted by law, we are not liable for indirect, special or punitive damages or for lost data or profits. Our total liability for a claim will not exceed the amount you actually paid us for the Service in the 12 months before the claim, which may be zero for free use.",
+     "This section does not limit rights you have under mandatory consumer protection laws."
+    ]
+   },
+   {
+    "h": "11. Suspension and termination",
+    "p": [
+     "You may stop using the Service at any time and delete memorials or content in the app.",
+     "We may hide content or restrict or end your access, to the extent needed, if you seriously breach these Terms or if there is a legal or security risk.",
+     "Sections that by their nature should survive termination, including Sections 4, 7, 8, 10 and 12, continue to apply.",
+     "Deletion and retention of data follow the Privacy Policy."
+    ]
+   },
+   {
+    "h": "12. Changes, governing law and contact",
+    "p": [
+     "We may update these Terms when needed. The updated Terms are posted on this page with their effective date, and material changes are also announced in the app.",
+     "If you continue using the Service after the effective date, you accept the updated Terms. If you do not agree, you may stop using the Service and delete your content.",
+     "These Terms are governed by the laws of the Republic of Korea. The parties will first try to resolve disputes in good faith; if unresolved, they submit to the courts with jurisdiction in the Republic of Korea. Where the law of your residence gives consumers stronger protection, that protection applies.",
+     "Questions about these Terms: {contact}"
+    ]
+   }
+  ],
+  "contactDefault": "the app contact listed for this app on the Pi Developer Web Console (developers.minepi.com)"
+ }
+}

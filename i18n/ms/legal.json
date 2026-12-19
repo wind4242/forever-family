@@ -1,0 +1,201 @@
+{
+ "privacy": {
+  "title": "Dasar Privasi",
+  "date": "16 Disember 2026",
+  "langLabel": "Bahasa",
+  "openApp": "Kembali ke aplikasi",
+  "otherTitle": "Terma Perkhidmatan",
+  "intro": "FOREVER FAMILY (Taman Kenangan) ialah tempat peribadi untuk menyimpan kenangan keluarga. Kami hanya menggunakan maklumat log masuk Pi dan data memorial yang anda muat naik sendiri, dan hanya untuk menjalankan ruang keluarga anda. Kami tidak pernah menjual atau memindahkannya.",
+  "sections": [
+   {
+    "h": "1. Maklumat yang kami kumpul",
+    "p": [
+     "Maklumat log masuk Pi: pengenal pengguna Pi (uid) dan nama pengguna (username), diterima hanya apabila anda log masuk dengan Pi dalam Pi Browser.",
+     "Data memorial yang anda muat naik sendiri: fail foto dan video, nama, hubungan, tarikh lahir dan meninggal serta kata kenangan orang atau haiwan peliharaan yang diingati, keterangan foto, tarikh, tempat dan tag, serta nama dan pesanan yang anda tinggalkan dalam buku tetamu.",
+     "Rekod pembayaran: pengenal pembayaran Pi (paymentId), nombor transaksi (txid) dan status pembayaran premium. Kami tidak pernah menerima nombor kad atau kredensial pembayaran lain.",
+     "Disimpan pada peranti anda: tetapan bahasa, id pengguna demo dan data memorial yang disimpan dalam pelayar ini."
+    ]
+   },
+   {
+    "h": "2. Untuk apa kami menggunakannya",
+    "p": [
+     "Hanya untuk membuat memorial serta galeri foto dan video keluarga anda, dan untuk menayangkan video kenangan serta buku tetamu.",
+     "Kami tidak menggunakannya untuk iklan, pembuatan profil atau tujuan lain."
+    ]
+   },
+   {
+    "h": "3. Tidak dijual, tidak dikongsi",
+    "p": [
+     "Kami tidak menjual, menyewa atau mengongsi sebarang maklumat peribadi, termasuk untuk iklan.",
+     "Untuk mengesahkan log masuk Pi dan meluluskan pembayaran, kami menghantar token akses Pi atau pengenal pembayaran anda kepada Pi Platform API (api.minepi.com).",
+     "Fon skrin dimuatkan daripada Google Fonts dan Pi SDK daripada sdk.minepi.com; permintaan itu membawa maklumat asas seperti alamat IP anda kepada perkhidmatan tersebut.",
+     "Kami tidak memindahkan apa-apa kepada orang lain kecuali apabila dikehendaki undang-undang."
+    ]
+   },
+   {
+    "h": "4. Tempat dan tempoh penyimpanan",
+    "p": [
+     "Mod pelayan: dalam data/db.json dan data/uploads/ pada pelayan yang menjalankan aplikasi ini.",
+     "Mod tempatan: apabila tanpa pelayan, hanya dalam storan pelayar peranti ini (IndexedDB dan localStorage).",
+     "Memadam memorial turut memadam fail foto dan video, video kenangan dan buku tetamunya. Jika anda meminta penghapusan akaun, kami memadam data memorial akaun tersebut."
+    ]
+   },
+   {
+    "h": "5. Pilihan anda",
+    "p": [
+     "Anda boleh menyunting maklumat memorial dan memadam fail foto dan video, video kenangan serta buku tetamu dalam aplikasi pada bila-bila masa.",
+     "Anda boleh memuat turun data anda sebagai fail JSON daripada Tetapan (“Muat turun rekod saya”).",
+     "Untuk memadam semuanya, hubungi kami di bawah dan kami akan memadamnya selepas pengesahan."
+    ]
+   },
+   {
+    "h": "6. Siapa yang boleh melihat memorial",
+    "p": [
+     "Setiap memorial ditetapkan “Hanya saya” atau “Keluarga (sesiapa yang mempunyai pautan)”; lalai ialah “Hanya saya”.",
+     "Memorial “Keluarga” boleh dilihat dan buku tetamunya boleh diisi oleh sesiapa yang mempunyai pautan itu."
+    ]
+   },
+   {
+    "h": "7. Ciri AI dan laman luar",
+    "p": [
+     "Babak bertanda “Kenangan imaginasi AI” dilukis dalam aplikasi pada peranti anda; tiada foto dihantar kepada perkhidmatan AI luar.",
+     "Pautan Canva, PixVerse, Vidu dan laman AI yang anda simpan sendiri ialah perkhidmatan berasingan yang anda lawati sendiri. Aplikasi ini tidak menghantar foto atau maklumat peribadi ke sana, dan terma serta dasar privasi masing-masing terpakai."
+    ]
+   },
+   {
+    "h": "8. Kanak-kanak",
+    "p": [
+     "Kami tidak dengan sengaja mengumpul maklumat peribadi kanak-kanak bawah 14 tahun. Jika menambah foto kanak-kanak ke memorial, lakukan dengan persetujuan penjaga."
+    ]
+   },
+   {
+    "h": "9. Perubahan dasar",
+    "p": [
+     "Jika dasar ini berubah, kami menyiarkan versi baharu berserta tarikh berkuat kuasanya dalam aplikasi dan di /privacy. Perubahan penting juga diumumkan dalam aplikasi."
+    ]
+   },
+   {
+    "h": "10. Hubungan",
+    "p": [
+     "Permintaan untuk melihat, membetulkan atau memadam maklumat peribadi: {contact}"
+    ]
+   }
+  ],
+  "contactDefault": "hubungan aplikasi yang disenaraikan untuk aplikasi ini di Pi Developer Web Console (developers.minepi.com)"
+ },
+ "terms": {
+  "title": "Terma Perkhidmatan",
+  "date": "16 Disember 2026",
+  "langLabel": "Bahasa",
+  "openApp": "Kembali ke aplikasi",
+  "otherTitle": "Dasar Privasi",
+  "intro": "Selamat datang ke FOREVER FAMILY (“FOREVER FAMILY”, “Perkhidmatan”). Dengan mengakses atau menggunakan Perkhidmatan, anda bersetuju dengan Terma ini dan Dasar Privasi kami. Jika tidak bersetuju, jangan gunakan Perkhidmatan.",
+  "sections": [
+   {
+    "h": "1. Persetujuan dan kelayakan",
+    "p": [
+     "Terma ini ialah perjanjian antara anda dan pengendali FOREVER FAMILY (“kami”).",
+     "Anda mesti berkeupayaan dari segi undang-undang untuk bersetuju dengan Terma ini. Jika anda belum dewasa, gunakan Perkhidmatan dengan persetujuan penjaga.",
+     "Penggunaan akaun dan dompet Pi Network juga tertakluk kepada terma Pi Network sendiri."
+    ]
+   },
+   {
+    "h": "2. Isi Perkhidmatan",
+    "p": [
+     "FOREVER FAMILY menyediakan memorial peribadi dengan galeri foto dan video untuk menyimpan serta berkongsi foto, video dan kisah keluarga dan haiwan peliharaan.",
+     "Ciri termasuk video kenangan, buku tetamu, babak imaginasi AI yang dilukis pada peranti anda dan ciri premium pilihan.",
+     "Kami boleh menambah, mengubah atau menghentikan ciri dan akan memberitahu perubahan penting dalam aplikasi atau di halaman ini. Sila simpan salinan sendiri bagi foto dan rekod penting."
+    ]
+   },
+   {
+    "h": "3. Akaun Pi dan keselamatan",
+    "p": [
+     "Anda menggunakan Perkhidmatan dengan log masuk menggunakan Pi dalam Pi Browser. Kami menerima pengenal pengguna Pi (uid) dan nama pengguna (username).",
+     "Anda bertanggung jawab atas akaun, dompet, kata laluan dan kaedah pengesahan Pi anda. Jangan kongsi maklumat ini atau membiarkan orang lain menggunakan akaun anda.",
+     "Jika anda mengesyaki akaun digunakan tanpa kebenaran, lindungi melalui prosedur Pi Network dan hubungi kami."
+    ]
+   },
+   {
+    "h": "4. Kandungan yang anda muat naik",
+    "p": [
+     "Anda atau pemilik hak asal mengekalkan semua hak atas foto, video, tulisan dan buku tetamu yang anda muat naik.",
+     "Anda memberi kami kebenaran untuk menyimpan, menyalin, memaparkan dan memproses kandungan itu hanya setakat yang perlu untuk menyediakan Perkhidmatan dan menunjukkannya kepada orang yang anda benarkan.",
+     "Anda mesti mempunyai hak dan persetujuan yang perlu untuk memuat naik kandungan (termasuk orang dalam foto, keluarga si mati dan penjaga kanak-kanak bawah umur), dan tidak boleh memuat naik sesuatu yang melanggar privasi, hak imej, maruah atau mengelirukan.",
+     "Kami boleh menyunting atau memadam kandungan atas permintaan anda berkaitan Perkhidmatan."
+    ]
+   },
+   {
+    "h": "5. Penggunaan yang dilarang",
+    "p": [
+     "Jangan gunakan Perkhidmatan untuk tujuan menyalahi undang-undang, berbahaya, diskriminasi, gangguan, kebencian, lucah, penipuan, menyamar atau melanggar hak orang lain.",
+     "Jangan mengakses akaun atau memorial orang lain tanpa kebenaran, membebankan atau mengganggu pelayan atau rangkaian, memintas keselamatan, atau mengikis dan menyalin data secara pukal dengan cara automatik.",
+     "Jangan menyalin, mengubah, merekayasa balik atau menjual semula perisian Perkhidmatan tanpa kebenaran, atau menggunakan Perkhidmatan untuk melanggar peraturan Pi Network.",
+     "Jika pelanggaran ditemui, kami boleh menyembunyikan atau memadam kandungan dan mengehadkan akses anda."
+    ]
+   },
+   {
+    "h": "6. Privasi dan perkongsian",
+    "p": [
+     "Anda memilih setiap memorial sebagai “Hanya saya” atau “Keluarga (sesiapa yang mempunyai pautan)”. Lalai ialah “Hanya saya”.",
+     "Memorial “Keluarga” boleh dilihat dan buku tetamunya boleh diisi oleh sesiapa yang mempunyai pautan. Anda bertanggung jawab kepada siapa pautan dikongsi.",
+     "Dasar Privasi terpakai bersama Terma ini. Jika bercanggah mengenai maklumat peribadi, Dasar Privasi mengatasi."
+    ]
+   },
+   {
+    "h": "7. Pemilikan dan harta intelek",
+    "p": [
+     "Skrin, reka bentuk, perisian, teks, tanda dagangan dan logo Perkhidmatan milik kami atau pemilik sahnya. Anda hanya mendapat hak terhad, peribadi dan bukan komersial untuk menggunakan Perkhidmatan.",
+     "Memorial contoh dan imej yang kami sediakan dilindungi dengan cara yang sama dan tidak boleh disalin, dijual atau diedarkan secara komersial tanpa kebenaran kami.",
+     "Kami boleh menggunakan maklum balas anda tanpa kewajipan kerahsiaan untuk memperbaiki Perkhidmatan, tetapi hak anda atas kandungan sendiri tidak berubah."
+    ]
+   },
+   {
+    "h": "8. Ciri premium dan pembayaran Pi",
+    "p": [
+     "Sesetengah ciri ialah ciri premium pilihan yang dibayar dengan Pi. Harga, kaedah pembayaran dan syarat mengikut skrin pembayaran dan peraturan Pi Network.",
+     "Kami tidak menerima nombor kad atau kredensial pembayaran lain; Pi Network mengendalikan pemprosesan pembayaran Pi.",
+     "Ciri premium adalah digital. Kecuali dikehendaki undang-undang atau peraturan Pi Network, yuran yang telah dibayar untuk tempoh tertentu tidak dikembalikan.",
+     "Jika anda mengesyaki ralat pembayaran atau caj berganda, semak rekod pembayaran dan hubungi kami di bawah. Kami akan membetulkan secara munasabah ralat yang disahkan.",
+     "Kami boleh mengubah isi atau harga ciri premium untuk masa depan; perubahan harga tidak terpakai secara retroaktif kepada tempoh yang telah dibayar."
+    ]
+   },
+   {
+    "h": "9. Perkhidmatan dan pautan pihak ketiga",
+    "p": [
+     "Log masuk dan pembayaran Pi disediakan oleh Pi Network dan tertakluk kepada terma serta dasar privasinya. Perkhidmatan luar lain seperti fon skrin mengikut dasar masing-masing.",
+     "Canva, PixVerse, Vidu, laman AI yang anda simpan sendiri dan laman seumpamanya yang dipaparkan dalam aplikasi ialah laman berasingan yang anda lawati sendiri. Kami tidak bertanggung jawab atas kandungan, penggunaan atau gangguannya.",
+     "Sila baca terma dan dasar privasi laman pihak ketiga sebelum menggunakannya."
+    ]
+   },
+   {
+    "h": "10. Ketersediaan dan had tanggung jawab",
+    "p": [
+     "Perkhidmatan disediakan “sebagaimana adanya” dan “mengikut ketersediaan”. Kami tidak menjamin operasi tanpa gangguan atau ralat, atau penyimpanan data yang kekal.",
+     "Kami boleh menggantung Perkhidmatan untuk penyelenggaraan, kegagalan sistem, masalah komunikasi atau keadaan Pi Network mahupun penyedia hosting kami.",
+     "Sejauh dibenarkan undang-undang, kami tidak bertanggung jawab atas kerosakan akibat peristiwa di luar kawalan kami, kecuaian anda mengurus peranti atau akaun, perkhidmatan pihak ketiga atau pautan yang anda kongsi.",
+     "Sejauh maksimum yang dibenarkan undang-undang, kami tidak bertanggung jawab atas kerosakan tidak langsung, khas atau punitif, atau kehilangan data atau keuntungan. Jumlah tanggung jawab kami bagi sesuatu tuntutan tidak melebihi jumlah yang benar-benar anda bayar kepada kami untuk Perkhidmatan dalam 12 bulan sebelum tuntutan, yang mungkin sifar bagi penggunaan percuma.",
+     "Peruntukan ini tidak mengehadkan hak yang anda miliki di bawah undang-undang perlindungan pengguna yang wajib."
+    ]
+   },
+   {
+    "h": "11. Pembatasan dan penamatan",
+    "p": [
+     "Anda boleh berhenti menggunakan Perkhidmatan pada bila-bila masa dan memadam memorial atau kandungan dalam aplikasi.",
+     "Kami boleh menyembunyikan kandungan atau mengehadkan atau menamatkan akses anda setakat yang perlu jika anda melanggar Terma ini dengan serius atau terdapat risiko undang-undang atau keselamatan.",
+     "Peruntukan yang secara semula jadinya kekal selepas penamatan, termasuk Peruntukan 4, 7, 8, 10 dan 12, terus terpakai.",
+     "Penghapusan dan penyimpanan data mengikut Dasar Privasi."
+    ]
+   },
+   {
+    "h": "12. Perubahan, undang-undang terpakai dan hubungan",
+    "p": [
+     "Kami boleh mengemas kini Terma ini apabila perlu. Terma baharu disiarkan di halaman ini berserta tarikh berkuat kuasanya, dan perubahan penting juga diumumkan dalam aplikasi.",
+     "Jika anda terus menggunakan Perkhidmatan selepas tarikh berkuat kuasa, anda menerima Terma yang dikemas kini. Jika tidak bersetuju, anda boleh berhenti dan memadam kandungan anda.",
+     "Terma ini ditadbir oleh undang-undang Republik Korea. Pihak-pihak akan terlebih dahulu cuba menyelesaikan pertikaian secara ikhlas; jika tidak selesai, ia dikemukakan kepada mahkamah yang berbidang kuasa di Republik Korea. Jika undang-undang tempat tinggal anda memberi perlindungan pengguna yang lebih kuat, perlindungan itu terpakai.",
+     "Soalan tentang Terma ini: {contact}"
+    ]
+   }
+  ],
+  "contactDefault": "hubungan aplikasi yang disenaraikan untuk aplikasi ini di Pi Developer Web Console (developers.minepi.com)"
+ }
+}

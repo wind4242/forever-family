@@ -1,0 +1,201 @@
+{
+ "privacy": {
+  "title": "Privacybeleid",
+  "date": "16 december 2026",
+  "langLabel": "Taal",
+  "openApp": "Terug naar de app",
+  "otherTitle": "Servicevoorwaarden",
+  "intro": "FOREVER FAMILY (Herinneringstuin) is een privéplek voor de herinneringen van je familie. We gebruiken alleen je Pi-inloggegevens en de gedenkplekgegevens die je zelf uploadt, en alleen om de ruimte van je familie te runnen. We verkopen of geven ze nooit door.",
+  "sections": [
+   {
+    "h": "1. Wat we verzamelen",
+    "p": [
+     "Pi-inloggegevens: je Pi-gebruikersidentificatie (uid) en gebruikersnaam (username), alleen ontvangen wanneer je inlogt met Pi in Pi Browser.",
+     "Gedenkplekgegevens die je zelf uploadt: foto- en videobestanden, naam, relatie, geboorte- en overlijdensdatum en woorden van herinnering van de persoon of het huisdier, bijschriften, datums, plaatsen en tags van foto's, en de naam en het bericht die je in het gastenboek achterlaat.",
+     "Betalingsgegevens: Pi-betalingsidentificatie (paymentId), transactienummer (txid) en status van een premiumbetaling. We ontvangen nooit kaartnummers of andere betaalgegevens.",
+     "Opgeslagen op je apparaat: taalinstelling, demo-gebruikers-id en gedenkplekgegevens die in deze browser zijn opgeslagen."
+    ]
+   },
+   {
+    "h": "2. Waarvoor we het gebruiken",
+    "p": [
+     "Alleen om de gedenkplek en de foto- en videogalerij van je familie te maken en om herinneringsvideo's en gastenboeken te tonen.",
+     "We gebruiken het niet voor advertenties, profilering of andere doeleinden."
+    ]
+   },
+   {
+    "h": "3. Geen verkoop, geen deling",
+    "p": [
+     "We verkopen, verhuren of delen geen persoonlijke informatie, ook niet voor advertenties.",
+     "Om Pi-inloggen te verifiëren en betalingen goed te keuren sturen we je Pi-toegangstoken of betalingsidentificatie naar de Pi Platform API (api.minepi.com).",
+     "Lettertypen worden geladen van Google Fonts en de Pi SDK van sdk.minepi.com; die verzoeken sturen basisinformatie zoals je IP-adres naar die diensten.",
+     "We geven niets door aan anderen, behalve wanneer de wet dat vereist."
+    ]
+   },
+   {
+    "h": "4. Waar en hoe lang het wordt bewaard",
+    "p": [
+     "Servermodus: in data/db.json en data/uploads/ op de server die de app draait.",
+     "Lokale modus: zonder server alleen in de browseropslag van dit apparaat (IndexedDB en localStorage).",
+     "Een gedenkplek verwijderen verwijdert ook de foto- en videobestanden, herinneringsvideo's en het gastenboek. Vraag je om verwijdering van je account, dan verwijderen we de gedenkplekgegevens van dat account."
+    ]
+   },
+   {
+    "h": "5. Je rechten",
+    "p": [
+     "Je kunt gegevens van de gedenkplek altijd bewerken en foto- en videobestanden, herinneringsvideo's en het gastenboek in de app verwijderen.",
+     "Je kunt je gegevens als JSON-bestand downloaden via Instellingen (“Mijn gegevens downloaden”).",
+     "Voor volledige verwijdering neem je hieronder contact op; na bevestiging verwijderen we alles."
+    ]
+   },
+   {
+    "h": "6. Wie een gedenkplek kan zien",
+    "p": [
+     "Elke gedenkplek staat op “Alleen ik” of “Met familie (iedereen met de link)”; standaard is “Alleen ik”.",
+     "Een gedenkplek “Met familie” kan worden bekeken en het gastenboek kan worden ingevuld door iedereen met de link."
+    ]
+   },
+   {
+    "h": "7. AI-functies en externe sites",
+    "p": [
+     "Scènes met het label “Door AI verzonnen herinneringen” worden in de app op je apparaat getekend; er wordt geen foto naar een externe AI-dienst gestuurd.",
+     "De links Canva, PixVerse, Vidu en AI-sites die je zelf opslaat zijn aparte diensten die je zelf bezoekt. Deze app stuurt er geen foto's of persoonlijke informatie naartoe en hun eigen voorwaarden en privacybeleid gelden."
+    ]
+   },
+   {
+    "h": "8. Kinderen",
+    "p": [
+     "We verzamelen niet bewust persoonlijke informatie van kinderen onder de 14 jaar. Voeg je een foto van een kind toe aan een gedenkplek, doe dat dan met toestemming van de voogd."
+    ]
+   },
+   {
+    "h": "9. Wijzigingen in dit beleid",
+    "p": [
+     "Als dit beleid verandert, publiceren we de nieuwe versie met ingangsdatum in de app en op /privacy. Belangrijke wijzigingen worden ook in de app aangekondigd."
+    ]
+   },
+   {
+    "h": "10. Contact",
+    "p": [
+     "Verzoeken om persoonlijke informatie in te zien, te corrigeren of te verwijderen: {contact}"
+    ]
+   }
+  ],
+  "contactDefault": "het app-contact dat voor deze app is opgegeven in de Pi Developer Web Console (developers.minepi.com)"
+ },
+ "terms": {
+  "title": "Servicevoorwaarden",
+  "date": "16 december 2026",
+  "langLabel": "Taal",
+  "openApp": "Terug naar de app",
+  "otherTitle": "Privacybeleid",
+  "intro": "Welkom bij FOREVER FAMILY (“FOREVER FAMILY”, “de Dienst”). Door de Dienst te openen of te gebruiken, ga je akkoord met deze Voorwaarden en ons Privacybeleid. Als je niet akkoord gaat, gebruik de Dienst dan niet.",
+  "sections": [
+   {
+    "h": "1. Akkoord en geschiktheid",
+    "p": [
+     "Deze Voorwaarden zijn een overeenkomst tussen jou en de beheerder van FOREVER FAMILY (“wij”).",
+     "Je moet juridisch bevoegd zijn om deze Voorwaarden te aanvaarden. Ben je minderjarig, gebruik de Dienst dan met toestemming van je voogd.",
+     "Het gebruik van een Pi Network-account en wallet valt ook onder de eigen voorwaarden van Pi Network."
+    ]
+   },
+   {
+    "h": "2. De Dienst",
+    "p": [
+     "FOREVER FAMILY biedt privégedenkplekken met foto- en videogalerijen om foto's, video's en verhalen van familieleden en huisdieren te bewaren en te delen.",
+     "Functies zijn onder meer herinneringsvideo's, gastenboeken, op je apparaat getekende door AI verzonnen scènes en optionele premiumfuncties.",
+     "We kunnen functies toevoegen, wijzigen of stopzetten en zullen belangrijke wijzigingen melden in de app of op deze pagina. Bewaar zelf kopieën van belangrijke foto's en gegevens."
+    ]
+   },
+   {
+    "h": "3. Pi-account en beveiliging",
+    "p": [
+     "Je gebruikt de Dienst door in te loggen met Pi in Pi Browser. We ontvangen je Pi-gebruikersidentificatie (uid) en gebruikersnaam (username).",
+     "Je bent verantwoordelijk voor je Pi-account, wallet, wachtwoord en verificatiemethoden. Deel ze niet en laat niemand anders je account gebruiken.",
+     "Vermoed je dat je account zonder toestemming is gebruikt, beveilig het dan via de procedures van Pi Network en neem contact met ons op."
+    ]
+   },
+   {
+    "h": "4. Inhoud die je uploadt",
+    "p": [
+     "Jij of de oorspronkelijke rechthebbende behoudt alle rechten op foto's, video's, teksten en gastboekberichten die je uploadt.",
+     "Je geeft ons toestemming die inhoud op te slaan, te kopiëren, te tonen en te verwerken, alleen voor zover nodig om de Dienst te leveren en te tonen aan mensen die je toestaat.",
+     "Je moet de rechten en toestemmingen hebben om inhoud te uploaden (waaronder personen op foto's, nabestaanden en voogden van minderjarigen) en mag niets uploaden dat privacy, portretrecht, eer aantast of misleidend is.",
+     "We kunnen inhoud op jouw verzoek bewerken of verwijderen in verband met de Dienst."
+    ]
+   },
+   {
+    "h": "5. Verboden gebruik",
+    "p": [
+     "Gebruik de Dienst niet voor onwettige, schadelijke, discriminerende, intimiderende, haatdragende, seksuele, frauduleuze, misleidende of rechtsschendende doeleinden.",
+     "Open niet zonder toestemming het account of de gedenkplek van iemand anders, overbelast of verstoor geen servers of netwerken, omzeil geen beveiliging en verzamel of kopieer geen gegevens op grote schaal met geautomatiseerde middelen.",
+     "Kopieer, wijzig, reverse-engineer of verkoop de software van de Dienst niet zonder toestemming en gebruik de Dienst niet om de regels van Pi Network te overtreden.",
+     "Bij een geconstateerde overtreding kunnen we inhoud verbergen of verwijderen en je toegang beperken."
+    ]
+   },
+   {
+    "h": "6. Privacy en delen",
+    "p": [
+     "Je kiest voor elke gedenkplek “Alleen ik” of “Met familie (iedereen met de link)”. Standaard is “Alleen ik”.",
+     "Een gedenkplek “Met familie” kan worden bekeken en het gastenboek kan worden ingevuld door iedereen met de link. Je bent verantwoordelijk voor met wie je de link deelt.",
+     "Het Privacybeleid geldt samen met deze Voorwaarden. Bij tegenstrijdigheid over persoonlijke informatie gaat het Privacybeleid voor."
+    ]
+   },
+   {
+    "h": "7. Eigendom en intellectueel eigendom",
+    "p": [
+     "Schermen, ontwerp, software, teksten, merken en logo's van de Dienst zijn van ons of van hun rechtmatige eigenaren. Je krijgt alleen een beperkt, persoonlijk en niet-commercieel recht om de Dienst te gebruiken.",
+     "Voorbeeldgedenkplekken en afbeeldingen die wij bieden zijn op dezelfde manier beschermd en mogen zonder onze toestemming niet commercieel worden gekopieerd, verkocht of verspreid.",
+     "We mogen je feedback zonder geheimhoudingsplicht gebruiken om de Dienst te verbeteren, maar je rechten op je eigen inhoud veranderen niet."
+    ]
+   },
+   {
+    "h": "8. Premiumfuncties en Pi-betalingen",
+    "p": [
+     "Sommige functies zijn optionele premiumfuncties die met Pi worden betaald. Prijzen, betaalmethoden en voorwaarden volgen het betaalscherm en de regels van Pi Network.",
+     "We ontvangen geen kaartnummers of andere betaalgegevens; Pi Network verwerkt Pi-betalingen.",
+     "Premiumfuncties zijn digitaal. Tenzij de wet of de regels van Pi Network anders vereisen, worden bedragen die al voor een periode zijn betaald niet terugbetaald.",
+     "Vermoed je een fout of dubbele betaling, controleer dan je betalingsoverzicht en neem hieronder contact op. Bevestigde fouten corrigeren we redelijkerwijs.",
+     "We kunnen inhoud of prijs van premiumfuncties voor de toekomst wijzigen; een prijswijziging geldt niet met terugwerkende kracht voor een al betaalde periode."
+    ]
+   },
+   {
+    "h": "9. Diensten en links van derden",
+    "p": [
+     "Pi-inloggen en -betalingen worden geleverd door Pi Network en vallen onder hun voorwaarden en privacybeleid. Andere externe diensten zoals lettertypen volgen hun eigen beleid.",
+     "Canva, PixVerse, Vidu, AI-sites die je zelf opslaat en vergelijkbare sites in de app zijn aparte sites die je zelf bezoekt. We zijn niet verantwoordelijk voor hun inhoud, gebruik of beschikbaarheid.",
+     "Lees de voorwaarden en het privacybeleid van een site van derden voordat je die gebruikt."
+    ]
+   },
+   {
+    "h": "10. Beschikbaarheid en aansprakelijkheidsbeperking",
+    "p": [
+     "De Dienst wordt geleverd “zoals deze is” en “zoals beschikbaar”. We garanderen geen ononderbroken of foutloze werking of permanente opslag van gegevens.",
+     "We kunnen de Dienst opschorten voor onderhoud, systeemstoring, communicatieproblemen of omstandigheden bij Pi Network of onze hostingprovider.",
+     "Voor zover de wet dat toestaat, zijn we niet aansprakelijk voor schade door gebeurtenissen buiten onze controle, jouw nalatigheid bij het beheren van apparaat of account, diensten van derden of links die je deelt.",
+     "Voor zover maximaal toegestaan door de wet, zijn we niet aansprakelijk voor indirecte, bijzondere of punitieve schade of voor verlies van gegevens of winst. Onze totale aansprakelijkheid voor een claim overschrijdt niet het bedrag dat je ons voor de Dienst daadwerkelijk hebt betaald in de 12 maanden vóór de claim, dat nul kan zijn bij gratis gebruik.",
+     "Dit artikel beperkt geen rechten die je hebt onder dwingende consumentenbeschermingswetten."
+    ]
+   },
+   {
+    "h": "11. Beperking en beëindiging",
+    "p": [
+     "Je kunt altijd stoppen met het gebruik van de Dienst en gedenkplekken of inhoud in de app verwijderen.",
+     "We kunnen inhoud verbergen of je toegang beperken of beëindigen, voor zover nodig, als je deze Voorwaarden ernstig schendt of er een juridisch of veiligheidsrisico is.",
+     "Artikelen die naar hun aard na beëindiging moeten blijven gelden, waaronder de artikelen 4, 7, 8, 10 en 12, blijven van toepassing.",
+     "Verwijdering en bewaring van gegevens volgen het Privacybeleid."
+    ]
+   },
+   {
+    "h": "12. Wijzigingen, toepasselijk recht en contact",
+    "p": [
+     "We kunnen deze Voorwaarden indien nodig bijwerken. Bijgewerkte Voorwaarden worden op deze pagina geplaatst met hun ingangsdatum en belangrijke wijzigingen worden ook in de app aangekondigd.",
+     "Als je de Dienst blijft gebruiken na de ingangsdatum, aanvaard je de bijgewerkte Voorwaarden. Ben je het er niet mee eens, dan kun je stoppen en je inhoud verwijderen.",
+     "Deze Voorwaarden worden beheerst door de wetten van de Republiek Korea. De partijen proberen geschillen eerst te goeder trouw op te lossen; lukt dat niet, dan leggen zij ze voor aan de bevoegde rechtbanken in de Republiek Korea. Als het recht van je woonplaats consumenten sterker beschermt, geldt die bescherming.",
+     "Vragen over deze Voorwaarden: {contact}"
+    ]
+   }
+  ],
+  "contactDefault": "het app-contact dat voor deze app is opgegeven in de Pi Developer Web Console (developers.minepi.com)"
+ }
+}
